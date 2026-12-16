@@ -28,19 +28,34 @@
   codec) with 11 `node:test` cases, plus `apps/server/src/filter.ts` wired into
   search, video, stream, download, channel, playlist and external links. Rules
   arrive in `x-murakebe-blocked`; the server stores and logs nothing. Verified
-  with curl: blocked video/stream/download return 403 before extraction. The UI
-  does not send the header yet, so the filter is dormant in the app.
+  with curl: blocked video/stream/download return 403 before extraction.
+- Keyword filter UI landed 2026-12-16: Settings → Parental filter
+  (`components/ParentPanel.tsx`, `lib/blocking.ts`): PBKDF2-SHA256 (210k
+  iterations, 16-byte salt, verifier only, no plaintext), 5-minute in-memory
+  auto-lock, no recovery, preview via an unfiltered baseline search, protected
+  terms refused, reset removes rules + password. `lib/api.ts` sends
+  `x-murakebe-blocked` on every request; `DownloadButton` sends it too; history
+  hides entries whose title/channel match; Watch shows the neutral filtered
+  message without the ads fallback. Browser-verified with headless Chromium
+  (setup, protected refusal, add rule, preview "Hides 19 of 20", lock/unlock,
+  reload starts locked, history hiding, search request header decoded to
+  `["lofi"]`); `pnpm --filter @murakebe/web build` green.
 
 ## Next single task
-1. **Keyword filter UI** (roadmap #2 remainder): parent panel in `apps/web`
-   (PBKDF2, in-memory lock, auto-lock, preview, neutral message), the header
-   sender in `src/lib/api.ts`, and history hiding.
-2. Then **Android parity** in `MurakebeServer.kt`.
-3. Lite is handled by an external fork; do not re-implement it here.
+1. **Android parity** (roadmap #2 remainder) in `MurakebeServer.kt`: parse
+   `x-murakebe-blocked` and apply the same shared rules to search, channels,
+   channel, channel videos, playlist, video, stream, download and external
+   before extraction, returning 403 `filtered`. Also forward the header through
+   the native download bridge (`DownloadButton` skips its fetch when native).
+2. Lite is handled by an external fork; do not re-implement it here.
 
 ## Blockers / known limits
-- The keyword filter is not active in the app yet: the web UI does not send
-  `x-murakebe-blocked`. Panel + sender is the next task.
+- Android does not read `x-murakebe-blocked` yet, and native downloads bypass
+  `api.ts`, so the filter is active on desktop/web but not yet enforced on
+  Android. That is the next task.
+- Panel password guards the panel only. Rules are stored as plain words in
+  localStorage so filtering works before unlock; anyone with devtools can read
+  or edit them. Same class of speed bump as metadata-only filtering.
 - Filtering is metadata-only. Stylised Unicode titles (for example mathematical
   bold "𝙻𝚘𝚏𝚒") bypass search filtering; the video/stream gate can still catch
   them through channel or description.

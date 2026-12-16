@@ -218,7 +218,9 @@ at build time with `VITE_TELEMETRY_ENDPOINT`.
 
 The keyword filter's protected-term list is public in
 [`packages/shared/blocking/protected.json`](./packages/shared/blocking/protected.json);
-the words a parent blocks never leave the device.
+the words a parent blocks never leave the device. Filtering is metadata-only: a
+video whose title, channel and description say nothing about a blocked topic
+still passes.
 
 ## License
 

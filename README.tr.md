@@ -221,7 +221,9 @@ kaynağı [`apps/telemetry`](./apps/telemetry) altında ve uç nokta derleme sı
 
 Anahtar kelime filtresinin korumalı terim listesi
 [`packages/shared/blocking/protected.json`](./packages/shared/blocking/protected.json)
-dosyasında açıktır; ebeveynin engellediği kelimeler cihazdan çıkmaz.
+dosyasında açıktır; ebeveynin engellediği kelimeler cihazdan çıkmaz. Filtreleme
+yalnızca üst veriye bakar: başlığı, kanalı ve açıklaması engellenen konudan söz
+etmeyen bir video yine de geçer.
 
 ## Lisans
 

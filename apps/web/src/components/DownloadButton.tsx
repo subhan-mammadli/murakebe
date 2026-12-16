@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '@/lib/api';
+import { blockHeaderFor } from '@/lib/blocking';
 import { translateError } from '@/lib/errors';
 import {
   apiUrl,
@@ -187,7 +188,10 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
 
     let response: Response;
     try {
-      response = await fetch(downloadUrl(id, next, externalUrl), { signal: controller.signal });
+      response = await fetch(downloadUrl(id, next, externalUrl), {
+        signal: controller.signal,
+        headers: blockHeaderFor(undefined),
+      });
     } catch {
       if (controller.signal.aborted) return;
       setPhase('error');

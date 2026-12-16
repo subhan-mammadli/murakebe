@@ -1,4 +1,6 @@
+import { parseBlockRules } from '@murakebe/shared';
 import { History as HistoryIcon, Trash2 } from 'lucide-react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -8,6 +10,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLanguage } from '@/i18n/useLanguage';
+import { isEntryBlocked, useBlocking } from '@/lib/blocking';
 import { clearHistory, type HistoryEntry, removeHistoryEntry, useHistory } from '@/lib/history';
 import { cn, formatClock } from '@/lib/utils';
 
@@ -110,7 +113,16 @@ export function HistoryPage() {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const navigate = useNavigate();
-  const entries = useHistory();
+  const history = useHistory();
+  const blocking = useBlocking();
+
+  // Titles and channels the parent blocked disappear from history too. The
+  // entries stay in storage so removing a rule brings them back.
+  const entries = useMemo(() => {
+    const rules = parseBlockRules(blocking.rules);
+    if (rules.length === 0) return history;
+    return history.filter((entry) => !isEntryBlocked(entry, rules));
+  }, [history, blocking.rules]);
 
   useDocumentTitle(`${t('history.title')} — murakebe`);
 

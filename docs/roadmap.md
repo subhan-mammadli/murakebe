@@ -12,12 +12,15 @@
 - Acceptance: with extraction broken, user can still search and watch
   (with ads). `bash scripts/smoke.sh` still green.
 
-## 2. Keyword filter (main app) — panel next
-Engine and server enforcement landed 2026-12-16: `packages/shared/src/blocking.ts`
-(normalisation, parsing, protected check, header codec) with tests, and
+## 2. Keyword filter (main app) — Android parity next
+Main-app filter landed 2026-12-16: `packages/shared/src/blocking.ts`
+(normalisation, parsing, protected check, header codec) with tests,
 `apps/server/src/filter.ts` wired into search, video, stream, download, channel,
-playlist and external links. Still missing: the parent panel, the header sender
-in the UI, history hiding and Android parity.
+playlist and external links, and the web side: parent panel in Settings
+(PBKDF2, auto-lock, preview, reset), `x-murakebe-blocked` sent by every API and
+download request, filtered entries hidden from history, and the neutral child
+message. Still missing: Android parity in `MurakebeServer.kt` (including the
+native download bridge, which calls the server outside `api.ts`).
 Spec locked:
 - Server-side filtering at search, video, stream (before resolve),
   playlist, channel, download, history.

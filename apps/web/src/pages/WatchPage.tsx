@@ -84,9 +84,12 @@ export function WatchPage() {
     navigate(searchTarget(query));
   };
 
+  const filtered = videoQuery.error instanceof ApiError && videoQuery.error.code === 'filtered';
   const notFound =
     videoQuery.error instanceof ApiError &&
     (videoQuery.error.status === 404 || videoQuery.error.status === 400);
+  const streamFiltered =
+    streamQuery.error instanceof ApiError && streamQuery.error.code === 'filtered';
 
   return (
     <div className="relative flex min-h-svh flex-col">
@@ -101,7 +104,17 @@ export function WatchPage() {
       </SiteHeader>
 
       <main className="relative mx-auto w-full max-w-[1080px] flex-1 px-3 pb-6 pt-5 sm:px-6 sm:pt-8">
-        {notFound ? (
+        {filtered ? (
+          <Notice
+            eyebrow={t('watch.unavailableEyebrow')}
+            title={t('errors.filtered')}
+            action={
+              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
+                {t('common.backToNiche')}
+              </button>
+            }
+          />
+        ) : notFound ? (
           <Notice
             eyebrow={t('watch.unavailableEyebrow')}
             title={t('watch.goneTitle')}
@@ -180,28 +193,40 @@ export function WatchPage() {
                   <p className="max-w-sm text-[13px] leading-relaxed text-white/60">
                     {translateError(t, streamQuery.error)}
                   </p>
-                  <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
-                    {t('watch.adsFallbackHint')}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
+                  {streamFiltered ? (
                     <button
                       type="button"
-                      onClick={() => void streamQuery.refetch()}
+                      onClick={() => navigate('/')}
                       className="rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
                     >
-                      {t('common.tryAgain')}
+                      {t('common.backToNiche')}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdFallback(false);
-                        setMode('ads');
-                      }}
-                      className="rounded-full border border-gold/45 bg-gold/90 px-4 py-2 text-[12px] font-semibold text-[#0b0f14] transition-colors hover:border-gold hover:bg-gold"
-                    >
-                      {t('watch.switchToAds')}
-                    </button>
-                  </div>
+                  ) : (
+                    <>
+                      <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
+                        {t('watch.adsFallbackHint')}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void streamQuery.refetch()}
+                          className="rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+                        >
+                          {t('common.tryAgain')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdFallback(false);
+                            setMode('ads');
+                          }}
+                          className="rounded-full border border-gold/45 bg-gold/90 px-4 py-2 text-[12px] font-semibold text-[#0b0f14] transition-colors hover:border-gold hover:bg-gold"
+                        >
+                          {t('watch.switchToAds')}
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="relative aspect-video w-full overflow-hidden rounded-[14px] border border-gold/25 bg-black">

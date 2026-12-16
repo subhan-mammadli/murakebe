@@ -7,7 +7,7 @@ import '@fontsource/noto-naskh-arabic/arabic-500.css';
 import './index.css';
 import '@/i18n';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -15,15 +15,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from '@/App';
 import { i18n } from '@/i18n';
 import { bootstrapNative } from '@/lib/native';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 1,
-    },
-  },
-});
+import { queryClient } from '@/lib/queryClient';
 
 // Metadata is fetched in the current language, so cached results cannot be
 // reused after a switch.

@@ -25,7 +25,7 @@ import {
   YtDlpUpdateSchema,
 } from '@murakebe/shared';
 import type { ZodType } from 'zod';
-
+import { blockHeaderFor } from '@/lib/blocking';
 import { apiLanguage } from '@/lib/language';
 import { apiUrl } from '@/lib/native';
 
@@ -47,12 +47,25 @@ function withLanguage(path: string): string {
   return `${path}${separator}lang=${encodeURIComponent(apiLanguage())}`;
 }
 
-async function request<T>(path: string, schema: ZodType<T>, init?: RequestInit): Promise<T> {
+/**
+ * Send the parent's filter rules with every request. The server is stateless;
+ * the header is the whole contract and is never logged.
+ */
+async function request<T>(
+  path: string,
+  schema: ZodType<T>,
+  init?: RequestInit,
+  rules?: readonly string[] | null,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(apiUrl(withLanguage(path)), {
       ...init,
-      headers: { Accept: 'application/json', ...init?.headers },
+      headers: {
+        Accept: 'application/json',
+        ...blockHeaderFor(rules),
+        ...init?.headers,
+      },
     });
   } catch {
     throw new ApiError('network', 0, 'network');
@@ -82,12 +95,18 @@ async function request<T>(path: string, schema: ZodType<T>, init?: RequestInit):
 }
 
 export const api = {
-  search: (query: string, continuation?: string | null): Promise<SearchResponse> =>
+  search: (
+    query: string,
+    continuation?: string | null,
+    rules?: readonly string[] | null,
+  ): Promise<SearchResponse> =>
     request(
       `/api/search?q=${encodeURIComponent(query)}${
         continuation ? `&continuation=${encodeURIComponent(continuation)}` : ''
       }`,
       SearchResponseSchema,
+      undefined,
+      rules,
     ),
 
   searchChannels: (query: string, continuation?: string | null): Promise<ChannelSearchResponse> =>

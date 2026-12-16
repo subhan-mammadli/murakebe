@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { GirihPattern } from '@/components/GirihPattern';
 import { MurakebeMark } from '@/components/MurakebeMark';
+import { ParentPanel } from '@/components/ParentPanel';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useTheme } from '@/hooks/useTheme';
@@ -170,6 +171,14 @@ export function SettingsPage() {
                 ))}
               </div>
             </Row>
+          </section>
+
+          <section className="border-t border-line py-5">
+            <p className="eyebrow mb-3">{t('parent.section')}</p>
+            <p className="mb-4 max-w-md text-[12px] leading-relaxed text-muted">
+              {t('parent.intro')}
+            </p>
+            <ParentPanel />
           </section>
 
           <section className="border-t border-line py-5">

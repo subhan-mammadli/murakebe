@@ -42,6 +42,13 @@
   or logs the list; rules live in the browser's local settings.
 - The protected list is canonical at `packages/shared/blocking/protected.json`
   (not `apps/shared/...`); Lite and Android embed an identical copy.
+- Parent panel: PBKDF2-SHA256 (210k iterations) with a random 16-byte salt and
+  a 32-byte verifier in localStorage; the password guards the panel only.
+  Unlock lasts 5 minutes of panel activity in memory; reload starts locked.
+  No recovery: reset (unlocked) or clearing storage removes rules + password.
+  Rules stay plain words so filtering works before unlock; documented limit.
+  Preview runs one unfiltered search and counts matches locally. Blocked words
+  are never part of telemetry.
 - Lite is built by an external developer on a fork. The main repo owns the
   shared contract and the protected list, not the Lite code; do not duplicate
   Lite work here.

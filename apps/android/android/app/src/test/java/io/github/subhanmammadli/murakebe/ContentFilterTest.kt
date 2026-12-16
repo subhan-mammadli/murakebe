@@ -35,7 +35,7 @@ class ContentFilterTest {
     }
 
     @Test
-    fun filtersChannelsBySummaryFields() {
+    fun filtersChannelsByNameAndHandleAndScrubsMatchingDescription() {
         val response = JSONObject()
             .put(
                 "results",
@@ -47,8 +47,11 @@ class ContentFilterTest {
 
         val filtered = ContentFilter.filterChannelSearch(response, rules)
         val results = filtered.getJSONArray("results")
-        assertEquals(1, results.length())
+        assertEquals(2, results.length())
         assertEquals("ok", results.getJSONObject(0).getString("id"))
+        val desc = results.getJSONObject(1)
+        assertEquals("desc", desc.getString("id"))
+        assertTrue(desc.isNull("description"))
     }
 
     @Test
@@ -123,5 +126,92 @@ class ContentFilterTest {
         assertTrue(ContentFilter.isExternalBlocked("temiz klip", "kötü", rules))
         assertFalse(ContentFilter.isExternalBlocked("temiz klip", "iyi", rules))
         assertFalse(ContentFilter.isExternalBlocked("kötü klip", "iyi", emptyList()))
+    }
+
+    private fun channelled(id: String, title: String, channelId: String, channelName: String = "kanal") =
+        result(id, title, channelName)
+            .put("channel", JSONObject().put("id", channelId).put("name", channelName))
+
+    @Test
+    fun hiddenChannelProfileRemovesItsSearchResultsAndManualIdsNeverNeedRules() {
+        val response = JSONObject()
+            .put(
+                "results",
+                JSONArray()
+                    .put(channelled("a", "temiz video", "UCgood00000"))
+                    .put(channelled("b", "temiz video", "UCbad000000"))
+                    .put(channelled("c", "temiz video", "UCmanual0000")),
+            )
+
+        val profiles = mapOf(
+            "UCgood00000" to ChannelProfile("İyi Kanal", "@iyi", null, listOf("temiz")),
+            "UCbad000000" to ChannelProfile("Kanal", "@kanal", null, listOf("kötü", "kötü", "kötü")),
+        )
+        val filtered = ContentFilter.filterSearchResponse(
+            response,
+            rules,
+            setOf("UCmanual0000"),
+        ) { id -> profiles[id] }
+        val results = filtered.getJSONArray("results")
+        assertEquals(1, results.length())
+        assertEquals("a", results.getJSONObject(0).getString("id"))
+
+        val manualOnly = JSONObject()
+            .put("results", JSONArray().put(channelled("d", "temiz", "UCmanual0000")))
+        val filteredManual = ContentFilter.filterSearchResponse(
+            manualOnly,
+            emptyList(),
+            setOf("UCmanual0000"),
+        )
+        assertEquals(0, filteredManual.getJSONArray("results").length())
+    }
+
+    @Test
+    fun scrubsChannelDescriptionAndBlocksByProfileVerdict() {
+        val page = JSONObject()
+            .put("id", "UCgood00000")
+            .put("name", "iyi kanal")
+            .put("description", "kötü açıklama")
+            .put("videos", JSONArray().put(result("a", "temiz", "iyi kanal")))
+        val profile = ContentFilter.channelProfile(page)
+        val classification = Blocking.classifyChannel(profile, rules)
+        assertFalse(classification.blocked)
+        assertTrue(classification.descriptionMatched)
+
+        val filtered = ContentFilter.filterChannelPage(page, rules, emptySet(), classification.descriptionMatched)
+        assertTrue(filtered.isNull("description"))
+        assertEquals(1, filtered.getJSONArray("videos").length())
+
+        val blocked = JSONObject()
+            .put("id", "UCbad000000")
+            .put("name", "kanal")
+            .put(
+                "videos",
+                JSONArray()
+                    .put(result("b", "kötü", "kanal"))
+                    .put(result("c", "kötü video", "kanal")),
+            )
+        assertTrue(ContentFilter.isChannelBlocked("UCbad000000", rules) { ContentFilter.channelProfile(blocked) })
+        assertTrue(ContentFilter.isChannelBlocked("UCmanual0000", emptyList(), setOf("UCmanual0000")))
+        assertFalse(ContentFilter.isChannelBlocked("UCgood00000", rules) { ContentFilter.channelProfile(page) })
+    }
+
+    @Test
+    fun blocksVideoAndPlaylistFromBlockedChannel() {
+        val video = channelled("a", "temiz başlık", "UCbad000000")
+            .put("description", "temiz")
+        val blockedProfile = ChannelProfile("Kanal", null, null, listOf("kötü", "kötü", "kötü"))
+        assertTrue(
+            ContentFilter.isVideoBlockedForRequest(video, rules) { blockedProfile },
+        )
+        assertTrue(ContentFilter.isVideoBlockedForRequest(video, emptyList(), setOf("UCbad000000")))
+        assertFalse(ContentFilter.isVideoBlockedForRequest(video, rules))
+
+        val playlist = JSONObject()
+            .put("title", "temiz liste")
+            .put("channel", JSONObject().put("id", "UCbad000000").put("name", "kanal"))
+            .put("videos", JSONArray())
+        assertTrue(ContentFilter.isPlaylistBlockedForRequest(playlist, rules) { blockedProfile })
+        assertTrue(ContentFilter.isPlaylistBlockedForRequest(playlist, emptyList(), setOf("UCbad000000")))
     }
 }

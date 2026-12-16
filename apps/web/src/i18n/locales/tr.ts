@@ -87,6 +87,11 @@ export const tr = {
     emptyTitle: 'Bu kanalda listelenen video yok.',
     emptyMessage: 'Kanal boş olabilir ya da videoları aramadan gizlenmiş olabilir.',
     endOfVideos: 'Videoların sonu',
+    blockChannel: 'Kanalı engelle',
+    blockSubmit: 'Engelle',
+    blockCancel: 'Vazgeç',
+    blockNeedPassword: 'Önce Ayarlar’dan ebeveyn parolası belirle.',
+    openSettings: 'Ayarları aç',
   },
   playlist: {
     eyebrow: 'Oynatma listesi',
@@ -279,6 +284,8 @@ export const tr = {
     tooShort: 'En az 4 karakter kullan.',
     activeCount_one: '{{count}} kelime engelli',
     activeCount_other: '{{count}} kelime engelli',
+    activeChannelCount_one: '{{count}} kanal engelli',
+    activeChannelCount_other: '{{count}} kanal engelli',
     locksIn: '{{time}} sonra kilitlenir',
     lockNow: 'Şimdi kilitle',
     addLabel: 'Kelime veya ifade engelle',
@@ -289,6 +296,12 @@ export const tr = {
     emptyError: 'En az üç karakterlik bir kelime gir.',
     duplicateError: 'Bu kelime zaten engelli.',
     noRules: 'Henüz engellenen kelime yok.',
+    channelsTitle: 'Engellenen kanallar',
+    noChannels:
+      'Henüz elle engellenen kanal yok. Bir kanalı sayfasından ebeveyn parolasıyla engelleyebilirsin.',
+    removeChannel: '{{channel}} kanalının engelini kaldır',
+    channelsNote:
+      'Burada engellenen kanal her yerde gizlenir: arama sonuçları, kanal sayfası, videolar, oynatma listeleri ve indirmeler. Engellenen kelimeler de adı ya da ilk sayfası ağırlıklı olarak o kelimeyle ilgili olan kanalları gizler.',
     previewTitle: 'Önizleme',
     previewPlaceholder: 'Denemek için bir kelime ara',
     preview: 'Önizle',
@@ -296,9 +309,10 @@ export const tr = {
     previewResult_other: '“{{query}}” için {{total}} sonuçtan {{hidden}} tanesi gizlenir.',
     previewError: 'Önizleme yüklenemedi. Birazdan tekrar dene.',
     reset: 'Filtreyi sıfırla',
-    resetConfirm: 'Tüm engellenen kelimeler ve parola silinir. Devam edilsin mi?',
+    resetConfirm:
+      'Tüm engellenen kelimeler, engellenen kanallar ve parola silinir. Devam edilsin mi?',
     storageNote:
-      'Kurallar aramaya, kanallara, listelere, videolara ve indirmelere hemen uygulanır. Filtre yalnızca başlık, kanal ve açıklamaya bakar.',
+      'Kurallar aramaya, kanallara, listelere, videolara ve indirmelere hemen uygulanır. Eşleşen kelimeler tek tek içerikleri gizler; engellenen kelimeyle ağırlıklı ilgili kanallar tamamen gizlenir, yalnızca açıklaması eşleşenlerin açıklaması boşaltılır.',
     cryptoError: 'Parola bu cihazda korunamadı. Tarayıcının Web Crypto desteğini kontrol et.',
   },
   external: {

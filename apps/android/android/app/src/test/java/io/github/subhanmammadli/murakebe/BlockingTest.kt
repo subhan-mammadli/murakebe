@@ -93,4 +93,52 @@ class BlockingTest {
             .encodeToString("[\"$long\"]".toByteArray())
         assertEquals(emptyList<String>(), Blocking.decodeBlockRulesHeader(encodedLong))
     }
+
+    @Test
+    fun classifiesChannelsByIdentitySampleAndDescription() {
+        val rules = Blocking.parseBlockRules(listOf("minecraft"))
+        fun profile(name: String = "Kanal", handle: String? = "@kanal", desc: String? = null, matches: Int, total: Int) =
+            ChannelProfile(
+                name = name,
+                handle = handle,
+                description = desc,
+                items = List(matches) { "Minecraft video" } + List(total - matches) { "temiz video" },
+            )
+
+        assertTrue(Blocking.classifyChannel(profile(name = "Minecraft Dünyası", matches = 0, total = 0), rules).blocked)
+        assertTrue(Blocking.classifyChannel(profile(handle = "@MinecraftTR", matches = 0, total = 0), rules).blocked)
+        assertTrue(Blocking.classifyChannel(profile(matches = 3, total = 10), rules).blocked)
+        assertFalse(Blocking.classifyChannel(profile(matches = 2, total = 5), rules).blocked)
+        assertTrue(Blocking.classifyChannel(profile(matches = 2, total = 2), rules).blocked)
+        assertFalse(Blocking.classifyChannel(profile(matches = 1, total = 1), rules).blocked)
+
+        val descOnly = profile(desc = "Minecraft", matches = 0, total = 1)
+        val verdict = Blocking.classifyChannel(descOnly, rules)
+        assertFalse(verdict.blocked)
+        assertTrue(verdict.descriptionMatched)
+        assertTrue(Blocking.isDescriptionBlocked("Minecraft", rules))
+
+        assertTrue(Blocking.classifyChannel(profile(desc = "Minecraft", matches = 2, total = 10), rules).blocked)
+        assertFalse(Blocking.classifyChannel(profile(desc = "Minecraft", matches = 1, total = 2), rules).blocked)
+        assertFalse(Blocking.classifyChannel(profile(desc = "Minecraft", matches = 2, total = 11), rules).blocked)
+        assertFalse(Blocking.classifyChannel(profile(desc = "Minecraft", matches = 0, total = 5), rules).blocked)
+        assertFalse(Blocking.classifyChannel(profile(name = "Minecraft", matches = 1, total = 1), emptyList()).blocked)
+    }
+
+    @Test
+    fun roundTripsBlockedChannelsHeaderAndRejectsInvalidIds() {
+        val channels = listOf("UCs2KeKTkPADsRCg_O0RIo_A", "UClSRQHOTv8551MUhNrtah2A")
+        val json = channels.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
+        val header = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(json.toByteArray(Charsets.UTF_8))
+        assertEquals(channels, Blocking.decodeBlockedChannelsHeader(header))
+        assertNull(Blocking.decodeBlockedChannelsHeader(null))
+        assertNull(Blocking.decodeBlockedChannelsHeader(""))
+        assertNull(Blocking.decodeBlockedChannelsHeader("!!!"))
+
+        val mixed = Base64.getUrlEncoder().encodeToString(
+            "[\"short\",\"bad id!\",\"${channels[0]}\",\"${channels[0]}\"]".toByteArray(),
+        )
+        assertEquals(listOf(channels[0]), Blocking.decodeBlockedChannelsHeader(mixed))
+    }
 }

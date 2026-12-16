@@ -11,6 +11,8 @@ export interface NativeDownloadOptions {
   bitrate?: number;
   /** Encoded parent rules; the plugin checks metadata before resolving a source. */
   blockHeader?: string;
+  /** Encoded parent-chosen channel ids; checked before resolving a source. */
+  blockedChannelsHeader?: string;
 }
 
 export interface NativeDownloadResult {

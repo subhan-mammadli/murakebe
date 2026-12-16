@@ -25,11 +25,21 @@ export interface BlockRule {
 
 export const FILTERED_ERROR = 'filtered';
 export const BLOCK_RULES_HEADER = 'x-murakebe-blocked';
+export const BLOCKED_CHANNELS_HEADER = 'x-murakebe-blocked-channels';
 
 export const MIN_TERM_LENGTH = 3;
 export const MAX_BLOCK_RULES = 200;
 export const MAX_RULE_LENGTH = 200;
+export const MAX_BLOCKED_CHANNELS = 200;
+export const MIN_CHANNEL_ID_LENGTH = 10;
+export const MAX_CHANNEL_ID_LENGTH = 64;
 const MAX_HEADER_LENGTH = 16_000;
+const CHANNEL_ID_PATTERN = /^[A-Za-z0-9_-]{10,64}$/;
+
+/** YouTube channel ids look like `UC…`; be permissive but never arbitrary text. */
+export function isValidChannelId(value: string): boolean {
+  return CHANNEL_ID_PATTERN.test(value);
+}
 
 const APOSTROPHES = /['’‘`´]/g;
 const MARKS = /\p{M}+/gu;
@@ -155,6 +165,87 @@ export function isBlockedByRules(
   );
 }
 
+/** True when a channel description itself matches a rule; the description is scrubbed, not the channel blocked. */
+export function isDescriptionBlocked(
+  description: string | null | undefined,
+  rules: readonly BlockRule[],
+): boolean {
+  return isBlockedByRules([description], rules);
+}
+
+export interface ChannelProfile {
+  name?: string | null;
+  handle?: string | null;
+  description?: string | null;
+  /**
+   * One first-page sample item per video, short, playlist and post. Items are
+   * matched by their title/text; an empty post still counts toward the sample.
+   */
+  items: readonly (string | null | undefined)[];
+}
+
+export interface ChannelClassification {
+  blocked: boolean;
+  nameMatched: boolean;
+  descriptionMatched: boolean;
+  matches: number;
+  total: number;
+  ratio: number;
+}
+
+export const CHANNEL_MIN_MATCHES = 3;
+export const CHANNEL_MIN_RATIO = 0.3;
+export const CHANNEL_DESC_MIN_MATCHES = 2;
+export const CHANNEL_DESC_MIN_RATIO = 0.2;
+
+/**
+ * Balanced channel-level verdict. One incidental mention must not hide a
+ * whole channel, while a channel whose identity or page is substantially
+ * about the blocked topic is hidden completely. Individual matching items
+ * are always filtered separately by the callers.
+ */
+export function classifyChannel(
+  profile: ChannelProfile,
+  rules: readonly BlockRule[],
+): ChannelClassification {
+  if (rules.length === 0) {
+    const total = profile.items.length;
+    return {
+      blocked: false,
+      nameMatched: false,
+      descriptionMatched: false,
+      matches: 0,
+      total,
+      ratio: 0,
+    };
+  }
+
+  const nameMatched = isBlockedByRules([profile.name, profile.handle], rules);
+  const descriptionMatched = isBlockedByRules([profile.description], rules);
+
+  let matches = 0;
+  for (const item of profile.items) {
+    if (isBlockedByRules([item], rules)) matches += 1;
+  }
+  const total = profile.items.length;
+  const ratio = total > 0 ? matches / total : 0;
+
+  const sampleBlocked =
+    (matches >= CHANNEL_MIN_MATCHES && ratio >= CHANNEL_MIN_RATIO) ||
+    (total >= 2 && matches === total);
+  const descriptionBlocked =
+    descriptionMatched && matches >= CHANNEL_DESC_MIN_MATCHES && ratio >= CHANNEL_DESC_MIN_RATIO;
+
+  return {
+    blocked: nameMatched || sampleBlocked || descriptionBlocked,
+    nameMatched,
+    descriptionMatched,
+    matches,
+    total,
+    ratio,
+  };
+}
+
 /**
  * Rules travel from the interface to the local server in one small header:
  * base64url(JSON(string[])). The list never enters a URL, a log line or a
@@ -194,6 +285,49 @@ export function decodeBlockRulesHeader(value: string | undefined | null): string
     if (rules.length >= MAX_BLOCK_RULES) break;
   }
   return rules;
+}
+
+/** Parent-chosen channel ids ride in their own header; names stay local. */
+export function encodeBlockedChannelsHeader(channels: readonly string[]): string {
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const item of channels) {
+    const id = item.trim();
+    if (!isValidChannelId(id) || seen.has(id)) continue;
+    seen.add(id);
+    clean.push(id);
+    if (clean.length >= MAX_BLOCKED_CHANNELS) break;
+  }
+  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(clean)));
+}
+
+export function decodeBlockedChannelsHeader(value: string | undefined | null): string[] | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_HEADER_LENGTH) return null;
+
+  const bytes = base64UrlToBytes(trimmed);
+  if (!bytes) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+
+  const channels: string[] = [];
+  const seen = new Set<string>();
+  for (const item of parsed) {
+    if (typeof item !== 'string') continue;
+    const id = item.trim();
+    if (!isValidChannelId(id) || seen.has(id)) continue;
+    seen.add(id);
+    channels.push(id);
+    if (channels.length >= MAX_BLOCKED_CHANNELS) break;
+  }
+  return channels;
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {

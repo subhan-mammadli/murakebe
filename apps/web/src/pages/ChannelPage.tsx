@@ -1,8 +1,9 @@
 import type { ChannelPage as ChannelPageData, SearchResult } from '@murakebe/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Loader2, Lock } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { ChannelRowSkeleton } from '@/components/ChannelRow';
 import { GirihPattern } from '@/components/GirihPattern';
@@ -15,6 +16,7 @@ import { StarMark } from '@/components/StarMark';
 import { VideoRow } from '@/components/VideoRow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api, shouldRetry } from '@/lib/api';
+import { addBlockedChannel, hasPassword, useBlocking, verifyBlockPassword } from '@/lib/blocking';
 import { translateError } from '@/lib/errors';
 import { searchTarget } from '@/lib/links';
 import { cn, uniqueById } from '@/lib/utils';
@@ -34,7 +36,12 @@ export function ChannelPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const blocking = useBlocking();
   const [tab, setTab] = useState<ChannelTab>('videos');
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [blockPassword, setBlockPassword] = useState('');
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [blockBusy, setBlockBusy] = useState(false);
 
   const channelQuery = useInfiniteQuery({
     queryKey: ['channel', id],
@@ -72,6 +79,38 @@ export function ChannelPage() {
 
   const runSearch = (query: string) => {
     navigate(searchTarget(query));
+  };
+
+  const startChannelBlock = () => {
+    setBlockError(null);
+    if (!hasPassword(blocking)) {
+      setBlockError(t('channel.blockNeedPassword'));
+      return;
+    }
+    setBlockPassword('');
+    setBlockOpen(true);
+  };
+
+  const confirmChannelBlock = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!channel) return;
+    setBlockError(null);
+    setBlockBusy(true);
+    try {
+      const ok = await verifyBlockPassword(blockPassword);
+      if (!ok) {
+        setBlockError(t('parent.wrongPassword'));
+        return;
+      }
+      addBlockedChannel({ id: channel.id, name: channel.name });
+      setBlockOpen(false);
+      setBlockPassword('');
+      navigate('/');
+    } catch {
+      setBlockError(t('parent.cryptoError'));
+    } finally {
+      setBlockBusy(false);
+    }
   };
 
   const tabs: Array<{ value: ChannelTab; label: string; count: number }> = [
@@ -187,6 +226,67 @@ export function ChannelPage() {
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {blockOpen ? (
+                      <form
+                        onSubmit={(event) => void confirmChannelBlock(event)}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <input
+                          type="password"
+                          autoComplete="current-password"
+                          value={blockPassword}
+                          onChange={(event) => setBlockPassword(event.target.value)}
+                          placeholder={t('parent.password')}
+                          aria-label={t('parent.password')}
+                          className="w-36 rounded-lg border border-line bg-surface/55 px-3 py-1.5 text-[12px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40"
+                        />
+                        <button
+                          type="submit"
+                          disabled={blockBusy}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-danger/40 px-3 py-1.5 text-[11.5px] font-medium text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
+                        >
+                          {blockBusy ? (
+                            <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                          ) : null}
+                          {t('channel.blockSubmit')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBlockOpen(false);
+                            setBlockPassword('');
+                            setBlockError(null);
+                          }}
+                          className="rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                        >
+                          {t('channel.blockCancel')}
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={startChannelBlock}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+                      >
+                        <Lock size={11} strokeWidth={1.8} aria-hidden="true" />
+                        {t('channel.blockChannel')}
+                      </button>
+                    )}
+                    {blockError ? (
+                      <p role="alert" className="text-[11px] leading-relaxed text-danger">
+                        {blockError}
+                        {!hasPassword(blocking) ? (
+                          <>
+                            {' '}
+                            <Link to="/settings" className="underline underline-offset-2">
+                              {t('channel.openSettings')}
+                            </Link>
+                          </>
+                        ) : null}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
               </div>
 

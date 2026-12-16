@@ -15,14 +15,39 @@ data class BlockRule(
     val exceptions: List<String>,
 )
 
+data class ChannelProfile(
+    val name: String?,
+    val handle: String?,
+    val description: String?,
+    val items: List<String?>,
+)
+
+data class ChannelClassification(
+    val blocked: Boolean,
+    val nameMatched: Boolean,
+    val descriptionMatched: Boolean,
+    val matches: Int,
+    val total: Int,
+    val ratio: Double,
+)
+
 object Blocking {
     const val BLOCK_RULES_HEADER = "x-murakebe-blocked"
+    const val BLOCKED_CHANNELS_HEADER = "x-murakebe-blocked-channels"
     const val FILTERED_ERROR = "filtered"
     const val FILTERED_MESSAGE = "This content is filtered."
     const val MIN_TERM_LENGTH = 3
     const val MAX_BLOCK_RULES = 200
     const val MAX_RULE_LENGTH = 200
+    const val MAX_BLOCKED_CHANNELS = 200
+    const val CHANNEL_MIN_MATCHES = 3
+    const val CHANNEL_MIN_RATIO = 0.3
+    const val CHANNEL_DESC_MIN_MATCHES = 2
+    const val CHANNEL_DESC_MIN_RATIO = 0.2
     private const val MAX_HEADER_LENGTH = 16_000
+    private val CHANNEL_ID = Regex("^[A-Za-z0-9_-]{10,64}$")
+
+    fun isValidChannelId(value: String): Boolean = CHANNEL_ID.matches(value)
 
     private val APOSTROPHES = Regex("['’‘`´]")
     private val MARKS = Regex("\\p{M}+")
@@ -97,6 +122,38 @@ object Blocking {
         }
     }
 
+    fun isDescriptionBlocked(description: String?, rules: List<BlockRule>): Boolean =
+        isBlockedByRules(listOf(description), rules)
+
+    fun classifyChannel(profile: ChannelProfile, rules: List<BlockRule>): ChannelClassification {
+        val total = profile.items.size
+        if (rules.isEmpty()) {
+            return ChannelClassification(false, false, false, 0, total, 0.0)
+        }
+
+        val nameMatched = isBlockedByRules(listOf(profile.name, profile.handle), rules)
+        val descriptionMatched = isBlockedByRules(listOf(profile.description), rules)
+        var matches = 0
+        for (item in profile.items) {
+            if (isBlockedByRules(listOf(item), rules)) matches += 1
+        }
+        val ratio = if (total > 0) matches.toDouble() / total else 0.0
+
+        val sampleBlocked = (matches >= CHANNEL_MIN_MATCHES && ratio >= CHANNEL_MIN_RATIO) ||
+            (total >= 2 && matches == total)
+        val descriptionBlocked = descriptionMatched &&
+            matches >= CHANNEL_DESC_MIN_MATCHES && ratio >= CHANNEL_DESC_MIN_RATIO
+
+        return ChannelClassification(
+            blocked = nameMatched || sampleBlocked || descriptionBlocked,
+            nameMatched = nameMatched,
+            descriptionMatched = descriptionMatched,
+            matches = matches,
+            total = total,
+            ratio = ratio,
+        )
+    }
+
     /**
      * Decode base64url(JSON(string[])) from the local-only request header.
      * Malformed input yields null; the caller then filters nothing.
@@ -123,6 +180,32 @@ object Blocking {
             if (rules.size >= MAX_BLOCK_RULES) break
         }
         return rules
+    }
+
+    /** Decode base64url(JSON(string[])) of parent-chosen channel ids. */
+    fun decodeBlockedChannelsHeader(value: String?): List<String>? {
+        if (value.isNullOrEmpty()) return null
+        val trimmed = value.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_HEADER_LENGTH) return null
+
+        val bytes = try {
+            val unpadded = trimmed.substringBefore('=')
+            Base64.getUrlDecoder().decode(unpadded)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+
+        val parsed = parseJsonStringArray(String(bytes, Charsets.UTF_8)) ?: return null
+        val channels = ArrayList<String>()
+        val seen = HashSet<String>()
+        for (item in parsed) {
+            if (item == null) continue
+            val id = item.trim()
+            if (!isValidChannelId(id) || !seen.add(id)) continue
+            channels.add(id)
+            if (channels.size >= MAX_BLOCKED_CHANNELS) break
+        }
+        return channels
     }
 
     /**

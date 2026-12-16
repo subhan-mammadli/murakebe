@@ -56,6 +56,32 @@ Spec locked:
 - Rules reach the server in the `x-murakebe-blocked` header (base64url JSON).
   The server stays stateless and never stores or logs them.
 
+## 2b. Channel filtering + manual channel blocking — done 2026-12-16
+- Shared `classifyChannel` thresholds (name/handle; sample
+  `matches >= 3 && ratio >= 0.30` or `total >= 2 && matches === total`;
+  description + `matches >= 2 && ratio >= 0.20`), description-only scrub,
+  manual channel ids in `x-murakebe-blocked-channels`, server/web/Android
+  parity, profile cache (10 min, 4 concurrent, 8 s deadline, fail-open), and
+  password-gated "Block channel" on the channel page. Parent panel lists/removes
+  manual channels; preview/history account for them.
+- Acceptance: blocking a word hides matching videos AND channels substantially
+  about it without overblocking incidental mentions; `BoraLo Ailesi` /
+  `Bora Kontaş` (metadata-invisible) can be blocked manually.
+
+## 2c. Murakebe Kids — separate APK + parent web page (approved plan)
+Delivery order: (1) done above; (2) Cloudflare Worker + D1 backend + parent
+web page; (3) Kids Android flavor + release APK.
+- Main app stays local-only, no account, GMS-free, one `INTERNET` permission.
+  Only Kids edition requires an account; its blocked keywords may leave the
+  device and must be disclosed separately.
+- Parent surface: Google sign-in, family/rule creation and editing, QR/device
+  pairing. Kids app is join-only (no family creation in the APK).
+- Device binding by device ID; after app-data clearing the app locks
+  fail-closed until re-paired. Rejected: ADB/Device Owner, AppLock/Settings
+  locking, screen pinning.
+- Separate APK: separate `applicationId`, permanent asset `murakebe-kids.apk`,
+  new variant name/icon; main `murakebe.apk` unchanged.
+
 ## 3. Keyword filter (Lite) — external fork
 Owned by an external developer on a fork of this repo; the main repo keeps
 `packages/shared/blocking/protected.json` and the contract. The fork must embed

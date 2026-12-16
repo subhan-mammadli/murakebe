@@ -1,8 +1,12 @@
 import {
   BLOCK_RULES_HEADER,
+  BLOCKED_CHANNELS_HEADER,
   type BlockRule,
+  encodeBlockedChannelsHeader,
   encodeBlockRulesHeader,
   isBlockedByRules,
+  isValidChannelId,
+  MAX_BLOCKED_CHANNELS,
   parseBlockRules,
 } from '@murakebe/shared';
 import protectedList from '@murakebe/shared/blocking/protected.json';
@@ -31,18 +35,26 @@ const ITERATIONS = 210_000;
 const MIN_PASSWORD = 4;
 const MAX_RULES = 50;
 const MAX_RULE_LENGTH = 200;
+const MAX_CHANNEL_NAME_LENGTH = 120;
+
+export interface BlockedChannel {
+  id: string;
+  name: string;
+}
 
 export interface BlockingState {
-  version: 1;
+  version: 2;
   rules: string[];
+  channels: BlockedChannel[];
   salt: string | null;
   verifier: string | null;
   iterations: number;
 }
 
 const EMPTY: BlockingState = {
-  version: 1,
+  version: 2,
   rules: [],
+  channels: [],
   salt: null,
   verifier: null,
   iterations: ITERATIONS,
@@ -67,6 +79,37 @@ function cleanRules(value: unknown): string[] {
   return rules;
 }
 
+function cleanChannels(value: unknown): BlockedChannel[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const channels: BlockedChannel[] = [];
+  for (const item of value) {
+    let rawId: unknown;
+    let rawName: unknown;
+    if (typeof item === 'string') {
+      rawId = item;
+      rawName = item;
+    } else if (item != null && typeof item === 'object') {
+      const record = item as { id?: unknown; name?: unknown };
+      rawId = record.id;
+      rawName = record.name;
+    } else {
+      continue;
+    }
+    if (typeof rawId !== 'string') continue;
+    const id = rawId.trim();
+    if (!isValidChannelId(id) || seen.has(id)) continue;
+    seen.add(id);
+    const name =
+      typeof rawName === 'string' && rawName.trim().length > 0
+        ? rawName.trim().slice(0, MAX_CHANNEL_NAME_LENGTH)
+        : id;
+    channels.push({ id, name });
+    if (channels.length >= MAX_BLOCKED_CHANNELS) break;
+  }
+  return channels;
+}
+
 function read(): BlockingState {
   if (typeof localStorage === 'undefined') return EMPTY;
   try {
@@ -75,6 +118,8 @@ function read(): BlockingState {
     const parsed: unknown = JSON.parse(raw);
     if (parsed == null || typeof parsed !== 'object') return EMPTY;
     const value = parsed as Partial<BlockingState>;
+    const rules = cleanRules(value.rules);
+    const channels = cleanChannels(value.channels);
     const salt = typeof value.salt === 'string' && value.salt.length > 0 ? value.salt : null;
     const verifier =
       typeof value.verifier === 'string' && value.verifier.length > 0 ? value.verifier : null;
@@ -83,8 +128,9 @@ function read(): BlockingState {
         ? Math.min(1_000_000, Math.max(100_000, Math.round(value.iterations)))
         : ITERATIONS;
     // A salt without a verifier is unusable; treat both as absent.
-    if (!salt || !verifier) return { ...EMPTY, rules: cleanRules(value.rules) };
-    return { version: 1, rules: cleanRules(value.rules), salt, verifier, iterations };
+    if (!salt || !verifier) return { ...EMPTY, rules, channels };
+    // Version 1 stored no channels; it migrates in memory and on next write.
+    return { version: 2, rules, channels, salt, verifier, iterations };
   } catch {
     return EMPTY;
   }
@@ -123,16 +169,60 @@ export function getBlockRules(): string[] {
   return snapshot().rules;
 }
 
+export function getBlockedChannelIds(): string[] {
+  return snapshot().channels.map((channel) => channel.id);
+}
+
+export function isChannelBlocked(
+  channelId: string | null | undefined,
+  channels: readonly BlockedChannel[] = snapshot().channels,
+): boolean {
+  return channelId != null && channels.some((channel) => channel.id === channelId);
+}
+
+export function addBlockedChannel(channel: BlockedChannel): void {
+  const id = channel.id.trim();
+  if (!isValidChannelId(id)) return;
+  const state = snapshot();
+  if (state.channels.some((item) => item.id === id)) return;
+  const name = channel.name.trim().slice(0, MAX_CHANNEL_NAME_LENGTH) || id;
+  persist({
+    ...state,
+    channels: [...state.channels, { id, name }].slice(0, MAX_BLOCKED_CHANNELS),
+  });
+  queryClient.clear();
+}
+
+export function removeBlockedChannel(id: string): void {
+  const state = snapshot();
+  if (!state.channels.some((channel) => channel.id === id)) return;
+  persist({ ...state, channels: state.channels.filter((channel) => channel.id !== id) });
+  queryClient.clear();
+}
+
 /**
- * The one header every request carries. `undefined` means the saved rules,
- * `null` or `[]` means none (used by the panel's preview), and a list means
- * exactly those rules.
+ * Headers every request carries. `undefined` means the saved rules and saved
+ * channels; an explicit rules list (the panel preview) suppresses saved
+ * channels too unless they are passed explicitly.
  */
 export function blockHeaderFor(
   rules: readonly string[] | null | undefined,
+  channels?: readonly (string | BlockedChannel)[] | null,
 ): Record<string, string> {
-  const active = rules === undefined ? getBlockRules() : (rules ?? []);
-  return active.length > 0 ? { [BLOCK_RULES_HEADER]: encodeBlockRulesHeader(active) } : {};
+  const activeRules = rules === undefined ? getBlockRules() : (rules ?? []);
+  const activeChannels =
+    channels === undefined
+      ? rules === undefined
+        ? getBlockedChannelIds()
+        : []
+      : (channels ?? []).map((channel) => (typeof channel === 'string' ? channel : channel.id));
+
+  const headers: Record<string, string> = {};
+  if (activeRules.length > 0) headers[BLOCK_RULES_HEADER] = encodeBlockRulesHeader(activeRules);
+  if (activeChannels.length > 0) {
+    headers[BLOCKED_CHANNELS_HEADER] = encodeBlockedChannelsHeader(activeChannels);
+  }
+  return headers;
 }
 
 /** Parsed rules for local checks such as hiding history entries. */
@@ -146,19 +236,25 @@ export function setBlockRules(rules: readonly string[]): void {
 }
 
 export function isEntryBlocked(
-  entry: { title: string; channelName: string },
+  entry: { title: string; channelName: string; channelId?: string | null },
   rules: readonly BlockRule[],
+  channels: readonly BlockedChannel[] = [],
 ): boolean {
+  if (isChannelBlocked(entry.channelId, channels)) return true;
   if (rules.length === 0) return false;
   return isBlockedByRules([entry.title, entry.channelName], rules);
 }
 
 export function countBlockedResults(
-  results: readonly { title: string; channel: { name: string } }[],
+  results: readonly { title: string; channel: { id: string | null; name: string } }[],
   rules: readonly BlockRule[],
+  channels: readonly BlockedChannel[] = [],
 ): number {
-  return results.filter((result) => isBlockedByRules([result.title, result.channel.name], rules))
-    .length;
+  return results.filter(
+    (result) =>
+      isChannelBlocked(result.channel.id, channels) ||
+      isBlockedByRules([result.title, result.channel.name], rules),
+  ).length;
 }
 
 export function hasPassword(state: BlockingState = snapshot()): boolean {

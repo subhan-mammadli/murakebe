@@ -9,6 +9,7 @@ import {
   hasPassword,
   lockBlockPanel,
   PROTECTED_TERMS,
+  removeBlockedChannel,
   resetBlocking,
   setBlockPassword,
   setBlockRules,
@@ -53,6 +54,7 @@ export function ParentPanel() {
   const [busy, setBusy] = useState(false);
 
   const rules = state.rules;
+  const channels = state.channels;
 
   const setup = async (event: FormEvent) => {
     event.preventDefault();
@@ -138,6 +140,8 @@ export function ParentPanel() {
         <p className="text-[12px] leading-relaxed text-muted">
           {t('parent.unlockIntro')}{' '}
           {rules.length > 0 ? t('parent.activeCount', { count: rules.length }) : null}
+          {rules.length > 0 && channels.length > 0 ? ' · ' : null}
+          {channels.length > 0 ? t('parent.activeChannelCount', { count: channels.length }) : null}
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -204,7 +208,11 @@ export function ParentPanel() {
     try {
       // Fetch unfiltered on purpose: the panel counts what the rules hide.
       const response = await api.search(query, null, []);
-      const hidden = countBlockedResults(response.results, parseBlockRules(effectiveRules));
+      const hidden = countBlockedResults(
+        response.results,
+        parseBlockRules(effectiveRules),
+        channels,
+      );
       setPreview({ hidden, total: response.results.length, query });
     } catch (previewError) {
       setError(translateError(t, previewError) || t('parent.previewError'));
@@ -234,6 +242,11 @@ export function ParentPanel() {
         <p className="flex items-center gap-2 text-[12.5px] font-medium text-fg">
           <LockOpen size={13} strokeWidth={1.8} className="text-gold/80" aria-hidden="true" />
           {t('parent.activeCount', { count: rules.length })}
+          {channels.length > 0 ? (
+            <span className="text-[11.5px] font-normal text-muted">
+              · {t('parent.activeChannelCount', { count: channels.length })}
+            </span>
+          ) : null}
         </p>
         <div className="flex items-center gap-3 text-[11px] text-faint">
           <span className="tabular-nums">
@@ -296,6 +309,37 @@ export function ParentPanel() {
           </p>
         ) : null}
       </form>
+
+      <div className="space-y-2">
+        <p className="text-[11.5px] font-medium text-muted">{t('parent.channelsTitle')}</p>
+        {channels.length === 0 ? (
+          <p className="text-[12px] leading-relaxed text-muted">{t('parent.noChannels')}</p>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {channels.map((channel) => (
+              <li
+                key={channel.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
+              >
+                <span>{channel.name}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreview(null);
+                    removeBlockedChannel(channel.id);
+                  }}
+                  aria-label={t('parent.removeChannel', { channel: channel.name })}
+                  title={t('parent.removeChannel', { channel: channel.name })}
+                  className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
+                >
+                  <X size={11} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-[11px] leading-relaxed text-muted/85">{t('parent.channelsNote')}</p>
+      </div>
 
       <form
         onSubmit={(event) => void runPreview(event)}

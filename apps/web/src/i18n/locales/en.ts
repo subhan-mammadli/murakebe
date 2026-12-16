@@ -89,6 +89,11 @@ export const en = {
     emptyTitle: 'No videos are listed on this channel.',
     emptyMessage: 'The channel may be empty, or its videos may be hidden from search.',
     endOfVideos: 'End of videos',
+    blockChannel: 'Block channel',
+    blockSubmit: 'Block',
+    blockCancel: 'Cancel',
+    blockNeedPassword: 'Set a parent password in Settings first.',
+    openSettings: 'Open settings',
   },
   playlist: {
     eyebrow: 'Playlist',
@@ -280,6 +285,8 @@ export const en = {
     tooShort: 'Use at least 4 characters.',
     activeCount_one: '{{count}} word blocked',
     activeCount_other: '{{count}} words blocked',
+    activeChannelCount_one: '{{count}} channel blocked',
+    activeChannelCount_other: '{{count}} channels blocked',
     locksIn: 'Locks in {{time}}',
     lockNow: 'Lock now',
     addLabel: 'Block a word or phrase',
@@ -290,6 +297,12 @@ export const en = {
     emptyError: 'Enter a word with at least three characters.',
     duplicateError: 'That word is already blocked.',
     noRules: 'No words are blocked yet.',
+    channelsTitle: 'Blocked channels',
+    noChannels:
+      'No channels are blocked manually yet. Block a channel from its page with the parent password.',
+    removeChannel: 'Unblock {{channel}}',
+    channelsNote:
+      'A channel blocked here is hidden everywhere: search results, its page, videos, playlists and downloads. Blocked words also hide a channel when its name or first page is mostly about that word.',
     previewTitle: 'Preview',
     previewPlaceholder: 'Search a word to test',
     preview: 'Preview',
@@ -297,9 +310,9 @@ export const en = {
     previewResult_other: 'Hides {{hidden}} of {{total}} results for “{{query}}”.',
     previewError: 'The preview could not load. Try again in a moment.',
     reset: 'Reset filter',
-    resetConfirm: 'This removes every blocked word and the password. Continue?',
+    resetConfirm: 'This removes every blocked word, blocked channel and the password. Continue?',
     storageNote:
-      'Rules apply immediately to search, channels, lists, videos and downloads. The filter only sees titles, channels and descriptions.',
+      'Rules apply immediately to search, channels, lists, videos and downloads. Matching words hide individual items; channels mostly about a blocked word are hidden, while description matches are blanked.',
     cryptoError:
       'The password could not be secured on this device. Check that Web Crypto is available.',
   },

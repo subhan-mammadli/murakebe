@@ -50,6 +50,30 @@
   (setup, protected refusal, add rule, preview "Hides 19 of 20", lock/unlock,
   reload starts locked, history hiding, search request header decoded to
   `["lofi"]`); `pnpm --filter @murakebe/web build` green.
+- Channel-level filtering + manual channel blocking landed 2026-12-16 (step 1
+  of the parental-filter plan):
+  `packages/shared/src/blocking.ts` adds `classifyChannel` (name/handle match,
+  sample `matches >= 3 && ratio >= 0.30` or `total >= 2 && matches === total`,
+  description match alone scrubs description, description + `matches >= 2 &&
+  ratio >= 0.20` blocks channel), and
+  `x-murakebe-blocked-channels` (base64url JSON array of channel ids, max 200,
+  validated) with tests. `apps/server/src/filter.ts` caches raw channel
+  profiles (10 min, concurrency 4, 8 s deadline, fail-open), scrubs matching
+  descriptions, and applies channel classification/manual blocks on search,
+  channel search, channel page/videos, playlist, video, stream, download.
+  Web: Settings → Parental filter lists/removes blocked channels; channel page
+  has a parent-password-gated "Block channel" control; history hides manual
+  channel entries; `api.ts` and the Android download bridge send both headers.
+  Android parity: `Blocking.kt` / `ContentFilter.kt` / `Extractors.kt` /
+  `MurakebeServer.kt` / `MurakebePlugin.kt` mirror the rules and profile pool.
+  Verified: `pnpm typecheck`, `pnpm test` (14), `pnpm build`,
+  `bash scripts/smoke.sh`, `./gradlew testDebugUnitTest` (19),
+  `./gradlew --offline assembleDebug`. Live probe with rule `Minecraft` +
+  query `BoraLo`: `BoraLo Filmleri` (25/40 sample) blocked whole; matching
+  titles removed; `Bora Kontaş` (1/75) stays; manual blocked-channel header
+  removed `BoraLo Ailesi` results; `BoraLo` channel page lookup returned
+  YouTube's transient 502 ("Bu kanal kullanılamıyor") so that profile failed
+  open, as designed.
 - Keyword filter Android parity landed 2026-12-16: `Blocking.kt` mirrors the
   shared filter engine (Turkish normalisation, phrases, `-exceptions`, header
   decoding) and `ContentFilter.kt` applies rules to the same JSON fields as
@@ -69,14 +93,22 @@
   `pnpm test` (11), web build, `bash scripts/smoke.sh`.
 
 ## Next single task
-1. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
+1. **Murakebe Kids backend + parent web page** (step 2 of the approved
+   parental-filter plan): Cloudflare Worker + D1, Google sign-in on the parent
+   web surface only, family/rule management, QR/device pairing, device-ID
+   binding, and fail-closed lock screen after app-data clearing. The main app
+   stays local-only/no-account. After that, step 3: Kids Android flavor
+   (`applicationId` separate, asset `murakebe-kids.apk`, join-only, reads
+   parent rules from backend; blocked keywords there may leave the device and
+   must be disclosed separately).
+2. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
    (first item of the approved feature plan at
    `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after releasing
    v0.1.3): full descriptions with `<br>`/entities cleaned, and the external
    page redesigned like the YouTube watch page with MP4/MP3 download. Then,
    one per session: audio language selector, search time filter,
    task/routine manager, repo-backed Dua/Zikir panel.
-2. Lite (#3–#5) stays an external fork; do not implement it here.
+3. Lite (#3–#5) stays an external fork; do not implement it here.
 
 ## Blockers / known limits
 - Android parity for the keyword filter is done; the native download bridge
@@ -119,6 +151,22 @@
   repo (`packages/shared/blocking/protected.json`) with one README line.
   Person names (Mevlânâ, Yunus Emre, Hacı Bektaş) are NOT protected.
   Password: PBKDF2, auto-lock, no recovery. Blocked words never leave the device.
+- Channel-level filter: metadata matching still filters individual content;
+  a channel is blocked when its name/handle matches, its first-page sample
+  meets `matches >= 3 && ratio >= 0.30` or `total >= 2 && matches === total`, or
+  its description matches alongside `matches >= 2 && ratio >= 0.20`. A
+  description-only match scrubs the description, never blocks the channel.
+  Manual channel blocking covers metadata-invisible cases; the main app stays
+  account-free and stateless (rules in
+  `x-murakebe-blocked`, channel ids in `x-murakebe-blocked-channels`).
+- Murakebe Kids is a separate account-dependent Android APK (separate
+  `applicationId`, asset `murakebe-kids.apk`) with a Cloudflare Worker + D1
+  backend and a Google-signed parent web page; QR/device pairing + device-ID
+  binding + fail-closed after data clear. Kids app is join-only; blocked
+  keywords there may leave the device and must be disclosed separately.
+  The main app remains local-only/no-account and ad-free philosophy unchanged.
+  Rejected: ADB/Device Owner setup, AppLock/Settings-page locking, screen
+  pinning (too restrictive).
 - Ads mode is a bridge, never the default. Never claim "no requests to
   Google": ads don't load and no profile is built; search/stream requests
   still go to Google. Offline downloaded files make zero requests.

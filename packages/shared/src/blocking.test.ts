@@ -4,9 +4,13 @@ import { test } from 'node:test';
 
 import {
   checkBlockRule,
+  classifyChannel,
+  decodeBlockedChannelsHeader,
   decodeBlockRulesHeader,
+  encodeBlockedChannelsHeader,
   encodeBlockRulesHeader,
   isBlockedByRules,
+  isDescriptionBlocked,
   matchesBlockRule,
   normalizeFilterText,
   parseBlockRule,
@@ -127,6 +131,76 @@ test('caps the number of rules and their length', () => {
   assert.ok(capped);
   if (!capped) throw new Error('capped');
   assert.equal(capped[0]?.length, 200);
+});
+
+test('classifies a channel by identity, sample and description', () => {
+  const rules = parseBlockRules(['minecraft']);
+  const clean = (count: number, total: number) => ({
+    name: 'Kanal',
+    handle: '@kanal',
+    items: [
+      ...Array.from({ length: count }, () => 'Minecraft video'),
+      ...Array.from({ length: total - count }, () => 'temiz video'),
+    ],
+  });
+
+  assert.equal(
+    classifyChannel({ name: 'Minecraft Dünyası', items: [] }, rules).blocked,
+    true,
+    'name match',
+  );
+  assert.equal(
+    classifyChannel({ name: 'Kanal', handle: '@MinecraftTR', items: [] }, rules).blocked,
+    true,
+    'handle match',
+  );
+
+  // Three matches with a 30% ratio bite.
+  assert.equal(classifyChannel(clean(3, 10), rules).blocked, true);
+  // Two matches are not enough for a large sample, even above the ratio.
+  assert.equal(classifyChannel(clean(2, 5), rules).blocked, false);
+  // A small sample with every item matching blocks.
+  assert.equal(classifyChannel(clean(2, 2), rules).blocked, true);
+  // A single item is never a channel verdict by itself.
+  assert.equal(classifyChannel(clean(1, 1), rules).blocked, false);
+
+  // Description match alone is scrubbed, not blocked.
+  const descOnly = { name: 'Kanal', description: 'Minecraft', items: ['temiz'] };
+  const descVerdict = classifyChannel(descOnly, rules);
+  assert.equal(descVerdict.blocked, false);
+  assert.equal(descVerdict.descriptionMatched, true);
+  assert.equal(isDescriptionBlocked('Minecraft', rules), true);
+
+  // Description + two matches / 20% blocks.
+  assert.equal(classifyChannel({ ...descOnly, items: clean(2, 10).items }, rules).blocked, true);
+  assert.equal(classifyChannel({ ...descOnly, items: clean(1, 2).items }, rules).blocked, false);
+  assert.equal(classifyChannel({ ...descOnly, items: clean(2, 11).items }, rules).blocked, false);
+  // An explicit description field on a clean profile does not block randomly.
+  assert.equal(classifyChannel({ ...clean(0, 5), description: 'Minecraft' }, rules).blocked, false);
+  // No rules never blocks.
+  assert.equal(classifyChannel({ name: 'Minecraft', items: ['Minecraft'] }, []).blocked, false);
+});
+
+test('round-trips manually blocked channels and drops invalid ids', () => {
+  const first = 'UCs2KeKTkPADsRCg_O0RIo_A';
+  const channels = [first, 'UClSRQHOTv8551MUhNrtah2A'];
+  assert.deepEqual(decodeBlockedChannelsHeader(encodeBlockedChannelsHeader(channels)), channels);
+  assert.deepEqual(
+    decodeBlockedChannelsHeader(encodeBlockedChannelsHeader(['short', 'bad id!', first])),
+    [first],
+  );
+  assert.equal(decodeBlockedChannelsHeader(undefined), null);
+  assert.equal(decodeBlockedChannelsHeader(''), null);
+  assert.equal(decodeBlockedChannelsHeader('!!!'), null);
+  assert.deepEqual(decodeBlockedChannelsHeader(encodeBlockedChannelsHeader([])), []);
+});
+
+test('caps the number of manually blocked channels', () => {
+  const many = Array.from({ length: 250 }, (_, index) => `UC${String(index).padStart(22, '0')}`);
+  const decoded = decodeBlockedChannelsHeader(encodeBlockedChannelsHeader(many));
+  assert.ok(decoded);
+  if (!decoded) throw new Error('decoded');
+  assert.equal(decoded.length, 200);
 });
 
 test('the protected list stays open and free of person names', () => {

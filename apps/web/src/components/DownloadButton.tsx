@@ -1,5 +1,5 @@
 import type { StreamQuality } from '@murakebe/shared';
-import { BLOCK_RULES_HEADER } from '@murakebe/shared';
+import { BLOCK_RULES_HEADER, BLOCKED_CHANNELS_HEADER } from '@murakebe/shared';
 import { Check, ChevronDown, Download, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -159,12 +159,15 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
       setLocation(null);
 
       try {
-        const blockHeader = blockHeaderFor(undefined)[BLOCK_RULES_HEADER];
+        const headers = blockHeaderFor(undefined);
+        const blockHeader = headers[BLOCK_RULES_HEADER];
+        const blockedChannelsHeader = headers[BLOCKED_CHANNELS_HEADER];
         const result = await downloadNative({
           id,
           kind: next.kind,
           ...(next.kind === 'mp4' ? { height: next.height } : { bitrate: next.bitrate }),
           ...(blockHeader ? { blockHeader } : {}),
+          ...(blockedChannelsHeader ? { blockedChannelsHeader } : {}),
         });
         if (run !== runRef.current) return;
         setPhase('done');

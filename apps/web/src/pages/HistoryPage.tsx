@@ -120,9 +120,9 @@ export function HistoryPage() {
   // entries stay in storage so removing a rule brings them back.
   const entries = useMemo(() => {
     const rules = parseBlockRules(blocking.rules);
-    if (rules.length === 0) return history;
-    return history.filter((entry) => !isEntryBlocked(entry, rules));
-  }, [history, blocking.rules]);
+    if (rules.length === 0 && blocking.channels.length === 0) return history;
+    return history.filter((entry) => !isEntryBlocked(entry, rules, blocking.channels));
+  }, [history, blocking.rules, blocking.channels]);
 
   useDocumentTitle(`${t('history.title')} — murakebe`);
 

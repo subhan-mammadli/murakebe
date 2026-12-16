@@ -260,9 +260,20 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Missing search query")
         }
         val rules = rules(session)
+        val channels = blockedChannels(session)
         return try {
             val response = Extractors.search(query.take(200), continuation(session))
-            json(200, ContentFilter.filterSearchResponse(response, rules))
+            if (rules.isNotEmpty()) {
+                Extractors.warmChannelProfiles(
+                    ContentFilter.remainingSearchChannelIds(response, rules, channels),
+                )
+            }
+            json(
+                200,
+                ContentFilter.filterSearchResponse(response, rules, channels) { id ->
+                    Extractors.channelProfile(id)
+                },
+            )
         } catch (error: InvalidContinuationException) {
             throw error
         } catch (error: Exception) {
@@ -277,10 +288,21 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Missing search query")
         }
         val rules = rules(session)
+        val channels = blockedChannels(session)
 
         return try {
             val response = Extractors.searchChannels(query.take(200), continuation(session))
-            json(200, ContentFilter.filterChannelSearch(response, rules))
+            if (rules.isNotEmpty()) {
+                Extractors.warmChannelProfiles(
+                    ContentFilter.remainingChannelSearchIds(response, rules, channels),
+                )
+            }
+            json(
+                200,
+                ContentFilter.filterChannelSearch(response, rules, channels) { id ->
+                    Extractors.channelProfile(id)
+                },
+            )
         } catch (error: InvalidContinuationException) {
             throw error
         } catch (error: Exception) {
@@ -301,10 +323,21 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         val token = continuation(session)
             ?: return apiError(400, "invalid_request", "Missing continuation")
         val rules = rules(session)
+        val channels = blockedChannels(session)
+        if (id in channels) return filtered()
 
         return try {
+            if (channels.isNotEmpty() || rules.isNotEmpty()) {
+                if (
+                    ContentFilter.isChannelBlocked(id, rules, channels) { channelId ->
+                        Extractors.channelProfile(channelId)
+                    }
+                ) {
+                    return filtered()
+                }
+            }
             val page = Extractors.channelVideos(id, token)
-            json(200, ContentFilter.filterVideoPage(page, rules))
+            json(200, ContentFilter.filterVideoPage(page, rules, channels))
         } catch (error: InvalidContinuationException) {
             throw error
         } catch (error: Exception) {
@@ -318,11 +351,18 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Invalid playlist id")
         }
         val rules = rules(session)
+        val channels = blockedChannels(session)
 
         return try {
             val playlist = Extractors.playlist(id)
-            if (ContentFilter.isPlaylistBlocked(playlist, rules)) return filtered()
-            json(200, ContentFilter.filterPlaylist(playlist, rules))
+            if (
+                ContentFilter.isPlaylistBlockedForRequest(playlist, rules, channels) { channelId ->
+                    Extractors.channelProfile(channelId)
+                }
+            ) {
+                return filtered()
+            }
+            json(200, ContentFilter.filterPlaylist(playlist, rules, channels))
         } catch (error: NotFoundException) {
             throw error
         } catch (error: Exception) {
@@ -355,11 +395,24 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Invalid channel id")
         }
         val rules = rules(session)
+        val channels = blockedChannels(session)
+        if (id in channels) return filtered()
 
         return try {
             val channel = Extractors.channel(id)
-            if (ContentFilter.isChannelPageBlocked(channel, rules)) return filtered()
-            json(200, ContentFilter.filterChannelPage(channel, rules))
+            val profile = ContentFilter.channelProfile(channel)
+            Extractors.rememberChannelProfile(id, profile)
+            val classification = Blocking.classifyChannel(profile, rules)
+            if (classification.blocked) return filtered()
+            json(
+                200,
+                ContentFilter.filterChannelPage(
+                    channel,
+                    rules,
+                    channels,
+                    classification.descriptionMatched,
+                ),
+            )
         } catch (error: NotFoundException) {
             throw error
         } catch (error: Exception) {
@@ -377,10 +430,17 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Invalid video id")
         }
         val rules = rules(session)
+        val channels = blockedChannels(session)
 
         return try {
             val video = Extractors.video(id)
-            if (ContentFilter.isVideoBlocked(video, rules)) return filtered()
+            if (
+                ContentFilter.isVideoBlockedForRequest(video, rules, channels) { channelId ->
+                    Extractors.channelProfile(channelId)
+                }
+            ) {
+                return filtered()
+            }
             json(200, video)
         } catch (error: NotFoundException) {
             throw error
@@ -399,11 +459,18 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Invalid video id")
         }
         val rules = rules(session)
+        val channels = blockedChannels(session)
 
         return try {
-            if (rules.isNotEmpty()) {
+            if (rules.isNotEmpty() || channels.isNotEmpty()) {
                 val blocked = try {
-                    ContentFilter.isVideoBlocked(Extractors.video(id), rules)
+                    ContentFilter.isVideoBlockedForRequest(
+                        Extractors.video(id),
+                        rules,
+                        channels,
+                    ) { channelId ->
+                        Extractors.channelProfile(channelId)
+                    }
                 } catch (error: Exception) {
                     Log.w(TAG, "filter metadata lookup failed for $id", error)
                     false
@@ -559,6 +626,13 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         return Blocking.parseBlockRules(Blocking.decodeBlockRulesHeader(raw) ?: emptyList())
     }
 
+    private fun blockedChannels(session: IHTTPSession): Set<String> {
+        val raw = session.headers.entries
+            .firstOrNull { it.key.equals(Blocking.BLOCKED_CHANNELS_HEADER, ignoreCase = true) }
+            ?.value
+        return Blocking.decodeBlockedChannelsHeader(raw)?.toSet() ?: emptySet()
+    }
+
     private fun filtered(): Response =
         apiError(403, Blocking.FILTERED_ERROR, Blocking.FILTERED_MESSAGE)
 
@@ -573,7 +647,8 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         response.addHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
         response.addHeader(
             "Access-Control-Allow-Headers",
-            "Range, Content-Type, Accept, ${Blocking.BLOCK_RULES_HEADER}",
+            "Range, Content-Type, Accept, ${Blocking.BLOCK_RULES_HEADER}, " +
+                Blocking.BLOCKED_CHANNELS_HEADER,
         )
         response.addHeader(
             "Access-Control-Expose-Headers",

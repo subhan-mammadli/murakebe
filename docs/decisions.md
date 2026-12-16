@@ -58,4 +58,19 @@
 - Android native downloads bypass `api.ts`: the web UI passes the encoded
   rules as `blockHeader` to the `Murakebe` Capacitor plugin, which applies
   the same metadata check before `AndroidDownloader.run` and rejects with
-  code `filtered`; the UI maps that code to the localized filter message.
+  code `filtered`; the UI maps that code to the localized filter message. The
+  same bridge now also forwards `blockedChannelsHeader`; the server accepts
+  manual channel ids in `x-murakebe-blocked-channels` (base64url JSON, max
+  200) and stays stateless.
+- Channel classification is server-side, cached raw for 10 minutes with an
+  8 s deadline and 4-way limit; lookup/classification failures fail open so a
+  transient YouTube error cannot break search. A description match alone only
+  scrubs the description; it blocks a channel only with at least 2 matching
+  sample items and >= 20% ratio (or name/handle or sample threshold).
+- Murakebe Kids is a separate, account-dependent Android app (separate
+  `applicationId`, asset `murakebe-kids.apk`) backed by Cloudflare Worker +
+  D1, with Google sign-in only on the parent web page and QR/device-ID pairing;
+  Kids is join-only and locks fail-closed after data clear. The main app never
+  gets account code; only Kids' blocked keywords may leave the device, and that
+  is disclosed separately. Rejected: ADB/Device Owner, AppLock/settings
+  locking, screen pinning.

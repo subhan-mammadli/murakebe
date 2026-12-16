@@ -95,6 +95,9 @@ class MurakebePlugin : Plugin() {
         val rules = Blocking.parseBlockRules(
             Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),
         )
+        val channels = Blocking.decodeBlockedChannelsHeader(
+            call.getString("blockedChannelsHeader"),
+        )?.toSet() ?: emptySet()
 
         activeDownload?.cancel()
         val downloader = AndroidDownloader(context.applicationContext)
@@ -102,9 +105,15 @@ class MurakebePlugin : Plugin() {
 
         Thread {
             try {
-                if (rules.isNotEmpty()) {
+                if (rules.isNotEmpty() || channels.isNotEmpty()) {
                     val blocked = try {
-                        ContentFilter.isVideoBlocked(Extractors.video(id), rules)
+                        ContentFilter.isVideoBlockedForRequest(
+                            Extractors.video(id),
+                            rules,
+                            channels,
+                        ) { channelId ->
+                            Extractors.channelProfile(channelId)
+                        }
                     } catch (error: Exception) {
                         Log.w(TAG, "filter metadata lookup failed for $id", error)
                         false

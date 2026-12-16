@@ -1,5 +1,6 @@
 package io.github.subhanmammadli.murakebe
 
+import android.util.Log
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,6 +33,9 @@ import java.time.OffsetDateTime
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.TimeUnit
 
 class StreamUnavailableException(
     message: String,
@@ -46,7 +50,10 @@ class InvalidContinuationException : Exception("This continuation is no longer v
 object Extractors {
     private const val CACHE_TTL_MS = 45L * 60 * 1000
     private const val METADATA_TTL_MS = 5L * 60 * 1000
+    private const val PROFILE_TTL_MS = 10L * 60 * 1000
+    private const val PROFILE_TIMEOUT_MS = 8_000L
     private const val CONTINUATION_TTL_MS = 15L * 60 * 1000
+    private const val TAG = "Extractors"
     private const val WATCH_URL = "https://www.youtube.com/watch?v="
     private const val USER_AGENT =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
@@ -64,9 +71,18 @@ object Extractors {
 
     private data class CachedMetadata(val value: JSONObject, val expiresAt: Long)
 
+    private data class CachedProfile(val profile: ChannelProfile, val expiresAt: Long)
+
     private val cache = ConcurrentHashMap<String, Resolved>()
     private val metadataCache = ConcurrentHashMap<String, CachedMetadata>()
+    private val profileCache = ConcurrentHashMap<String, CachedProfile>()
     private val locks = ConcurrentHashMap<String, Any>()
+    private val channelPool = Executors.newFixedThreadPool(
+        4,
+        ThreadFactory { runnable ->
+            Thread(runnable, "murakebe-channel").apply { isDaemon = true }
+        },
+    )
 
     /** Continuations live in memory only: the client sees an opaque token. */
     private enum class Feed { SEARCH_VIDEOS, SEARCH_CHANNELS, CHANNEL_VIDEOS }
@@ -386,6 +402,68 @@ object Extractors {
             .put("posts", runCatching { communityPosts(id) }.getOrElse { JSONArray() })
             .put("playlists", playlists)
             .put("videosContinuation", videosContinuation ?: JSONObject.NULL)
+    }
+
+    fun rememberChannelProfile(id: String, profile: ChannelProfile) {
+        val now = System.currentTimeMillis()
+        if (profileCache.size > 200) {
+            profileCache.entries.removeIf { it.value.expiresAt <= now }
+            if (profileCache.size > 200) profileCache.clear()
+        }
+        profileCache[id] = CachedProfile(profile, now + PROFILE_TTL_MS)
+    }
+
+    /**
+     * Raw profile used for channel-level filtering. Cached briefly and
+     * fail-open: one unreachable channel must never block a whole search.
+     */
+    fun channelProfile(id: String): ChannelProfile? {
+        val now = System.currentTimeMillis()
+        profileCache[id]?.takeIf { it.expiresAt > now }?.let { return it.profile }
+
+        val lockKey = "profile:$id"
+        val lock = locks.getOrPut(lockKey) { Any() }
+        try {
+            synchronized(lock) {
+                val fresh = System.currentTimeMillis()
+                profileCache[id]?.takeIf { it.expiresAt > fresh }?.let { return it.profile }
+                return try {
+                    val profile = ContentFilter.channelProfile(channel(id))
+                    rememberChannelProfile(id, profile)
+                    profile
+                } catch (error: Exception) {
+                    Log.w(TAG, "channel profile lookup failed for $id", error)
+                    null
+                }
+            }
+        } finally {
+            locks.remove(lockKey, lock)
+        }
+    }
+
+    /** Fetch several missing channel profiles with a small pool and a deadline. */
+    fun warmChannelProfiles(ids: Collection<String>) {
+        val now = System.currentTimeMillis()
+        val missing = ids.distinct().filter { id ->
+            val cached = profileCache[id]
+            cached == null || cached.expiresAt <= now
+        }
+        if (missing.isEmpty()) return
+
+        val futures = missing.map { id -> channelPool.submit { channelProfile(id) } }
+        val deadline = System.currentTimeMillis() + PROFILE_TIMEOUT_MS
+        for (future in futures) {
+            val remaining = deadline - System.currentTimeMillis()
+            if (remaining <= 0) {
+                future.cancel(true)
+                continue
+            }
+            try {
+                future.get(remaining, TimeUnit.MILLISECONDS)
+            } catch (_: Exception) {
+                future.cancel(true)
+            }
+        }
     }
 
     /**

@@ -55,3 +55,7 @@
 - Session memory lives in the repo (`AGENTS.md`, `docs/handoff.md`,
   `docs/roadmap.md`, `docs/decisions.md`), not in a chat session.
   One task per session; update the handoff before ending.
+- Android native downloads bypass `api.ts`: the web UI passes the encoded
+  rules as `blockHeader` to the `Murakebe` Capacitor plugin, which applies
+  the same metadata check before `AndroidDownloader.run` and rejects with
+  code `filtered`; the UI maps that code to the localized filter message.

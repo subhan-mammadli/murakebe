@@ -92,6 +92,9 @@ class MurakebePlugin : Plugin() {
 
         val height = call.getInt("height") ?: 1080
         val bitrate = call.getInt("bitrate") ?: 192
+        val rules = Blocking.parseBlockRules(
+            Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),
+        )
 
         activeDownload?.cancel()
         val downloader = AndroidDownloader(context.applicationContext)
@@ -99,6 +102,18 @@ class MurakebePlugin : Plugin() {
 
         Thread {
             try {
+                if (rules.isNotEmpty()) {
+                    val blocked = try {
+                        ContentFilter.isVideoBlocked(Extractors.video(id), rules)
+                    } catch (error: Exception) {
+                        Log.w(TAG, "filter metadata lookup failed for $id", error)
+                        false
+                    }
+                    if (blocked) {
+                        call.reject(Blocking.FILTERED_MESSAGE, Blocking.FILTERED_ERROR)
+                        return@Thread
+                    }
+                }
                 val (filename, location) = downloader.run(id, kind, height, bitrate) { phase, received, total ->
                     activity.runOnUiThread {
                         notifyListeners(

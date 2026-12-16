@@ -9,6 +9,8 @@ export interface NativeDownloadOptions {
   kind: 'mp4' | 'mp3';
   height?: number;
   bitrate?: number;
+  /** Encoded parent rules; the plugin checks metadata before resolving a source. */
+  blockHeader?: string;
 }
 
 export interface NativeDownloadResult {

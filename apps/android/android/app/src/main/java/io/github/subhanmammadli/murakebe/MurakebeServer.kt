@@ -56,19 +56,19 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
                     withCors(channelVideos(session, segments[2]))
 
                 segments.size == 3 && segments[0] == "api" && segments[1] == "channel" ->
-                    withCors(channel(segments[2]))
+                    withCors(channel(session, segments[2]))
 
                 segments.size == 3 && segments[0] == "api" && segments[1] == "playlist" ->
-                    withCors(playlist(segments[2]))
+                    withCors(playlist(session, segments[2]))
 
                 segments.size == 3 && segments[0] == "api" && segments[1] == "video" ->
-                    withCors(video(segments[2]))
+                    withCors(video(session, segments[2]))
 
                 segments.size == 4 && segments[0] == "api" && segments[1] == "subtitles" ->
                     subtitles(segments[2], segments[3])
 
                 segments.size == 3 && segments[0] == "api" && segments[1] == "stream" ->
-                    withCors(streamInfo(segments[2]))
+                    withCors(streamInfo(session, segments[2]))
 
                 segments.size == 4 && segments[0] == "api" && segments[1] == "stream" &&
                     segments[3] == "manifest.mpd" ->
@@ -177,7 +177,11 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             return apiError(400, "invalid_request", "Paste a TikTok or Instagram video link.")
         }
 
+        val rules = rules(session)
         val post = ExternalExtractor.extract(raw)
+        if (ContentFilter.isExternalBlocked(post.title, post.uploader, rules)) {
+            return filtered()
+        }
         val token = UUID.randomUUID().toString().replace("-", "")
         externalMedia[token] = ExternalMedia(post, System.currentTimeMillis() + 30L * 60 * 1000)
 
@@ -255,8 +259,10 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         if (query.isEmpty()) {
             return apiError(400, "invalid_request", "Missing search query")
         }
+        val rules = rules(session)
         return try {
-            json(200, Extractors.search(query.take(200), continuation(session)))
+            val response = Extractors.search(query.take(200), continuation(session))
+            json(200, ContentFilter.filterSearchResponse(response, rules))
         } catch (error: InvalidContinuationException) {
             throw error
         } catch (error: Exception) {
@@ -270,9 +276,11 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         if (query.isEmpty()) {
             return apiError(400, "invalid_request", "Missing search query")
         }
+        val rules = rules(session)
 
         return try {
-            json(200, Extractors.searchChannels(query.take(200), continuation(session)))
+            val response = Extractors.searchChannels(query.take(200), continuation(session))
+            json(200, ContentFilter.filterChannelSearch(response, rules))
         } catch (error: InvalidContinuationException) {
             throw error
         } catch (error: Exception) {
@@ -292,9 +300,11 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         }
         val token = continuation(session)
             ?: return apiError(400, "invalid_request", "Missing continuation")
+        val rules = rules(session)
 
         return try {
-            json(200, Extractors.channelVideos(id, token))
+            val page = Extractors.channelVideos(id, token)
+            json(200, ContentFilter.filterVideoPage(page, rules))
         } catch (error: InvalidContinuationException) {
             throw error
         } catch (error: Exception) {
@@ -303,13 +313,16 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         }
     }
 
-    private fun playlist(id: String): Response {
+    private fun playlist(session: IHTTPSession, id: String): Response {
         if (!Extractors.isPlaylistId(id)) {
             return apiError(400, "invalid_request", "Invalid playlist id")
         }
+        val rules = rules(session)
 
         return try {
-            json(200, Extractors.playlist(id))
+            val playlist = Extractors.playlist(id)
+            if (ContentFilter.isPlaylistBlocked(playlist, rules)) return filtered()
+            json(200, ContentFilter.filterPlaylist(playlist, rules))
         } catch (error: NotFoundException) {
             throw error
         } catch (error: Exception) {
@@ -337,13 +350,16 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         }
     }
 
-    private fun channel(id: String): Response {
+    private fun channel(session: IHTTPSession, id: String): Response {
         if (!Extractors.isChannelId(id)) {
             return apiError(400, "invalid_request", "Invalid channel id")
         }
+        val rules = rules(session)
 
         return try {
-            json(200, Extractors.channel(id))
+            val channel = Extractors.channel(id)
+            if (ContentFilter.isChannelPageBlocked(channel, rules)) return filtered()
+            json(200, ContentFilter.filterChannelPage(channel, rules))
         } catch (error: NotFoundException) {
             throw error
         } catch (error: Exception) {
@@ -356,13 +372,16 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         }
     }
 
-    private fun video(id: String): Response {
+    private fun video(session: IHTTPSession, id: String): Response {
         if (!Extractors.isVideoId(id)) {
             return apiError(400, "invalid_request", "Invalid video id")
         }
+        val rules = rules(session)
 
         return try {
-            json(200, Extractors.video(id))
+            val video = Extractors.video(id)
+            if (ContentFilter.isVideoBlocked(video, rules)) return filtered()
+            json(200, video)
         } catch (error: NotFoundException) {
             throw error
         } catch (error: Exception) {
@@ -375,11 +394,22 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         }
     }
 
-    private fun streamInfo(id: String): Response {
+    private fun streamInfo(session: IHTTPSession, id: String): Response {
         if (!Extractors.isVideoId(id)) {
             return apiError(400, "invalid_request", "Invalid video id")
         }
+        val rules = rules(session)
+
         return try {
+            if (rules.isNotEmpty()) {
+                val blocked = try {
+                    ContentFilter.isVideoBlocked(Extractors.video(id), rules)
+                } catch (error: Exception) {
+                    Log.w(TAG, "filter metadata lookup failed for $id", error)
+                    false
+                }
+                if (blocked) return filtered()
+            }
             json(200, Extractors.streamInfoJson(id))
         } catch (error: StreamUnavailableException) {
             throw error
@@ -522,6 +552,16 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         message.contains("sign in to confirm", ignoreCase = true) ||
             message.contains("not a bot", ignoreCase = true)
 
+    private fun rules(session: IHTTPSession): List<BlockRule> {
+        val raw = session.headers.entries
+            .firstOrNull { it.key.equals(Blocking.BLOCK_RULES_HEADER, ignoreCase = true) }
+            ?.value
+        return Blocking.parseBlockRules(Blocking.decodeBlockRulesHeader(raw) ?: emptyList())
+    }
+
+    private fun filtered(): Response =
+        apiError(403, Blocking.FILTERED_ERROR, Blocking.FILTERED_MESSAGE)
+
     private fun json(code: Int, payload: JSONObject): Response =
         newFixedLengthResponse(status(code), JSON_MIME, payload.toString())
 
@@ -531,7 +571,10 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
     private fun withCors(response: Response): Response {
         response.addHeader("Access-Control-Allow-Origin", "*")
         response.addHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
-        response.addHeader("Access-Control-Allow-Headers", "Range, Content-Type, Accept")
+        response.addHeader(
+            "Access-Control-Allow-Headers",
+            "Range, Content-Type, Accept, ${Blocking.BLOCK_RULES_HEADER}",
+        )
         response.addHeader(
             "Access-Control-Expose-Headers",
             "Content-Length, Content-Range, Accept-Ranges",
@@ -563,6 +606,7 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             200 to "OK",
             206 to "Partial Content",
             400 to "Bad Request",
+            403 to "Forbidden",
             404 to "Not Found",
             405 to "Method Not Allowed",
             416 to "Range Not Satisfiable",

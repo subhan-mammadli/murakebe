@@ -12,7 +12,7 @@
 - Acceptance: with extraction broken, user can still search and watch
   (with ads). `bash scripts/smoke.sh` still green.
 
-## 2. Keyword filter (main app) — Android parity next
+## 2. Keyword filter (main app) — done 2026-12-16 (incl. Android parity)
 Main-app filter landed 2026-12-16: `packages/shared/src/blocking.ts`
 (normalisation, parsing, protected check, header codec) with tests,
 `apps/server/src/filter.ts` wired into search, video, stream, download, channel,
@@ -47,8 +47,12 @@ Spec locked:
 - Acceptance: blocked keyword never resolves a stream (no wasted yt-dlp
   run); protected keyword cannot be saved; same list used by Lite later,
   guarded by an equality test.
-- Android parity is part of the item: `MurakebeServer.kt` serves the same
-  `/api` contract, so the filter must land there too before release.
+- Android parity landed 2026-12-16: `Blocking.kt` + `ContentFilter.kt` mirror
+  the shared engine and server field rules; `MurakebeServer.kt` gates search,
+  channels, channel videos, playlist, video, stream and external info with
+  403 `filtered`; `MurakebePlugin.kt` checks metadata before native downloads
+  (`blockHeader` forwarded from `DownloadButton`). Kotlin unit tests and
+  `assembleDebug` green.
 - Rules reach the server in the `x-murakebe-blocked` header (base64url JSON).
   The server stays stateless and never stores or logs them.
 

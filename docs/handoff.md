@@ -40,19 +40,38 @@
   (setup, protected refusal, add rule, preview "Hides 19 of 20", lock/unlock,
   reload starts locked, history hiding, search request header decoded to
   `["lofi"]`); `pnpm --filter @murakebe/web build` green.
+- Keyword filter Android parity landed 2026-12-16: `Blocking.kt` mirrors the
+  shared filter engine (Turkish normalisation, phrases, `-exceptions`, header
+  decoding) and `ContentFilter.kt` applies rules to the same JSON fields as
+  `apps/server/src/filter.ts`. `MurakebeServer.kt` enforces
+  `x-murakebe-blocked` on search, channel search, channel page/videos,
+  playlist, video, stream (before resolve) and external info, returns 403
+  `{"error":"filtered","message":"This content is filtered."}` without
+  logging rules, and allows the header in CORS. `Extractors.kt` caches video
+  metadata for 5 minutes so the stream gate reuses the video page fetch.
+  Native downloads bypass `api.ts`, so `DownloadButton` passes
+  `blockHeader` to the `Murakebe` plugin; `MurakebePlugin.kt` checks video
+  metadata before `AndroidDownloader.run` and rejects with code `filtered`,
+  which the UI maps to the localized `errors.filtered` message (metadata
+  lookup failure fails open for downloads, as on desktop). Verified:
+  `./gradlew testDebugUnitTest` (14 Kotlin tests: `BlockingTest`,
+  `ContentFilterTest`), `./gradlew --offline assembleDebug`, `pnpm typecheck`,
+  `pnpm test` (11), web build, `bash scripts/smoke.sh`.
 
 ## Next single task
-1. **Android parity** (roadmap #2 remainder) in `MurakebeServer.kt`: parse
-   `x-murakebe-blocked` and apply the same shared rules to search, channels,
-   channel, channel videos, playlist, video, stream, download and external
-   before extraction, returning 403 `filtered`. Also forward the header through
-   the native download bridge (`DownloadButton` skips its fetch when native).
-2. Lite is handled by an external fork; do not re-implement it here.
+1. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
+   (first item of the approved feature plan at
+   `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after Android
+   parity): full descriptions with `<br>`/entities cleaned, and the external
+   page redesigned like the YouTube watch page with MP4/MP3 download. Then,
+   one per session: audio language selector, search time filter,
+   task/routine manager, repo-backed Dua/Zikir panel.
+2. Lite (#3–#5) stays an external fork; do not implement it here.
 
 ## Blockers / known limits
-- Android does not read `x-murakebe-blocked` yet, and native downloads bypass
-  `api.ts`, so the filter is active on desktop/web but not yet enforced on
-  Android. That is the next task.
+- Android parity for the keyword filter is done; the native download bridge
+  forwards the header and maps `filtered` to the localized message. On both
+  platforms a metadata lookup failure fails open for stream/download checks.
 - Panel password guards the panel only. Rules are stored as plain words in
   localStorage so filtering works before unlock; anyone with devtools can read
   or edit them. Same class of speed bump as metadata-only filtering.

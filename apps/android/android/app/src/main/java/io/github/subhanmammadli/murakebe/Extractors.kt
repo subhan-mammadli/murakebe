@@ -45,6 +45,7 @@ class InvalidContinuationException : Exception("This continuation is no longer v
 
 object Extractors {
     private const val CACHE_TTL_MS = 45L * 60 * 1000
+    private const val METADATA_TTL_MS = 5L * 60 * 1000
     private const val CONTINUATION_TTL_MS = 15L * 60 * 1000
     private const val WATCH_URL = "https://www.youtube.com/watch?v="
     private const val USER_AGENT =
@@ -61,7 +62,10 @@ object Extractors {
     @Volatile
     private var initialized = false
 
+    private data class CachedMetadata(val value: JSONObject, val expiresAt: Long)
+
     private val cache = ConcurrentHashMap<String, Resolved>()
+    private val metadataCache = ConcurrentHashMap<String, CachedMetadata>()
     private val locks = ConcurrentHashMap<String, Any>()
 
     /** Continuations live in memory only: the client sees an opaque token. */
@@ -569,11 +573,14 @@ object Extractors {
 
     fun video(id: String): JSONObject {
         ensureInitialized()
+        val now = System.currentTimeMillis()
+        metadataCache[id]?.takeIf { it.expiresAt > now }?.let { return it.value }
+
         val info = streamInfo(id)
         val title = info.name?.takeIf { it.isNotBlank() } ?: throw NotFoundException("This video is not available")
         val duration = info.duration.takeIf { it > 0 }?.toLong()
 
-        return JSONObject()
+        val payload = JSONObject()
             .put("id", id)
             .put("title", title)
             .put("description", info.description?.content ?: "")
@@ -587,6 +594,13 @@ object Extractors {
             .put("viewsText", viewsText(info.viewCount) ?: JSONObject.NULL)
             .put("publishedText", publishedText(info.textualUploadDate) ?: JSONObject.NULL)
             .put("live", info.streamType == StreamType.LIVE_STREAM)
+
+        if (metadataCache.size > 80) {
+            metadataCache.entries.removeIf { it.value.expiresAt <= now }
+            if (metadataCache.size > 80) metadataCache.clear()
+        }
+        metadataCache[id] = CachedMetadata(payload, now + METADATA_TTL_MS)
+        return payload
     }
 
     fun playlist(id: String): JSONObject {

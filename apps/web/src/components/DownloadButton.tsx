@@ -1,4 +1,5 @@
 import type { StreamQuality } from '@murakebe/shared';
+import { BLOCK_RULES_HEADER } from '@murakebe/shared';
 import { Check, ChevronDown, Download, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -158,10 +159,12 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
       setLocation(null);
 
       try {
+        const blockHeader = blockHeaderFor(undefined)[BLOCK_RULES_HEADER];
         const result = await downloadNative({
           id,
           kind: next.kind,
           ...(next.kind === 'mp4' ? { height: next.height } : { bitrate: next.bitrate }),
+          ...(blockHeader ? { blockHeader } : {}),
         });
         if (run !== runRef.current) return;
         setPhase('done');
@@ -170,7 +173,8 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
       } catch (error) {
         if (run !== runRef.current) return;
         setPhase('error');
-        setMessage(translateError(t, error));
+        const code = (error as { code?: unknown } | null)?.code;
+        setMessage(code === 'filtered' ? t('errors.filtered') : translateError(t, error));
       }
       return;
     }

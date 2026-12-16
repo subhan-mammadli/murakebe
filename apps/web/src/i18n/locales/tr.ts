@@ -287,6 +287,7 @@ export const tr = {
     search_failed: 'Arama şu anda kullanılamıyor. Birazdan tekrar dene.',
     channel_failed: 'Bu kanal yüklenemedi. Birazdan tekrar dene.',
     video_failed: 'Bu video yüklenemedi. Birazdan tekrar dene.',
+    filtered: 'Bu içerik filtrelendi.',
     not_found: 'Bu içerik artık kullanılamıyor.',
     stream_unavailable:
       'Bu video hazırlanamadı. Gizli olabilir, kaldırılmış olabilir ya da engellenmiş olabilir.',

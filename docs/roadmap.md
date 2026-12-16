@@ -12,11 +12,17 @@
 - Acceptance: with extraction broken, user can still search and watch
   (with ads). `bash scripts/smoke.sh` still green.
 
-## 2. Keyword filter (main app) (next)
+## 2. Keyword filter (main app) — panel next
+Engine and server enforcement landed 2026-12-16: `packages/shared/src/blocking.ts`
+(normalisation, parsing, protected check, header codec) with tests, and
+`apps/server/src/filter.ts` wired into search, video, stream, download, channel,
+playlist and external links. Still missing: the parent panel, the header sender
+in the UI, history hiding and Android parity.
 Spec locked:
 - Server-side filtering at search, video, stream (before resolve),
   playlist, channel, download, history.
-- Matching: title + channel + description + tags; Turkish normalization
+- Matching: title + channel + description (the current metadata schema
+  exposes no tags; add them when the extractor does); Turkish normalization
   (`İ/i`, `I/ı`, folded accents); quoted phrases; `-word` exceptions;
   min 3 chars. Match if keyword equals / is part of / contains a protected
   term after normalization → reject the *keyword*, never silently allow.
@@ -25,7 +31,7 @@ Spec locked:
   oruç, hac, zekât, abdest, dua, secde, helal, haram, islam/islâm,
   müslüman, ehl-i sünnet/ehlisünnet/sünni, cami, mescit, ezan, Ramazan,
   bayram, mevlid, hatim, tasavvuf, sufi, zikir, Osmanlı/Ottoman`.
-  Stored openly in `apps/shared/blocking/protected.json`; one README line;
+  Stored openly in `packages/shared/blocking/protected.json`; one README line;
   nothing on the marketing site, nothing in onboarding.
 - Channel blocking follows the same protection rule (a channel whose name
   contains a protected term cannot be blocked).
@@ -40,17 +46,21 @@ Spec locked:
   guarded by an equality test.
 - Android parity is part of the item: `MurakebeServer.kt` serves the same
   `/api` contract, so the filter must land there too before release.
+- Rules reach the server in the `x-murakebe-blocked` header (base64url JSON).
+  The server stays stateless and never stores or logs them.
 
-## 3. Keyword filter (Lite)
-Same spec in C#. The protected JSON is embedded into both builds.
+## 3. Keyword filter (Lite) — external fork
+Owned by an external developer on a fork of this repo; the main repo keeps
+`packages/shared/blocking/protected.json` and the contract. The fork must embed
+an identical copy of the JSON; a test there should compare it byte for byte.
 
-## 4. Murakebe Lite — spike, go/no-go (2 days)
+## 4. Murakebe Lite — spike, go/no-go (2 days) — external fork
 `apps/lite`: C# net48 WinForms. YoutubeExplode search + itag 18 resolve +
 LibVLCSharp playback. Run under Wine with .NET 4.8.
 - Go criteria: 3 different videos, search → first frame < 10 s.
 - No-go → stop, document why in `docs/decisions.md`, do not proceed.
 
-## 5. Lite — product (then packaging, test, release)
+## 5. Lite — product (then packaging, test, release) — external fork
 - Embed player, minimal controls, download with progress + folder choice,
   TR/EN, compact 1024×600 layout, error states (age/region/members-only).
 - `MurakebeLite-<version>-win32.zip` / `-win64.zip`, portable, no admin.

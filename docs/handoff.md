@@ -23,11 +23,33 @@
   `server.mjs` health = 0.1.2, APK signature + `aapt` badging, deb metadata.
   The Windows exe was built but not runtime-tested (same Wine limit as below).
 
+- Keyword filter, first half landed 2026-12-16: `packages/shared/src/blocking.ts`
+  (Turkish normalisation, quoted phrases, `-exceptions`, protected check, header
+  codec) with 11 `node:test` cases, plus `apps/server/src/filter.ts` wired into
+  search, video, stream, download, channel, playlist and external links. Rules
+  arrive in `x-murakebe-blocked`; the server stores and logs nothing. Verified
+  with curl: blocked video/stream/download return 403 before extraction. The UI
+  does not send the header yet, so the filter is dormant in the app.
+
 ## Next single task
-1. **Keyword filter** (roadmap #2) in the main app.
-2. Then **Lite spike** (roadmap #4), in `apps/lite`.
+1. **Keyword filter UI** (roadmap #2 remainder): parent panel in `apps/web`
+   (PBKDF2, in-memory lock, auto-lock, preview, neutral message), the header
+   sender in `src/lib/api.ts`, and history hiding.
+2. Then **Android parity** in `MurakebeServer.kt`.
+3. Lite is handled by an external fork; do not re-implement it here.
 
 ## Blockers / known limits
+- The keyword filter is not active in the app yet: the web UI does not send
+  `x-murakebe-blocked`. Panel + sender is the next task.
+- Filtering is metadata-only. Stylised Unicode titles (for example mathematical
+  bold "𝙻𝚘𝚏𝚒") bypass search filtering; the video/stream gate can still catch
+  them through channel or description.
+- The spec's "contains" rule rejects `Hacı Bektaş` because `hac` is protected.
+  Person names are not on the list, but a name that embeds a protected term is
+  still refused.
+- `/api/download/external`, `/manifest.mpd`, `/media` and `/subtitles` are not
+  filtered individually; the external-info and stream gates cover the normal
+  paths.
 - Fallback search (`yt-dlp ytsearch`) returns one page only, without publish
   dates or channel avatars, and cannot continue paging. It is a safety net,
   not a replacement for InnerTube search.
@@ -50,7 +72,7 @@
 - Keyword filter: one embedded protected list, everything else free text.
   Protected terms cannot be blocked; no built-in terrorism list, no
   ready-made "sect packs", no marketing copy about it. List lives in the
-  repo (`apps/shared/blocking/protected.json` when built) with one README line.
+  repo (`packages/shared/blocking/protected.json`) with one README line.
   Person names (Mevlânâ, Yunus Emre, Hacı Bektaş) are NOT protected.
   Password: PBKDF2, auto-lock, no recovery. Blocked words never leave the device.
 - Ads mode is a bridge, never the default. Never claim "no requests to

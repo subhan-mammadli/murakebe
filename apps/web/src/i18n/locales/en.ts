@@ -288,6 +288,7 @@ export const en = {
     search_failed: 'Search is unavailable right now. Try again in a moment.',
     channel_failed: 'Could not load this channel. Try again in a moment.',
     video_failed: 'Could not load this video. Try again in a moment.',
+    filtered: 'This content is filtered.',
     not_found: 'This item is no longer available.',
     stream_unavailable: 'This video could not be prepared. It may be private, removed, or blocked.',
     stream_blocked:

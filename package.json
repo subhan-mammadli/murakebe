@@ -15,7 +15,8 @@
     "start": "pnpm --filter @murakebe/server start",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "biome check .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "test": "pnpm -r --if-present test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

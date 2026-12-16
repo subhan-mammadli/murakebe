@@ -54,9 +54,10 @@ Node >= 22, `pnpm@12.29.0` (pinned by `packageManager`). License GPL-3.0.
 ## Verify before claiming done
 
 1. `pnpm typecheck`
-2. `bash scripts/smoke.sh` (boots the server on a free port, checks
+2. `pnpm test` (shared filter engine, node:test)
+3. `bash scripts/smoke.sh` (boots the server on a free port, checks
    `/api/health`, `/api/search?q=lofi`, `/` and a static asset)
-3. For desktop changes, actually run the built artifact and curl `/api/health`.
+4. For desktop changes, actually run the built artifact and curl `/api/health`.
 
 ## Release invariants
 
@@ -99,5 +100,6 @@ Node >= 22, `pnpm@12.29.0` (pinned by `packageManager`). License GPL-3.0.
 ## Planned work
 
 See `docs/roadmap.md`. Headlines: keyword filter with protected terms,
-resilience fallbacks, then Lite (C# / .NET Framework 4.8 WinForms +
-YoutubeExplode + LibVLCSharp) under `apps/lite`.
+resilience fallbacks, then Lite. Lite (#3–#5) is built by an external
+developer on a fork; the main repo owns only the shared contract and
+`packages/shared/blocking/protected.json`, not the Lite code.

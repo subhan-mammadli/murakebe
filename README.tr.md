@@ -219,6 +219,10 @@ Tam metin, isteğin tam gövdesiyle birlikte [PRIVACY.md](./PRIVACY.md) dosyası
 kaynağı [`apps/telemetry`](./apps/telemetry) altında ve uç nokta derleme sırasında
 `VITE_TELEMETRY_ENDPOINT` ile değiştirilebilir.
 
+Planlanan anahtar kelime filtresinin korumalı terim listesi
+[`packages/shared/blocking/protected.json`](./packages/shared/blocking/protected.json)
+dosyasında açıktır; ebeveynin engellediği kelimeler cihazdan çıkmaz.
+
 ## Lisans
 
 GPL-3.0. Bkz. [LICENSE](./LICENSE).

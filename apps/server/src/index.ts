@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
-import { type Language, LanguageSchema } from '@murakebe/shared';
+import {
+  BLOCK_RULES_HEADER,
+  FILTERED_ERROR,
+  type Language,
+  LanguageSchema,
+} from '@murakebe/shared';
 import Fastify from 'fastify';
 import {
   contentDisposition,
@@ -18,6 +23,20 @@ import {
   normalizeExternalUrl,
   resolveExternal,
 } from './external.js';
+import {
+  filterChannelPage,
+  filterChannelSearch,
+  filterPlaylist,
+  filterSearchResponse,
+  isChannelPageBlocked,
+  isExternalBlocked,
+  isPlaylistBlocked,
+  isResultBlocked,
+  isVideoBlocked,
+  isVideoIdBlocked,
+  rememberVideo,
+  rulesFromHeader,
+} from './filter.js';
 import { InvalidContinuationError } from './pagination.js';
 import { searchWithYtDlp } from './search-fallback.js';
 import {
@@ -69,6 +88,21 @@ function invalidContinuation(reply: {
   });
 }
 
+/** Blocked rules ride in one local-only header; nothing is written down. */
+function readRules(request: {
+  headers: Record<string, string | string[] | undefined>;
+}): ReturnType<typeof rulesFromHeader> {
+  const raw = request.headers[BLOCK_RULES_HEADER];
+  return rulesFromHeader(Array.isArray(raw) ? raw[0] : raw);
+}
+
+function filtered(reply: { code: (status: number) => { send: (body: unknown) => unknown } }) {
+  return reply.code(403).send({
+    error: FILTERED_ERROR,
+    message: 'This content is filtered.',
+  });
+}
+
 const app = Fastify({
   logger: {
     level: process.env.LOG_LEVEL ?? 'info',
@@ -96,9 +130,10 @@ app.get('/api/search', async (request, reply) => {
   const q = query.trim().slice(0, 200);
   const lang = readLanguage(request.query);
   const continuation = readContinuation(request.query);
+  const rules = readRules(request);
 
   try {
-    return await searchVideos(q, lang, continuation);
+    return filterSearchResponse(await searchVideos(q, lang, continuation), rules);
   } catch (error) {
     if (error instanceof InvalidContinuationError) return invalidContinuation(reply);
     request.log.warn({ err: error, q }, 'search failed, trying yt-dlp');
@@ -108,7 +143,7 @@ app.get('/api/search', async (request, reply) => {
       try {
         const results = await searchWithYtDlp(q, lang);
         request.log.info({ q, results: results.length }, 'search served by yt-dlp fallback');
-        return { query: q, results, continuation: null };
+        return filterSearchResponse({ query: q, results, continuation: null }, rules);
       } catch (fallbackError) {
         request.log.error({ err: fallbackError, q }, 'yt-dlp search fallback failed');
       }
@@ -130,9 +165,10 @@ app.get('/api/channels', async (request, reply) => {
   const q = query.trim().slice(0, 200);
   const lang = readLanguage(request.query);
   const continuation = readContinuation(request.query);
+  const rules = readRules(request);
 
   try {
-    return await searchChannels(q, lang, continuation);
+    return filterChannelSearch(await searchChannels(q, lang, continuation), rules);
   } catch (error) {
     if (error instanceof InvalidContinuationError) return invalidContinuation(reply);
     request.log.error({ err: error }, 'channel search failed');
@@ -150,13 +186,15 @@ app.get('/api/channel/:id', async (request, reply) => {
   }
 
   const lang = readLanguage(request.query);
+  const rules = readRules(request);
 
   try {
     const channel = await getChannel(id, lang);
     if (!channel) {
       return reply.code(404).send({ error: 'not_found', message: 'This channel is not available' });
     }
-    return channel;
+    if (isChannelPageBlocked(channel, rules)) return filtered(reply);
+    return filterChannelPage(channel, rules);
   } catch (error) {
     request.log.error({ err: error, id }, 'channel lookup failed');
     return reply.code(502).send({
@@ -174,12 +212,14 @@ app.get('/api/channel/:id/videos', async (request, reply) => {
 
   const lang = readLanguage(request.query);
   const continuation = readContinuation(request.query);
+  const rules = readRules(request);
   if (!continuation) {
     return reply.code(400).send({ error: 'invalid_request', message: 'Missing continuation' });
   }
 
   try {
-    return await getChannelVideos(id, lang, continuation);
+    const page = await getChannelVideos(id, lang, continuation);
+    return { ...page, videos: page.videos.filter((video) => !isResultBlocked(video, rules)) };
   } catch (error) {
     if (error instanceof InvalidContinuationError) return invalidContinuation(reply);
     request.log.error({ err: error, id }, 'channel videos failed');
@@ -197,6 +237,7 @@ app.get('/api/playlist/:id', async (request, reply) => {
   }
 
   const lang = readLanguage(request.query);
+  const rules = readRules(request);
 
   try {
     const playlist = await getPlaylist(id, lang);
@@ -205,7 +246,8 @@ app.get('/api/playlist/:id', async (request, reply) => {
         .code(404)
         .send({ error: 'not_found', message: 'This playlist is not available' });
     }
-    return playlist;
+    if (isPlaylistBlocked(playlist, rules)) return filtered(reply);
+    return filterPlaylist(playlist, rules);
   } catch (error) {
     request.log.error({ err: error, id }, 'playlist lookup failed');
     return reply.code(502).send({
@@ -222,12 +264,15 @@ app.get('/api/video/:id', async (request, reply) => {
   }
 
   const lang = readLanguage(request.query);
+  const rules = readRules(request);
 
   try {
     const video = await getVideo(id, lang);
     if (!video) {
       return reply.code(404).send({ error: 'not_found', message: 'This video is not available' });
     }
+    if (isVideoBlocked(video, rules)) return filtered(reply);
+    rememberVideo(video, lang);
     return video;
   } catch (error) {
     request.log.error({ err: error }, 'video lookup failed');
@@ -262,6 +307,14 @@ app.get('/api/download/:id', async (request, reply) => {
   const kind = query.format === 'mp3' ? 'mp3' : 'mp4';
   const height = normalizeDownloadHeight(query.height);
   const bitrate = normalizeAudioBitrate(query.bitrate);
+  const lang = readLanguage(request.query);
+  const rules = readRules(request);
+
+  try {
+    if (await isVideoIdBlocked(id, lang, rules)) return filtered(reply);
+  } catch (error) {
+    request.log.warn({ err: error, id }, 'filter metadata lookup failed; allowing download');
+  }
 
   try {
     const sourceUrl = `https://www.youtube.com/watch?v=${id}`;
@@ -297,8 +350,12 @@ app.get('/api/external', async (request, reply) => {
     });
   }
 
+  const rules = readRules(request);
+
   try {
-    return await resolveExternal(link);
+    const info = await resolveExternal(link);
+    if (isExternalBlocked(info, rules)) return filtered(reply);
+    return info;
   } catch (error) {
     request.log.warn({ err: error, url: link.url }, 'external extraction failed');
     const status = error instanceof StreamUnavailableError ? error.statusCode : 502;
@@ -440,6 +497,15 @@ app.get('/api/stream/:id', async (request, reply) => {
   const { id } = request.params as { id: string };
   if (!isVideoId(id)) {
     return reply.code(400).send({ error: 'invalid_request', message: 'Invalid video id' });
+  }
+
+  const lang = readLanguage(request.query);
+  const rules = readRules(request);
+
+  try {
+    if (await isVideoIdBlocked(id, lang, rules)) return filtered(reply);
+  } catch (error) {
+    request.log.warn({ err: error, id }, 'filter metadata lookup failed; allowing playback');
   }
 
   try {

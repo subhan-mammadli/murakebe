@@ -37,6 +37,14 @@
 - Search has a second path: when InnerTube search fails, `/api/search` runs
   `yt-dlp ytsearch` (flat, one page, no dates). Slower (~3 s), but discovery
   failing is total breakage while playback has ads mode to fall back on.
+- Keyword filter rules travel from the UI to the local server in
+  `x-murakebe-blocked` (base64url JSON). The server is stateless, never stores
+  or logs the list; rules live in the browser's local settings.
+- The protected list is canonical at `packages/shared/blocking/protected.json`
+  (not `apps/shared/...`); Lite and Android embed an identical copy.
+- Lite is built by an external developer on a fork. The main repo owns the
+  shared contract and the protected list, not the Lite code; do not duplicate
+  Lite work here.
 - Session memory lives in the repo (`AGENTS.md`, `docs/handoff.md`,
   `docs/roadmap.md`, `docs/decisions.md`), not in a chat session.
   One task per session; update the handoff before ending.

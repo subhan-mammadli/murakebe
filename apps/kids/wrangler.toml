@@ -1,0 +1,26 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "murakebe-kids"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "murakebe-kids"
+# Create with `npx wrangler d1 create murakebe-kids`, then paste the id.
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+# Public Google OAuth Web Client ID (not a secret). Authorised origin must be
+# this Worker's origin (for example https://murakebe-kids.example.workers.dev).
+GOOGLE_CLIENT_ID = ""
+
+# Secrets (set with `npx wrangler secret put`, never committed):
+#   PAIRING_SECRET  HMAC key used to hash short-lived pairing codes

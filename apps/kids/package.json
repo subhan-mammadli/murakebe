@@ -1,0 +1,16 @@
+{
+  "name": "@murakebe/kids",
+  "private": true,
+  "version": "0.1.3",
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test src/logic.test.js"
+  },
+  "dependencies": {
+    "@murakebe/shared": "workspace:*",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

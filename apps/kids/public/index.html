@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark" />
+    <title>Murakebe Kids — Ebeveyn</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script
+      id="google-script"
+      src="https://accounts.google.com/gsi/client"
+      async
+      defer
+    ></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <a class="brand" href="/">Murakebe <span>Kids</span></a>
+        <div class="top-actions">
+          <button id="lang-toggle" class="ghost" type="button">EN</button>
+          <button id="signout" class="ghost" type="button" data-i18n="signOut" hidden>
+            Çıkış yap
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section id="view-loading" class="card narrow">
+          <p class="eyebrow" data-i18n="loading">Yükleniyor</p>
+          <p class="muted" data-i18n="loadingBody">Ebeveyn paneli hazırlanıyor…</p>
+        </section>
+
+        <section id="view-config" class="card narrow" hidden>
+          <p class="eyebrow" data-i18n="configEyebrow">Kurulum gerekli</p>
+          <h1 data-i18n="configTitle">Google girişi yapılandırılmadı</h1>
+          <p class="muted" data-i18n="configBody">
+            Bu Worker için GOOGLE_CLIENT_ID ayarlanmamış. Kurulum adımları için
+            apps/kids/README.md dosyasına bakın.
+          </p>
+          <p id="config-error" class="error" hidden></p>
+        </section>
+
+        <section id="view-signin" class="card narrow" hidden>
+          <p class="eyebrow" data-i18n="signInEyebrow">Ebeveyn paneli</p>
+          <h1 data-i18n="signInTitle">Murakebe Kids</h1>
+          <p class="muted" data-i18n="signInIntro">
+            Aile kurallarınızı yönetmek ve çocuk cihazlarını eşleştirmek için Google
+            hesabınızla giriş yapın.
+          </p>
+          <div id="google-button" class="google-button"></div>
+          <p id="signin-error" class="error" hidden></p>
+          <div class="privacy-note">
+            <strong data-i18n="privacyTitle">Gizlilik notu</strong>
+            <p data-i18n="privacyNote">
+              Bu yalnızca Murakebe Kids içindir. Engellenen kelimeler ve manuel kanal
+              listesi bu sunucuda saklanır; çocuk cihazı eşleştirildiğinde bu listeyi
+              alır. Ana Murakebe uygulaması hesap kullanmaz ve yerel kalır.
+            </p>
+          </div>
+        </section>
+
+        <section id="view-family-setup" class="card narrow" hidden>
+          <p class="eyebrow" data-i18n="setupEyebrow">Aile kurulumu</p>
+          <h1 data-i18n="setupTitle">Ailenizi oluşturun</h1>
+          <p class="muted" data-i18n="setupIntro">
+            Kurallarınızı paylaşacak bir aile alanı oluşturun. Sonraki adımda bir
+            eşleştirme kodu üretip çocuk cihazına bağlayabilirsiniz.
+          </p>
+          <form id="family-create-form" class="stack">
+            <label for="family-name" data-i18n="familyNameLabel">Aile adı</label>
+            <input
+              id="family-name"
+              name="family-name"
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              required
+              data-i18n-placeholder="familyNamePlaceholder"
+              placeholder="Ailemiz"
+            />
+            <button class="primary" type="submit" data-i18n="createFamily">
+              Aileyi oluştur
+            </button>
+            <p id="setup-error" class="error" hidden></p>
+          </form>
+        </section>
+
+        <div id="view-dashboard" hidden>
+          <section class="hero">
+            <p class="eyebrow" data-i18n="dashboardEyebrow">Ebeveyn paneli</p>
+            <h1 id="family-title">Murakebe Kids</h1>
+            <p id="account-email" class="muted"></p>
+          </section>
+
+          <div class="grid">
+            <section class="card">
+              <h2 data-i18n="rulesTitle">Engellenecek kelimeler</h2>
+              <p class="card-note" data-i18n="rulesNote">
+                Her satıra bir kelime veya "tırnaklı ifade" yazın; -kelime istisna
+                ekler. Korumalı dini terimler kaydedilemez.
+              </p>
+              <textarea
+                id="rules-input"
+                rows="9"
+                spellcheck="false"
+                autocapitalize="off"
+                data-i18n-placeholder="rulesPlaceholder"
+                placeholder="minecraft&#10;BoraLo"
+              ></textarea>
+              <p id="rules-error" class="error" hidden></p>
+            </section>
+
+            <section class="card">
+              <h2 data-i18n="channelsTitle">Engellenen kanallar</h2>
+              <p class="card-note" data-i18n="channelsNote">
+                Kanal adı veya açıklaması yeterli olmadığında kanal kimliğini elle
+                ekleyin. Kaydetmeyi unutmayın.
+              </p>
+              <form id="channel-form" class="channel-form">
+                <input
+                  id="channel-id"
+                  type="text"
+                  maxlength="64"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-i18n-placeholder="channelIdPlaceholder"
+                  placeholder="UC ile başlayan kanal kimliği"
+                />
+                <input
+                  id="channel-name"
+                  type="text"
+                  maxlength="120"
+                  autocomplete="off"
+                  data-i18n-placeholder="channelNamePlaceholder"
+                  placeholder="Kanal adı (isteğe bağlı)"
+                />
+                <button type="submit" data-i18n="addChannel">Ekle</button>
+              </form>
+              <p id="channel-error" class="error" hidden></p>
+              <ul id="channel-list" class="chip-list"></ul>
+            </section>
+
+            <section class="card wide save-card">
+              <div class="section-head">
+                <div>
+                  <h2 data-i18n="saveTitle">Değişiklikleri kaydet</h2>
+                  <p class="card-note" data-i18n="saveNote">
+                    Kaydettiğinizde eşleştirilmiş cihazlar bir sonraki açılışta yeni
+                    kuralları alır.
+                  </p>
+                </div>
+                <button id="save-button" class="primary" type="button" data-i18n="save">
+                  Kaydet
+                </button>
+              </div>
+              <p id="family-error" class="error" hidden></p>
+              <p id="save-status" class="status" hidden></p>
+            </section>
+
+            <section class="card wide">
+              <div class="section-head">
+                <div>
+                  <h2 data-i18n="pairTitle">Çocuk cihazı eşleştir</h2>
+                  <p class="card-note" data-i18n="pairNote">
+                    Murakebe Kids uygulamasını açıp "Ebeveynle eşleştir" adımına kodu
+                    girin. Kod 10 dakika geçerlidir ve bir kez kullanılabilir.
+                  </p>
+                </div>
+                <button id="pair-button" class="primary" type="button" data-i18n="createPairing">
+                  Eşleştirme kodu oluştur
+                </button>
+              </div>
+              <p id="pair-error" class="error" hidden></p>
+              <div id="pairing-panel" class="pairing" hidden>
+                <div id="qr-wrap" class="qr-wrap">
+                  <img id="pair-qr" alt="" width="220" height="220" />
+                </div>
+                <div class="pair-info">
+                  <p class="eyebrow" data-i18n="pairCodeLabel">Eşleştirme kodu</p>
+                  <p id="pair-code" class="pair-code"></p>
+                  <p id="qr-fallback" class="card-note" data-i18n="qrUnavailable" hidden></p>
+                  <p id="pair-countdown" class="card-note"></p>
+                  <p class="card-note" data-i18n="pairQrNote">
+                    Telefon kamerasıyla QR kodu da okutabilirsiniz. Kod bir kez
+                    kullanıldığında cihaz ailenize bağlanır.
+                  </p>
+                </div>
+              </div>
+
+              <h3 class="subsection" data-i18n="devicesTitle">Bağlı cihazlar</h3>
+              <p id="device-empty" class="card-note" data-i18n="noDevices">
+                Henüz eşleştirilmiş cihaz yok.
+              </p>
+              <ul id="device-list" class="device-list"></ul>
+              <p id="device-error" class="error" hidden></p>
+            </section>
+          </div>
+
+          <footer class="footer" data-i18n="footerNote">
+            Murakebe Kids ebeveyn paneli. Engellenen kelimeler bu sunucuda
+            saklandığı için çocuk cihazının internet bağlantısı gerekir; ana
+            Murakebe uygulamasındaki yerel-only gizlilik bu sürüm için geçerli
+            değildir.
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <script src="/vendor/qrcode.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!apps/web/dist", "!!apps/server/dist", "!!apps/android"]
+    "includes": [
+      "**",
+      "!!apps/web/dist",
+      "!!apps/server/dist",
+      "!!apps/android",
+      "!!apps/kids/public/vendor"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

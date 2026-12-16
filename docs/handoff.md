@@ -74,6 +74,25 @@
   removed `BoraLo Ailesi` results; `BoraLo` channel page lookup returned
   YouTube's transient 502 ("Bu kanal kullanılamıyor") so that profile failed
   open, as designed.
+- Murakebe Kids backend + parent page landed 2026-12-17 (step 2 of the
+  parental-filter plan; `apps/kids`): Cloudflare Worker + D1 schema
+  (`wrangler.toml`, `schema.sql`), Google Identity Services ID-token
+  verification with Web Crypto/JWKS (RS256, issuer, audience, expiry, verified
+  email), HttpOnly session cookies (SHA-256 hashes in D1), parent family CRUD
+  with protected-term validation shared from `@murakebe/shared`, one-time
+  HMAC-hashed pairing codes (10 min, `PAIRING_SECRET`), device pairing with
+  device-id + bearer token binding, fail-closed `401 device_unauthorized` for
+  invalid/revoked/mismatched devices, and a static EN/TR parent panel
+  (Google sign-in, rules editor, manual channels, pairing code + QR, device
+  revoke). Privacy disclosure drafted in `docs/kids-privacy.md`.
+  Verified: `pnpm --filter @murakebe/kids test` (10 tests incl. protected
+  terms, pairing codes, same-origin and signed-JWT valid/invalid cases),
+  `npx biome check apps/kids`, `wrangler deploy --dry-run` bundle, and a
+  local `wrangler dev` + D1 smoke run (health/client/static, authorized
+  family CRUD, protected refusal, same-origin rejection, pairing -> device
+  config -> wrong-id/token 401 -> revoke 401, logout). Not yet deployed:
+  needs a real D1 id, `PAIRING_SECRET`, Google OAuth client id/origin, and
+  the real Google sign-in browser flow checked on the deployed origin.
 - Keyword filter Android parity landed 2026-12-16: `Blocking.kt` mirrors the
   shared filter engine (Turkish normalisation, phrases, `-exceptions`, header
   decoding) and `ContentFilter.kt` applies rules to the same JSON fields as
@@ -93,14 +112,18 @@
   `pnpm test` (11), web build, `bash scripts/smoke.sh`.
 
 ## Next single task
-1. **Murakebe Kids backend + parent web page** (step 2 of the approved
-   parental-filter plan): Cloudflare Worker + D1, Google sign-in on the parent
-   web surface only, family/rule management, QR/device pairing, device-ID
-   binding, and fail-closed lock screen after app-data clearing. The main app
-   stays local-only/no-account. After that, step 3: Kids Android flavor
-   (`applicationId` separate, asset `murakebe-kids.apk`, join-only, reads
-   parent rules from backend; blocked keywords there may leave the device and
-   must be disclosed separately).
+1. **Murakebe Kids Android flavor + APK** (step 3 of the approved
+   parental-filter plan): separate `applicationId`, new variant name/icon,
+   asset `murakebe-kids.apk`; join-only (no family creation in the app),
+   onboarding with pairing code/QR intent, store random device id + device
+   token in app-private storage, fetch rules/channels from
+   `GET /api/device/config` (send `x-murakebe-device-id` +
+   `x-murakebe-device-token`), apply them through the existing Kotlin filter,
+   and show a fail-closed locked screen when credentials are missing or the
+   server returns `device_unauthorized` after app-data clearing. Blocked
+   keywords leave the device in this edition; use the disclosure in
+   `docs/kids-privacy.md`. Keep the main app v0.1.3 untouched until then.
+   Deploy/verify the Worker first with real D1/Google OAuth config.
 2. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
    (first item of the approved feature plan at
    `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after releasing
@@ -111,6 +134,18 @@
 3. Lite (#3–#5) stays an external fork; do not implement it here.
 
 ## Blockers / known limits
+- Kids Worker is not deployed yet: `apps/kids/wrangler.toml` has a
+  `REPLACE_WITH_D1_DATABASE_ID` placeholder and empty `GOOGLE_CLIENT_ID`;
+  create D1, apply `schema.sql`, set `PAIRING_SECRET` and a Google OAuth Web
+  client origin. The parent page's live Google sign-in flow cannot be
+  exercised locally with a fake client id.
+- Kids edition blocked keywords leave the device and are stored in D1; this
+  is disclosed in `docs/kids-privacy.md` and the parent page, and must be
+  added to public release copy before shipping the Kids APK. The main app's
+  local-only claims stay valid for the main app only.
+- Kids pairing codes: 8 chars from a 32-char alphabet (40 bits), HMAC-hashed
+  at rest, 10-minute TTL, single-use; per-code attempt counter exists but
+  failed-code brute force is only bounded by entropy/TTL (no IP storage).
 - Android parity for the keyword filter is done; the native download bridge
   forwards the header and maps `filtered` to the localized message. On both
   platforms a metadata lookup failure fails open for stream/download checks.

@@ -69,11 +69,18 @@ Spec locked:
   `Bora Kontaş` (metadata-invisible) can be blocked manually.
 
 ## 2c. Murakebe Kids — separate APK + parent web page (approved plan)
-Delivery order: (1) done above; (2) Cloudflare Worker + D1 backend + parent
-web page; (3) Kids Android flavor + release APK.
+Delivery order: (1) done above; (2) backend + parent page **done 2026-12-17**;
+(3) Kids Android flavor + release APK (next session).
+- Step 2 landed in `apps/kids`: Cloudflare Worker + D1 schema, Google ID-token
+  verification (JWKS/RS256), HttpOnly parent sessions, family/rules/channels
+  CRUD with protected-term validation, one-time HMAC pairing codes + QR,
+  device id/token pairing, fail-closed device config endpoint, and static
+  EN/TR parent panel. Tests: 10 node:test cases; local wrangler dev/D1 smoke
+  passed. Deploy still needs D1 id, `GOOGLE_CLIENT_ID`, OAuth origin and
+  `PAIRING_SECRET`.
 - Main app stays local-only, no account, GMS-free, one `INTERNET` permission.
   Only Kids edition requires an account; its blocked keywords may leave the
-  device and must be disclosed separately.
+  device and must be disclosed separately (`docs/kids-privacy.md`).
 - Parent surface: Google sign-in, family/rule creation and editing, QR/device
   pairing. Kids app is join-only (no family creation in the APK).
 - Device binding by device ID; after app-data clearing the app locks

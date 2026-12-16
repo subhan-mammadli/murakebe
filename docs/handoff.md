@@ -1,12 +1,22 @@
 # Handoff — start every new session here
 
 ## Status
-- v0.1.2 published: <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.2>
+- v0.1.3 published: <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.3>
   with `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
-  `SHA256SUMS.txt` (permanent names, latest-download URLs). This release
-  carries the resilience fallbacks (roadmap #1). Latest URLs return 200 and
-  the downloaded APK hash matches `SHA256SUMS.txt`; the Pages site shows
-  v0.1.2.
+  `SHA256SUMS.txt`. This release ships the keyword filter (desktop + Android).
+  All latest-download URLs return 200 and the downloaded `murakebe.apk` hash
+  matches `SHA256SUMS.txt`; the Pages site and privacy page show v0.1.3.
+  APK: 51 MB, `versionCode 4`, `versionName 0.1.3`, `minSdk 26`, signed with
+  the `murakebe` release key (cert SHA-256 `07:77:6D:CE:…:B5`). AppImage boot
+  check: `/api/health` = 0.1.3, UI + hashed asset 200, normal search 20
+  results, blocked search header filtered, blocked video/stream/download
+  returned 403 `filtered` before extraction, CORS preflight allows the
+  header. `.deb` metadata reports 0.1.3; `.exe` built but not runtime-tested.
+- Previous v0.1.2 published: <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.2>
+  with `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
+  `SHA256SUMS.txt` (permanent names, latest-download URLs). That release
+  carries the resilience fallbacks (roadmap #1). Latest URLs returned 200 and
+  the downloaded APK hash matched; the Pages site showed v0.1.2.
 - Site + README download tables cover 4 platforms. Telemetry counter: 2
   installs (1 windows, 1 android), all AZ. APK verified GMS-free:
   single `INTERNET` permission, `minSdk 26`, `versionCode 3`, signed with the
@@ -61,8 +71,8 @@
 ## Next single task
 1. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
    (first item of the approved feature plan at
-   `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after Android
-   parity): full descriptions with `<br>`/entities cleaned, and the external
+   `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after releasing
+   v0.1.3): full descriptions with `<br>`/entities cleaned, and the external
    page redesigned like the YouTube watch page with MP4/MP3 download. Then,
    one per session: audio language selector, search time filter,
    task/routine manager, repo-backed Dua/Zikir panel.

@@ -216,7 +216,7 @@ The full text, including the exact request body, is in [PRIVACY.md](./PRIVACY.md
 worker source is in [`apps/telemetry`](./apps/telemetry), and the endpoint can be replaced
 at build time with `VITE_TELEMETRY_ENDPOINT`.
 
-The planned keyword filter's protected-term list is public in
+The keyword filter's protected-term list is public in
 [`packages/shared/blocking/protected.json`](./packages/shared/blocking/protected.json);
 the words a parent blocks never leave the device.
 

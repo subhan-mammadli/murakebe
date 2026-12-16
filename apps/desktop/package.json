@@ -3,7 +3,7 @@
   "productName": "Murakebe",
   "desktopName": "murakebe.desktop",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "murakebe for the desktop",
   "main": "src/main.cjs",
   "author": {

@@ -175,7 +175,21 @@ cd android
 ./gradlew assembleDebug
 ```
 
-The debug APK is written to `apps/android/android/app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is written to `apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk`.
+The Murakebe Kids flavor builds separately (its own `applicationId`,
+`io.github.subhanmammadli.murakebe.kids`) to
+`apps/android/android/app/build/outputs/apk/kids/debug/murakebe-kids-debug.apk`:
+
+```sh
+cd apps/android/android
+MURAKABE_KIDS_API_URL=https://murakebe-kids.<subdomain>.workers.dev \
+  ./gradlew assembleKidsRelease
+```
+
+Set `MURAKABE_KIDS_API_URL` (or `-PmurakebeKidsApiUrl=...`) to the deployed Kids
+Worker origin; without it the Kids app builds but stays locked with
+"family server not configured". The Kids APK is join-only: a parent pairs it
+from the web panel, and the app fetches the family rules on every launch.
 
 Downloads run on device too: NewPipeExtractor yields the streams, OkHttp fetches them,
 and FFmpegKit (the `audio` package with libmp3lame) merges video with audio or converts to

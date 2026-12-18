@@ -25,6 +25,7 @@ export function DeepLinkHandler() {
 
     const open = (incoming: string | null | undefined) => {
       if (!incoming || disposed) return;
+      if (incoming.startsWith('murakebe-kids://')) return;
       navigate(searchTarget(incoming), { replace: true });
     };
 

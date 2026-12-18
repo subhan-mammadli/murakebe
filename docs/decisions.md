@@ -74,3 +74,9 @@
   gets account code; only Kids' blocked keywords may leave the device, and that
   is disclosed separately. Rejected: ADB/Device Owner, AppLock/settings
   locking, screen pinning.
+- In the Kids Android flavor the native server is the authority: it ignores
+  rule headers from the web layer and serves content only after a successful
+  device-config fetch. The web layer shows a pairing/locked gate until then,
+  and the Kids APK stores only the random device id + bearer token locally
+  (no rules), so a revoked pairing or cleared data locks it. Kids does not send
+  the telemetry ping.

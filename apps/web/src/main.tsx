@@ -14,6 +14,7 @@ import { BrowserRouter } from 'react-router-dom';
 
 import { App } from '@/App';
 import { i18n } from '@/i18n';
+import { initKids } from '@/lib/kids';
 import { bootstrapNative } from '@/lib/native';
 import { queryClient } from '@/lib/queryClient';
 
@@ -28,6 +29,7 @@ if (!container) throw new Error('Root container missing');
 
 async function start() {
   await bootstrapNative();
+  void initKids();
 
   createRoot(container as HTMLElement).render(
     <StrictMode>

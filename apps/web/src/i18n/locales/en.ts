@@ -268,6 +268,48 @@ export const en = {
       'Android can hand YouTube, TikTok and Instagram links to murakebe. Enable “Open by default” for this app, then links tapped elsewhere open here instead of a browser.',
     linkHandlerButton: 'Link settings',
   },
+  kids: {
+    title: 'Murakebe Kids',
+    loading: 'Checking family rules…',
+    pairTitle: 'Pair this device',
+    pairIntro:
+      'Ask your parent to create a pairing code on the Murakebe Kids parent panel, then enter it here.',
+    unpairedNote: 'This device is not paired yet.',
+    unauthorizedNote:
+      'A parent removed this device’s pairing. Enter a new pairing code to continue.',
+    codeLabel: 'Pairing code',
+    codePlaceholder: 'ABCD EFGH',
+    pair: 'Pair device',
+    pairing: 'Pairing…',
+    qrNote:
+      'You can also scan the QR code with your camera: it opens Murakebe Kids with the code filled in.',
+    privacyNote:
+      'Blocked words and channels are stored on your family’s server and sent to this device. The main Murakebe app stays local-only.',
+    lockedTitle: 'Locked until rules are available',
+    lockedBody:
+      'Murakebe Kids could not reach the family server. Check the connection and try again.',
+    notConfigured: 'This build is not configured with a family server.',
+    retry: 'Try again',
+    error_invalid_code: 'That pairing code is not valid. Check the code and try again.',
+    error_code_used: 'That pairing code was already used. Ask your parent for a new one.',
+    error_code_expired: 'That pairing code expired. Ask your parent for a new one.',
+    error_too_many_attempts: 'Too many attempts. Ask your parent for a new code.',
+    error_not_configured: 'Pairing is not available on this server yet.',
+    error_network: 'Could not reach the family server. Check the connection and try again.',
+    error_invalid_device_id: 'This device could not be registered. Try again.',
+    error_generic: 'Pairing failed. Try again.',
+    familySection: 'Family filter',
+    rulesCount_one: '{{count}} word blocked',
+    rulesCount_other: '{{count}} words blocked',
+    channelsCount_one: '{{count}} channel blocked',
+    channelsCount_other: '{{count}} channels blocked',
+    managedNote:
+      'Rules and blocked channels are managed by a parent on the Murakebe Kids web panel. They sync to this device when the app opens.',
+    sync: 'Sync now',
+    syncing: 'Syncing…',
+    localOnly:
+      'Murakebe Kids uses a parent Google account and stores blocked words on the family server. No feed and no search history leave this device.',
+  },
   parent: {
     section: 'Parental filter',
     intro: 'Hide videos by word. The list stays on this device and is never sent anywhere.',

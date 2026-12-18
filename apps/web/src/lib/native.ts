@@ -28,24 +28,80 @@ export interface NativeDownloadProgress {
   total: number;
 }
 
+export interface KidsChannel {
+  id: string;
+  name: string;
+}
+
+export type KidsRefreshStatus =
+  'ok' | 'unpaired' | 'unauthorized' | 'network_error' | 'server_error' | 'not_configured';
+
+export interface KidsRefreshResult {
+  status: KidsRefreshStatus;
+  familyName?: string | null;
+  rules?: string[];
+  channels?: KidsChannel[];
+}
+
+export interface KidsPairResult {
+  ok: boolean;
+  error?: string | null;
+  message?: string | null;
+  familyName?: string | null;
+  rules?: string[];
+  channels?: KidsChannel[];
+}
+
 interface MurakebeBridge {
   start(): Promise<{ port: number; baseUrl: string }>;
   download(options: NativeDownloadOptions): Promise<NativeDownloadResult>;
   cancelDownload(): Promise<void>;
   openLinkSettings(): Promise<void>;
   consumeSharedLink(): Promise<{ url: string | null }>;
+  edition(): Promise<{ kids: boolean; version?: string; apiUrl?: string }>;
+  refreshKidsConfig(): Promise<KidsRefreshResult>;
+  pairKids(options: { code: string }): Promise<KidsPairResult>;
+  consumePairingCode(): Promise<{ code: string | null }>;
   addListener(
     eventName: 'downloadProgress',
     listener: (progress: NativeDownloadProgress) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'pairingCode',
+    listener: (event: { code: string }) => void,
   ): Promise<PluginListenerHandle>;
 }
 
 const Murakebe = registerPlugin<MurakebeBridge>('Murakebe');
 
 let apiBase = '';
+let kidsEdition = false;
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
+}
+
+/** True only inside the separately packaged Murakebe Kids APK. */
+export function isKidsEdition(): boolean {
+  return kidsEdition;
+}
+
+export function refreshKidsConfig(): Promise<KidsRefreshResult> {
+  return Murakebe.refreshKidsConfig();
+}
+
+export function pairKids(code: string): Promise<KidsPairResult> {
+  return Murakebe.pairKids({ code });
+}
+
+export function consumePairingCode(): Promise<{ code: string | null }> {
+  return Murakebe.consumePairingCode();
+}
+
+export function onPairingCode(
+  listener: (event: { code: string }) => void,
+): Promise<PluginListenerHandle> {
+  return Murakebe.addListener('pairingCode', listener);
 }
 
 /** Hand a download to the on-device renderer (see AndroidDownloader.kt). */
@@ -101,6 +157,13 @@ export async function bootstrapNative(): Promise<void> {
 
   void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
   syncStatusBar(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+  try {
+    const edition = await Murakebe.edition();
+    kidsEdition = edition.kids === true;
+  } catch {
+    kidsEdition = false;
+  }
 
   void App.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack) {

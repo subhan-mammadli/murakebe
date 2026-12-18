@@ -1,6 +1,7 @@
 # Handoff — start every new session here
 
 ## Status
+
 - v0.1.3 published: <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.3>
   with `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
   `SHA256SUMS.txt`. This release ships the keyword filter (desktop + Android).
@@ -93,6 +94,30 @@
   config -> wrong-id/token 401 -> revoke 401, logout). Not yet deployed:
   needs a real D1 id, `PAIRING_SECRET`, Google OAuth client id/origin, and
   the real Google sign-in browser flow checked on the deployed origin.
+- Murakebe Kids Android flavor landed 2026-12-19 (step 3 of the parental-filter
+  plan): Gradle `standard`/`kids` flavors (`kids` has `applicationId`
+  `io.github.subhanmammadli.murakebe.kids`, "Murakebe Kids" label, its own
+  shield icon, `android:allowBackup="false"`, `murakebe-kids://pair?code=…`
+  deep link); `Kids.kt` stores a random device id + bearer token in
+  app-private SharedPreferences, fetches `/api/device/config` on launch
+  (fail-closed lock on missing/revoked credentials or an unreachable server),
+  pairs with an 8-character code, and feeds rules/channels into the existing
+  Kotlin filter; the web layer gained a full-screen pairing/locked `KidsGate`,
+  server-synced rules instead of the local parent panel, and hides local
+  channel-blocking/telemetry in Kids mode. Verified:
+  `./gradlew testStandardDebugUnitTest testKidsDebugUnitTest` (19 tests per
+  flavor incl. 5 new `KidsTest`), `assembleStandardDebug` + `assembleKidsDebug`,
+  `aapt2` badging (separate package, single `INTERNET` permission, label and
+  pairing data scheme), `pnpm --filter @murakebe/web typecheck`, web build and
+  `npx biome check apps/web`. Not verified on a device: this machine's
+  emulator segfaults (low memory), and live pairing needs the deployed Worker.
+- Step 3 output: `apps/android/android/app/build/outputs/apk/kids/debug/murakebe-kids-debug.apk`
+  and `.../kids/release/murakebe-kids.apk` (both signed with the debug key
+  until the release keystore is set; release also needs `MURAKABE_KIDS_API_URL`).
+  The standard APK keeps its old `app-debug.apk` / `app-release.apk` names.
+  Kids debug SHA-256 `668410892a793179bb0a4d4c97de726f33648ec5bdcea99cb9b512a083d6088f`,
+  release SHA-256 `63520e643c201470f4854366acf07fd2c82cc5779959504d02bca5c4d1688264`
+  (unsigned release key caveat above).
 - Keyword filter Android parity landed 2026-12-16: `Blocking.kt` mirrors the
   shared filter engine (Turkish normalisation, phrases, `-exceptions`, header
   decoding) and `ContentFilter.kt` applies rules to the same JSON fields as
@@ -112,18 +137,15 @@
   `pnpm test` (11), web build, `bash scripts/smoke.sh`.
 
 ## Next single task
-1. **Murakebe Kids Android flavor + APK** (step 3 of the approved
-   parental-filter plan): separate `applicationId`, new variant name/icon,
-   asset `murakebe-kids.apk`; join-only (no family creation in the app),
-   onboarding with pairing code/QR intent, store random device id + device
-   token in app-private storage, fetch rules/channels from
-   `GET /api/device/config` (send `x-murakebe-device-id` +
-   `x-murakebe-device-token`), apply them through the existing Kotlin filter,
-   and show a fail-closed locked screen when credentials are missing or the
-   server returns `device_unauthorized` after app-data clearing. Blocked
-   keywords leave the device in this edition; use the disclosure in
-   `docs/kids-privacy.md`. Keep the main app v0.1.3 untouched until then.
-   Deploy/verify the Worker first with real D1/Google OAuth config.
+
+1. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part of
+   the approved parental-filter plan): create D1, apply `schema.sql`, set
+   `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy
+   `apps/kids`, rebuild the Kids APK with
+   `MURAKABE_KIDS_API_URL=https://…`, and test on a phone: parent Google
+   sign-in, rule save, pairing code/QR, device config, revoke → locked screen,
+   app-data clear → locked screen. Add the Kids disclosure to the public site
+   before releasing `murakebe-kids.apk`.
 2. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
    (first item of the approved feature plan at
    `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after releasing
@@ -134,6 +156,11 @@
 3. Lite (#3–#5) stays an external fork; do not implement it here.
 
 ## Blockers / known limits
+
+- Kids Android flavor builds, but no device test was possible on this machine:
+  the emulator segfaults under low memory. Live pairing also needs the Worker
+  deployed (real D1 id, `GOOGLE_CLIENT_ID`, OAuth origin, `PAIRING_SECRET`) and
+  the APK rebuilt with `MURAKABE_KIDS_API_URL`.
 - Kids Worker is not deployed yet: `apps/kids/wrangler.toml` has a
   `REPLACE_WITH_D1_DATABASE_ID` placeholder and empty `GOOGLE_CLIENT_ID`;
   create D1, apply `schema.sql`, set `PAIRING_SECRET` and a Google OAuth Web
@@ -142,7 +169,10 @@
 - Kids edition blocked keywords leave the device and are stored in D1; this
   is disclosed in `docs/kids-privacy.md` and the parent page, and must be
   added to public release copy before shipping the Kids APK. The main app's
-  local-only claims stay valid for the main app only.
+  local-only claims stay valid for the main app only. The Kids APK stores only
+  the device id + bearer token on the phone; rules are re-fetched on launch.
+- Kids edition does not send the anonymous telemetry ping; its Settings hides
+  the telemetry section.
 - Kids pairing codes: 8 chars from a 32-char alphabet (40 bits), HMAC-hashed
   at rest, 10-minute TTL, single-use; per-code attempt counter exists but
   failed-code brute force is only bounded by entropy/TTL (no IP storage).
@@ -173,6 +203,7 @@
 - Cloudflare token seen in chat logs — rotation recommended (valid to 2027-03-14).
 
 ## Decided (do not re-litigate)
+
 - Name **Murakebe**, package `io.github.subhanmammadli.murakebe`.
   EN slogan "Between looking and seeing." / TR "Bakmak ile görmek arasında."
 - Lite = C# / .NET Framework 4.8 WinForms + YoutubeExplode + LibVLCSharp,
@@ -207,6 +238,7 @@
   still go to Google. Offline downloaded files make zero requests.
 
 ## Measurements (this machine: i5-4200M, ~7.8 GB)
+
 AppImage 189 MB · deb 160 MB · portable exe 159 MB · APK 51 MB ·
 idle PSS ~361 MB (9 procs) · server up ~2.3 s · search 0.87 s ·
 fallback search ~3.2 s (one `yt-dlp` process, one page) · video resolve ~7.9 s ·

@@ -13,6 +13,7 @@ import { LOCALES } from '@/i18n/registry';
 import { useLanguage } from '@/i18n/useLanguage';
 import { api } from '@/lib/api';
 import { translateError } from '@/lib/errors';
+import { refreshKids, useKids } from '@/lib/kids';
 import { isNative, openLinkSettings } from '@/lib/native';
 import { type DefaultQuality, QUALITY_OPTIONS, updateSettings, useSettings } from '@/lib/settings';
 import {
@@ -75,6 +76,8 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const settings = useSettings();
   const telemetry = useTelemetry();
+  const kids = useKids();
+  const kidsMode = kids.active;
   const queryClient = useQueryClient();
   const desktop = !isNative();
 
@@ -174,56 +177,89 @@ export function SettingsPage() {
           </section>
 
           <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('parent.section')}</p>
-            <p className="mb-4 max-w-md text-[12px] leading-relaxed text-muted">
-              {t('parent.intro')}
+            <p className="eyebrow mb-3">
+              {kidsMode ? t('kids.familySection') : t('parent.section')}
             </p>
-            <ParentPanel />
-          </section>
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.privacySection')}</p>
-            <Row
-              label={t('settings.telemetryLabel')}
-              description={t('settings.telemetryDescription')}
-            >
-              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
-                <Pill active={telemetry.enabled} onClick={() => setTelemetryEnabled(true)}>
-                  {t('settings.telemetryOn')}
-                </Pill>
-                <Pill active={!telemetry.enabled} onClick={() => setTelemetryEnabled(false)}>
-                  {t('settings.telemetryOff')}
-                </Pill>
-              </div>
-            </Row>
-            <details className="pt-1">
-              <summary className="cursor-pointer list-none text-[12px] font-medium text-gold-bright transition-colors hover:text-fg">
-                {t('settings.telemetryPayload')}
-              </summary>
-              <pre className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface/55 p-3 text-[11.5px] leading-relaxed text-fg/90">
-                {JSON.stringify(telemetryPayload(telemetry), null, 2)}
-              </pre>
-              <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-muted">
-                {t('settings.telemetryPayloadNote')}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[11.5px] tabular-nums text-muted">
-                  {t('settings.telemetryLastSent')}:{' '}
-                  {telemetry.lastPing ?? t('settings.telemetryNever')}
-                </span>
+            {kidsMode ? (
+              <div className="max-w-md space-y-3">
+                <p className="text-[13px] font-medium text-fg">
+                  {kids.familyName ?? t('kids.title')}
+                </p>
+                <p className="text-[12px] text-muted">
+                  {t('kids.rulesCount', { count: kids.ruleCount })} ·{' '}
+                  {t('kids.channelsCount', { count: kids.channelCount })}
+                </p>
+                <p className="text-[12px] leading-relaxed text-muted">{t('kids.managedNote')}</p>
                 <button
                   type="button"
-                  onClick={() => resetInstallId()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                  onClick={() => void refreshKids()}
+                  disabled={kids.syncing}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
                 >
-                  {t('settings.telemetryReset')}
+                  <RefreshCw
+                    size={12}
+                    strokeWidth={2}
+                    className={kids.syncing ? 'animate-spin' : undefined}
+                    aria-hidden="true"
+                  />
+                  {kids.syncing ? t('kids.syncing') : t('kids.sync')}
                 </button>
               </div>
-              <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-muted/80">
-                {t('settings.telemetryResetNote')}
-              </p>
-            </details>
+            ) : (
+              <>
+                <p className="mb-4 max-w-md text-[12px] leading-relaxed text-muted">
+                  {t('parent.intro')}
+                </p>
+                <ParentPanel />
+              </>
+            )}
           </section>
+
+          {kidsMode ? null : (
+            <section className="border-t border-line py-5">
+              <p className="eyebrow mb-3">{t('settings.privacySection')}</p>
+              <Row
+                label={t('settings.telemetryLabel')}
+                description={t('settings.telemetryDescription')}
+              >
+                <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
+                  <Pill active={telemetry.enabled} onClick={() => setTelemetryEnabled(true)}>
+                    {t('settings.telemetryOn')}
+                  </Pill>
+                  <Pill active={!telemetry.enabled} onClick={() => setTelemetryEnabled(false)}>
+                    {t('settings.telemetryOff')}
+                  </Pill>
+                </div>
+              </Row>
+              <details className="pt-1">
+                <summary className="cursor-pointer list-none text-[12px] font-medium text-gold-bright transition-colors hover:text-fg">
+                  {t('settings.telemetryPayload')}
+                </summary>
+                <pre className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface/55 p-3 text-[11.5px] leading-relaxed text-fg/90">
+                  {JSON.stringify(telemetryPayload(telemetry), null, 2)}
+                </pre>
+                <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-muted">
+                  {t('settings.telemetryPayloadNote')}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[11.5px] tabular-nums text-muted">
+                    {t('settings.telemetryLastSent')}:{' '}
+                    {telemetry.lastPing ?? t('settings.telemetryNever')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => resetInstallId()}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                  >
+                    {t('settings.telemetryReset')}
+                  </button>
+                </div>
+                <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-muted/80">
+                  {t('settings.telemetryResetNote')}
+                </p>
+              </details>
+            </section>
+          )}
 
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.toolsSection')}</p>
@@ -295,7 +331,7 @@ export function SettingsPage() {
               </div>
             </dl>
             <p className="mt-5 max-w-md text-[12px] leading-relaxed text-muted/85">
-              {t('settings.localOnly')}
+              {kidsMode ? t('kids.localOnly') : t('settings.localOnly')}
             </p>
           </section>
 

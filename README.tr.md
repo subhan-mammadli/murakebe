@@ -176,8 +176,23 @@ cd android
 ./gradlew assembleDebug
 ```
 
-Debug APK'sı `apps/android/android/app/build/outputs/apk/debug/app-debug.apk` konumuna
-yazılır.
+Debug APK'sı `apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk`
+konumuna yazılır. Murakebe Kids sürümü ayrı derlenir (kendi `applicationId`'si,
+`io.github.subhanmammadli.murakebe.kids`) ve
+`apps/android/android/app/build/outputs/apk/kids/debug/murakebe-kids-debug.apk`
+konumuna çıkar:
+
+```sh
+cd apps/android/android
+MURAKABE_KIDS_API_URL=https://murakebe-kids.<subdomain>.workers.dev \
+  ./gradlew assembleKidsRelease
+```
+
+`MURAKABE_KIDS_API_URL` (veya `-PmurakebeKidsApiUrl=...`) dağıtılmış Kids Worker
+adresine ayarlanır; ayarlanmazsa Kids uygulaması derlenir ama "aile sunucusu
+yapılandırılmadı" kilidiyle açılmaz. Kids APK'sı yalnızca katılım içindir:
+ebeveyn web panelinden cihazı eşleştirir, uygulama her açılışta aile kurallarını
+sunucudan alır.
 
 İndirmeler cihazda da çalışır: NewPipeExtractor akışları verir, OkHttp indirir ve FFmpegKit
 (`libmp3lame` içeren `audio` paketi) videoyu sesle birleştirir veya MP3'e dönüştürür.

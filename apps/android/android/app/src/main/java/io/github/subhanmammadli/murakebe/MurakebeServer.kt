@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
  * A tiny loopback HTTP server exposing the same `/api` contract as the desktop server.
  * The Capacitor web UI talks to it over 127.0.0.1 so playback and extraction stay on device.
  */
-class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
+class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1", 0) {
 
     private data class ExternalMedia(val post: ExternalPost, val expires: Long)
 
@@ -26,6 +26,14 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
         }
 
         val segments = (session.uri ?: "/").trim('/').split('/').filter { it.isNotEmpty() }
+
+        // The Kids edition never trusts rules sent by the web layer: it only
+        // serves requests after the family config has been fetched and verified.
+        if (kids != null && !kids.isReady && segments != listOf("api", "health")) {
+            return withCors(
+                apiError(401, "device_unauthorized", "This device is locked until paired and synced."),
+            )
+        }
 
         return try {
             when {
@@ -620,6 +628,7 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
             message.contains("not a bot", ignoreCase = true)
 
     private fun rules(session: IHTTPSession): List<BlockRule> {
+        kids?.let { return it.parsedRules() }
         val raw = session.headers.entries
             .firstOrNull { it.key.equals(Blocking.BLOCK_RULES_HEADER, ignoreCase = true) }
             ?.value
@@ -627,6 +636,7 @@ class MurakebeServer : NanoHTTPD("127.0.0.1", 0) {
     }
 
     private fun blockedChannels(session: IHTTPSession): Set<String> {
+        kids?.let { return it.channelIds() }
         val raw = session.headers.entries
             .firstOrNull { it.key.equals(Blocking.BLOCKED_CHANNELS_HEADER, ignoreCase = true) }
             ?.value

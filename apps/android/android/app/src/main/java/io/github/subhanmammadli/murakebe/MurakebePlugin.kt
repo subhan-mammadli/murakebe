@@ -11,12 +11,21 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
 import org.json.JSONObject
 
 @CapacitorPlugin(name = "Murakebe")
 class MurakebePlugin : Plugin() {
     private var server: MurakebeServer? = null
     private var activeDownload: AndroidDownloader? = null
+    private val kidsStore: KidsStore? by lazy {
+        if (BuildConfig.KIDS_EDITION) KidsStore(context.applicationContext) else null
+    }
+
+    override fun load() {
+        super.load()
+        active = this
+    }
 
     @PluginMethod
     fun start(call: PluginCall) {
@@ -27,7 +36,7 @@ class MurakebePlugin : Plugin() {
         }
 
         try {
-            val created = MurakebeServer()
+            val created = MurakebeServer(kidsStore)
             created.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
             server = created
             Log.i("MurakebePlugin", "local API listening on 127.0.0.1:${created.listeningPort}")
@@ -92,12 +101,24 @@ class MurakebePlugin : Plugin() {
 
         val height = call.getInt("height") ?: 1080
         val bitrate = call.getInt("bitrate") ?: 192
-        val rules = Blocking.parseBlockRules(
-            Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),
-        )
-        val channels = Blocking.decodeBlockedChannelsHeader(
-            call.getString("blockedChannelsHeader"),
-        )?.toSet() ?: emptySet()
+        val kids = kidsStore
+        val rules: List<BlockRule>
+        val channels: Set<String>
+        if (kids != null) {
+            if (!kids.isReady) {
+                call.reject("This device is locked until paired and synced.", "device_locked")
+                return
+            }
+            rules = kids.parsedRules()
+            channels = kids.channelIds()
+        } else {
+            rules = Blocking.parseBlockRules(
+                Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),
+            )
+            channels = Blocking.decodeBlockedChannelsHeader(
+                call.getString("blockedChannelsHeader"),
+            )?.toSet() ?: emptySet()
+        }
 
         activeDownload?.cancel()
         val downloader = AndroidDownloader(context.applicationContext)
@@ -159,6 +180,102 @@ class MurakebePlugin : Plugin() {
         call.resolve()
     }
 
+    /** Tells the web layer which edition this binary is. */
+    @PluginMethod
+    fun edition(call: PluginCall) {
+        val payload = JSObject()
+            .put("kids", BuildConfig.KIDS_EDITION)
+            .put("version", BuildConfig.VERSION_NAME)
+        if (BuildConfig.KIDS_EDITION) payload.put("apiUrl", BuildConfig.KIDS_API_URL)
+        call.resolve(payload)
+    }
+
+    /** Non-secret Kids state for the locked screen/settings. */
+    @PluginMethod
+    fun kidsState(call: PluginCall) {
+        val kids = kidsStore
+        if (kids == null) {
+            call.resolve(JSObject().put("kids", false))
+            return
+        }
+        call.resolve(
+            JSObject()
+                .put("kids", true)
+                .put("paired", kids.isPaired)
+                .put("ready", kids.isReady)
+                .put("familyName", kids.familyName ?: JSONObject.NULL)
+                .put("ruleCount", kids.ruleCount)
+                .put("channelCount", kids.channelCount)
+                .put("apiConfigured", BuildConfig.KIDS_API_URL.isNotBlank()),
+        )
+    }
+
+    /** Fetch the current family rules using the stored device credentials. */
+    @PluginMethod
+    fun refreshKidsConfig(call: PluginCall) {
+        val kids = kidsStore
+        if (kids == null) {
+            call.resolve(JSObject().put("status", "not_configured"))
+            return
+        }
+        Thread {
+            val result = KidsClient(kids).refresh()
+            resolveOnUi(
+                call,
+                JSObject()
+                    .put("status", result.status)
+                    .put("familyName", result.familyName ?: JSONObject.NULL)
+                    .put("rules", JSONArray(result.rules))
+                    .put("channels", result.channels.toJsonArray()),
+            )
+        }.start()
+    }
+
+    /** Join this device to a family with a one-time parent pairing code. */
+    @PluginMethod
+    fun pairKids(call: PluginCall) {
+        val kids = kidsStore
+        if (kids == null) {
+            call.resolve(JSObject().put("ok", false).put("error", "not_configured"))
+            return
+        }
+        val code = call.getString("code")?.trim().orEmpty()
+        if (code.isEmpty()) {
+            call.resolve(JSObject().put("ok", false).put("error", "invalid_code"))
+            return
+        }
+        Thread {
+            val result = KidsClient(kids).pair(code)
+            resolveOnUi(
+                call,
+                JSObject()
+                    .put("ok", result.ok)
+                    .put("error", result.error ?: JSONObject.NULL)
+                    .put("message", result.message ?: JSONObject.NULL)
+                    .put("familyName", result.familyName ?: JSONObject.NULL)
+                    .put("rules", JSONArray(result.rules))
+                    .put("channels", result.channels.toJsonArray()),
+            )
+        }.start()
+    }
+
+    /** Code delivered by a `murakebe-kids://pair?code=…` QR link intent. */
+    @PluginMethod
+    fun consumePairingCode(call: PluginCall) {
+        val code = pendingPairingCode
+        pendingPairingCode = null
+        call.resolve(JSObject().put("code", code ?: JSONObject.NULL))
+    }
+
+    private fun resolveOnUi(call: PluginCall, payload: JSObject) {
+        val current = activity
+        if (current != null) {
+            current.runOnUiThread { call.resolve(payload) }
+        } else {
+            call.resolve(payload)
+        }
+    }
+
     private fun result(server: MurakebeServer): JSObject =
         JSObject()
             .put("port", server.listeningPort)
@@ -169,6 +286,7 @@ class MurakebePlugin : Plugin() {
         activeDownload = null
         server?.stop()
         server = null
+        if (active === this) active = null
         super.handleOnDestroy()
     }
 
@@ -176,10 +294,30 @@ class MurakebePlugin : Plugin() {
         private const val TAG = "MurakebePlugin"
 
         private var pendingShare: String? = null
+        private var pendingPairingCode: String? = null
+
+        @Volatile
+        private var active: MurakebePlugin? = null
 
         /** Called from MainActivity when a link arrives through the share sheet. */
         fun recordShare(url: String) {
             pendingShare = url
+        }
+
+        /** Called from MainActivity for `murakebe-kids://pair?code=…` intents. */
+        fun recordPairingCode(code: String) {
+            val cleaned = code.trim().take(64)
+            if (cleaned.isEmpty()) return
+            pendingPairingCode = cleaned
+            val plugin = active ?: return
+            val current = plugin.activity ?: return
+            current.runOnUiThread {
+                try {
+                    plugin.notifyListeners("pairingCode", JSObject().put("code", cleaned))
+                } catch (error: Exception) {
+                    Log.w(TAG, "could not deliver pairing code event", error)
+                }
+            }
         }
     }
 }

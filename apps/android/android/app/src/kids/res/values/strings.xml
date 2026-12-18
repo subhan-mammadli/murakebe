@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Murakebe Kids</string>
+    <string name="title_activity_main">Murakebe Kids</string>
+    <string name="package_name">io.github.subhanmammadli.murakebe.kids</string>
+    <string name="custom_url_scheme">murakebe-kids</string>
+</resources>

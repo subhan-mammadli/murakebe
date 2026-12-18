@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield for the family filter -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#EFD7A4"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M54,24 L76,32 L76,51 C76,65 66,76 54,82 C42,76 32,65 32,51 L32,32 Z" />
+    <!-- Star inside the shield -->
+    <path
+        android:fillColor="#3AA6A0"
+        android:pathData="M54,39 L57.5,46.5 L65.5,47.7 L59.7,53.3 L61.1,61.2 L54,57.4 L46.9,61.2 L48.3,53.3 L42.5,47.7 L50.5,46.5 Z" />
+    <!-- Small crescent at the top -->
+    <path
+        android:fillColor="#EFD7A4"
+        android:pathData="M51,13 A8,8 0 1 0 56,27 A6.4,6.4 0 1 1 51,13 Z" />
+</vector>

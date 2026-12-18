@@ -225,6 +225,15 @@ export function blockHeaderFor(
   return headers;
 }
 
+/** Replace the local filter state with rules synced from the Kids family server. */
+export function syncBlockingRules(
+  rules: readonly string[],
+  channels: readonly BlockedChannel[],
+): void {
+  persist({ ...EMPTY, rules: cleanRules(rules), channels: cleanChannels(channels) });
+  queryClient.clear();
+}
+
 /** Parsed rules for local checks such as hiding history entries. */
 export function getParsedRules(): BlockRule[] {
   return parseBlockRules(snapshot().rules);

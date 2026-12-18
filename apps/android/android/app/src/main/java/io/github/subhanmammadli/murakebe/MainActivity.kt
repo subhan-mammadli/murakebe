@@ -20,9 +20,23 @@ class MainActivity : BridgeActivity() {
     /**
      * Apps without a verified domain cannot claim every YouTube link, so the
      * share sheet is the dependable path. "Share → murakebe" lands here.
+     * Kids builds also accept QR pairing links.
      */
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent == null) return
+        if (BuildConfig.KIDS_EDITION && intent.action == Intent.ACTION_VIEW) {
+            val data = intent.data
+            if (
+                data?.scheme.equals("murakebe-kids", ignoreCase = true) &&
+                    data?.host.equals("pair", ignoreCase = true)
+            ) {
+                data?.getQueryParameter("code")?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    MurakebePlugin.recordPairingCode(it)
+                }
+                intent.data = null
+            }
+        }
+        if (intent.action != Intent.ACTION_SEND) return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val url = Regex("https?://\\S+").find(text)?.value ?: return
         MurakebePlugin.recordShare(url.trim().trimEnd('.', ',', ';', ')', ']', '"', '\''))

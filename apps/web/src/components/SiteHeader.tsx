@@ -6,10 +6,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LanguageMenu } from '@/components/LanguageMenu';
 import { MurakebeMark } from '@/components/MurakebeMark';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { isKidsEdition } from '@/lib/native';
 import { cn } from '@/lib/utils';
 
 export function Brand({ className }: { className?: string }) {
   const { t } = useTranslation();
+  const kids = isKidsEdition();
 
   return (
     <Link
@@ -23,7 +25,7 @@ export function Brand({ className }: { className?: string }) {
         className="transition-transform duration-700 group-hover:rotate-45"
       />
       <span className="font-serif text-[21px] font-medium leading-none tracking-[-0.025em] text-fg">
-        murakebe
+        murakebe{kids ? <span className="text-gold"> kids</span> : null}
       </span>
     </Link>
   );

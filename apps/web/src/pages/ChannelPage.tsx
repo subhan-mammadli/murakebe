@@ -18,6 +18,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api, shouldRetry } from '@/lib/api';
 import { addBlockedChannel, hasPassword, useBlocking, verifyBlockPassword } from '@/lib/blocking';
 import { translateError } from '@/lib/errors';
+import { useKids } from '@/lib/kids';
 import { searchTarget } from '@/lib/links';
 import { cn, uniqueById } from '@/lib/utils';
 
@@ -37,6 +38,7 @@ export function ChannelPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const blocking = useBlocking();
+  const kids = useKids();
   const [tab, setTab] = useState<ChannelTab>('videos');
   const [blockOpen, setBlockOpen] = useState(false);
   const [blockPassword, setBlockPassword] = useState('');
@@ -227,7 +229,7 @@ export function ChannelPage() {
                       .join(' · ')}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {blockOpen ? (
+                    {kids.active ? null : blockOpen ? (
                       <form
                         onSubmit={(event) => void confirmChannelBlock(event)}
                         className="flex flex-wrap items-center gap-2"
@@ -273,7 +275,7 @@ export function ChannelPage() {
                         {t('channel.blockChannel')}
                       </button>
                     )}
-                    {blockError ? (
+                    {!kids.active && blockError ? (
                       <p role="alert" className="text-[11px] leading-relaxed text-danger">
                         {blockError}
                         {!hasPassword(blocking) ? (

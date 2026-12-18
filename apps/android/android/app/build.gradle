@@ -9,10 +9,18 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 def releaseKeystore = System.getenv("MURAKABE_KEYSTORE")
 def hasReleaseKey = releaseKeystore != null && !releaseKeystore.isEmpty() && file(releaseKeystore).exists()
+def kidsApiUrl = (
+    project.findProperty("murakebeKidsApiUrl")
+        ?: System.getenv("MURAKABE_KIDS_API_URL")
+        ?: ""
+    ).toString().trim().replaceAll('/+$', '')
 
 android {
     namespace = "io.github.subhanmammadli.murakebe"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId "io.github.subhanmammadli.murakebe"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -23,6 +31,20 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    flavorDimensions += "edition"
+    productFlavors {
+        standard {
+            dimension "edition"
+            buildConfigField "boolean", "KIDS_EDITION", "false"
+            buildConfigField "String", "KIDS_API_URL", '""'
+        }
+        kids {
+            dimension "edition"
+            applicationId "io.github.subhanmammadli.murakebe.kids"
+            buildConfigField "boolean", "KIDS_EDITION", "true"
+            buildConfigField "String", "KIDS_API_URL", "\"${kidsApiUrl}\""
         }
     }
     signingConfigs {
@@ -60,6 +82,18 @@ android {
                 'META-INF/NOTICE.txt',
                 'META-INF/versions/9/OSGI-INF/MANIFEST.MF',
             ]
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.forEach { output ->
+            def buildType = variant.buildType
+            def fileName = variant.flavorName != "kids"
+                ? "app-${buildType}.apk"
+                : (buildType == "release" ? "murakebe-kids.apk" : "murakebe-kids-${buildType}.apk")
+            output.outputFileName.set(fileName)
         }
     }
 }

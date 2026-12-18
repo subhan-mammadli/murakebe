@@ -267,6 +267,47 @@ export const tr = {
       'Android, YouTube, TikTok ve Instagram bağlantılarını murakebe’ye yönlendirebilir. Bu uygulama için “Varsayılan olarak aç”ı etkinleştir; başka uygulamalarda dokunduğun bağlantılar tarayıcı yerine burada açılır.',
     linkHandlerButton: 'Bağlantı ayarları',
   },
+  kids: {
+    title: 'Murakebe Kids',
+    loading: 'Aile kuralları kontrol ediliyor…',
+    pairTitle: 'Bu cihazı eşleştir',
+    pairIntro:
+      'Ebeveyninden Murakebe Kids ebeveyn panelinde bir eşleştirme kodu oluşturmasını iste, sonra kodu buraya gir.',
+    unpairedNote: 'Bu cihaz henüz eşleştirilmedi.',
+    unauthorizedNote:
+      'Bir ebeveyn bu cihazın eşleştirmesini kaldırdı. Devam etmek için yeni bir eşleştirme kodu gir.',
+    codeLabel: 'Eşleştirme kodu',
+    codePlaceholder: 'ABCD EFGH',
+    pair: 'Cihazı eşleştir',
+    pairing: 'Eşleştiriliyor…',
+    qrNote:
+      'QR kodu telefon kamerasıyla da okutabilirsin: Murakebe Kids kodu hazır girmiş olarak açılır.',
+    privacyNote:
+      'Engellenen kelimeler ve kanallar aile sunucunda saklanır ve bu cihaza gönderilir. Ana Murakebe uygulaması yerel kalır.',
+    lockedTitle: 'Kurallar hazır olana kadar kilitli',
+    lockedBody: 'Murakebe Kids aile sunucusuna ulaşamadı. Bağlantıyı kontrol edip tekrar dene.',
+    notConfigured: 'Bu sürüm bir aile sunucusuyla yapılandırılmadı.',
+    retry: 'Tekrar dene',
+    error_invalid_code: 'Bu eşleştirme kodu geçerli değil. Kodu kontrol edip tekrar dene.',
+    error_code_used: 'Bu eşleştirme kodu zaten kullanıldı. Ebeveyninden yeni kod iste.',
+    error_code_expired: 'Bu eşleştirme kodunun süresi doldu. Ebeveyninden yeni kod iste.',
+    error_too_many_attempts: 'Çok fazla deneme yapıldı. Ebeveyninden yeni kod iste.',
+    error_not_configured: 'Eşleştirme bu sunucuda henüz kullanılamıyor.',
+    error_network: 'Aile sunucusuna ulaşılamadı. Bağlantıyı kontrol edip tekrar dene.',
+    error_invalid_device_id: 'Bu cihaz kaydedilemedi. Tekrar dene.',
+    error_generic: 'Eşleştirme başarısız oldu. Tekrar dene.',
+    familySection: 'Aile filtresi',
+    rulesCount_one: '{{count}} kelime engelli',
+    rulesCount_other: '{{count}} kelime engelli',
+    channelsCount_one: '{{count}} kanal engelli',
+    channelsCount_other: '{{count}} kanal engelli',
+    managedNote:
+      'Kurallar ve engellenen kanallar bir ebeveyn tarafından Murakebe Kids web panelinde yönetilir. Uygulama açıldığında bu cihaza eşitlenir.',
+    sync: 'Şimdi eşitle',
+    syncing: 'Eşitleniyor…',
+    localOnly:
+      'Murakebe Kids bir ebeveyn Google hesabı kullanır ve engellenen kelimeleri aile sunucusunda saklar. Bu cihazdan akış veya arama geçmişi çıkmaz.',
+  },
   parent: {
     section: 'Ebeveyn filtresi',
     intro: 'Videoları kelimeyle gizle. Liste bu cihazda kalır; hiçbir yere gönderilmez.',

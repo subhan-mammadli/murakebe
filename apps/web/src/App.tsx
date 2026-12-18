@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { DeepLinkHandler } from '@/components/DeepLinkHandler';
+import { KidsGate } from '@/components/KidsGate';
+import { useKids } from '@/lib/kids';
+import { isKidsEdition } from '@/lib/native';
 import { sendPingIfDue } from '@/lib/telemetry';
 import { ChannelPage } from '@/pages/ChannelPage';
 import { ExternalPage } from '@/pages/ExternalPage';
@@ -14,9 +17,15 @@ import { WatchPage } from '@/pages/WatchPage';
 import { WhyCleanPage } from '@/pages/WhyCleanPage';
 
 export function App() {
+  const kids = useKids();
+
   useEffect(() => {
-    void sendPingIfDue();
+    if (!isKidsEdition()) void sendPingIfDue();
   }, []);
+
+  if (kids.active && kids.phase !== 'ready') {
+    return <KidsGate />;
+  }
 
   return (
     <>

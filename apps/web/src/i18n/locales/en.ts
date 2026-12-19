@@ -240,6 +240,9 @@ export const en = {
     intro: 'A few quiet controls. Everything is stored on this device.',
     languageSection: 'Language',
     appearanceSection: 'Appearance',
+    backgroundPlayLabel: 'Background play',
+    backgroundPlayDescription:
+      'Keep playing when you leave the app: the video stays in a small window (picture-in-picture) and the screen stays awake while playing.',
     appearanceRow: 'Theme',
     appearanceDescription: 'Dark by default. Light keeps the same paper and gold.',
     playbackSection: 'Playback',
@@ -281,6 +284,8 @@ export const en = {
     linkHandlerDescription:
       'Android can hand YouTube, TikTok and Instagram links to murakebe. Enable “Open by default” for this app, then links tapped elsewhere open here instead of a browser.',
     linkHandlerButton: 'Link settings',
+    linkHandlerNote:
+      'Since Android 12 a browser may answer first for Instagram links. In Firefox turn on “Open links in apps”, or paste the link into murakebe; the share sheet always works.',
   },
   kids: {
     title: 'Murakebe Kids',

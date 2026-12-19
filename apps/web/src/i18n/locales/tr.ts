@@ -239,6 +239,9 @@ export const tr = {
     intro: 'Birkaç sakin ayar. Her şey bu cihazda saklanır.',
     languageSection: 'Dil',
     appearanceSection: 'Görünüm',
+    backgroundPlayLabel: 'Arka planda oynat',
+    backgroundPlayDescription:
+      'Uygulamadan çıkınca oynatma sürsün: video küçük pencerede (resim içinde resim) kalır ve oynarken ekran uyumaz.',
     appearanceRow: 'Tema',
     appearanceDescription: 'Varsayılan koyu. Açık tema aynı kâğıt ve altın tonlarını korur.',
     playbackSection: 'Oynatma',
@@ -280,6 +283,8 @@ export const tr = {
     linkHandlerDescription:
       'Android, YouTube, TikTok ve Instagram bağlantılarını murakebe’ye yönlendirebilir. Bu uygulama için “Varsayılan olarak aç”ı etkinleştir; başka uygulamalarda dokunduğun bağlantılar tarayıcı yerine burada açılır.',
     linkHandlerButton: 'Bağlantı ayarları',
+    linkHandlerNote:
+      'Android 12’den beri Instagram bağlantılarını önce tarayıcı açabilir. Firefox’ta “Open links in apps” seçeneğini aç ya da bağlantıyı murakebe’ye yapıştır; paylaş menüsü her zaman çalışır.',
   },
   kids: {
     title: 'Murakebe Kids',

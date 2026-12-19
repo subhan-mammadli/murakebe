@@ -336,6 +336,28 @@ class MurakebePlugin : Plugin() {
         call.resolve(JSObject().put("code", code ?: JSONObject.NULL))
     }
 
+    /**
+     * The web player reports what it is doing. MainActivity uses it to enter
+     * picture-in-picture when the user leaves and to keep the screen awake.
+     */
+    @PluginMethod
+    fun setPlaybackState(call: PluginCall) {
+        val playing = call.getBoolean("playing") ?: false
+        PlaybackState.playing = playing
+        PlaybackState.title = call.getString("title")?.take(200) ?: ""
+        PlaybackState.kind = call.getString("kind") ?: "video"
+        activity?.let { current ->
+            current.runOnUiThread {
+                if (playing) {
+                    current.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    current.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
+        call.resolve()
+    }
+
     private fun resolveOnUi(call: PluginCall, payload: JSObject) {
         val current = activity
         if (current != null) {
@@ -371,6 +393,19 @@ class MurakebePlugin : Plugin() {
         /** Called from MainActivity when a link arrives through the share sheet. */
         fun recordShare(url: String) {
             pendingShare = url
+        }
+
+        /** Called from MainActivity when picture-in-picture starts or ends. */
+        fun notifyPipChanged(inPip: Boolean) {
+            val plugin = active ?: return
+            val current = plugin.activity ?: return
+            current.runOnUiThread {
+                try {
+                    plugin.notifyListeners("pipChanged", JSObject().put("inPip", inPip))
+                } catch (error: Exception) {
+                    Log.w(TAG, "could not deliver PiP event", error)
+                }
+            }
         }
 
         /** Called from MainActivity for `murakebe-kids://pair?code=…` intents. */

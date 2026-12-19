@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { MurakebeMark } from '@/components/MurakebeMark';
 import { StarLoader } from '@/components/StarLoader';
 import { resumePosition, saveProgress } from '@/lib/history';
-import { apiUrl } from '@/lib/native';
+import { apiUrl, isNative, onNativePipChange, setNativePlaybackState } from '@/lib/native';
 import { useSettings } from '@/lib/settings';
 import { cn, formatClock, isEditableTarget } from '@/lib/utils';
 
@@ -68,6 +68,7 @@ export function Player({ video, stream }: PlayerProps) {
   const [subtitle, setSubtitle] = useState<string | null>(null);
   const [subtitleMenuOpen, setSubtitleMenuOpen] = useState(false);
   const [subtitleFailed, setSubtitleFailed] = useState(false);
+  const [inPip, setInPip] = useState(false);
   const subtitles = stream.subtitles ?? [];
 
   const defaultQualityRef = useRef(settings.defaultQuality);
@@ -231,6 +232,40 @@ export function Player({ video, stream }: PlayerProps) {
       playerRef.current = null;
     };
   }, [stream, attempt, t]);
+
+  // The native layer owns the Android PiP window; mirror it here so the
+  // player chrome can disappear while the video is in the small window.
+  useEffect(() => {
+    if (!isNative()) return;
+    let mounted = true;
+    let handle: { remove: () => Promise<void> } | undefined;
+    void onNativePipChange(({ inPip: value }) => setInPip(value)).then((listener) => {
+      if (mounted) handle = listener;
+      else void listener.remove();
+    });
+    return () => {
+      mounted = false;
+      void handle?.remove();
+    };
+  }, []);
+
+  // Tell Android whether to enter PiP when the user leaves and whether the
+  // screen must stay awake. Paused playback releases both.
+  useEffect(() => {
+    if (!isNative()) return;
+    void setNativePlaybackState({
+      playing: playing && !ended && !error && settings.backgroundPlay,
+      title: video.title,
+      kind: 'video',
+    }).catch(() => undefined);
+  }, [playing, ended, error, video.title, settings.backgroundPlay]);
+
+  useEffect(() => {
+    if (!isNative()) return;
+    return () => {
+      void setNativePlaybackState({ playing: false }).catch(() => undefined);
+    };
+  }, []);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -699,264 +734,266 @@ export function Player({ video, stream }: PlayerProps) {
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          'absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pb-2 pt-12 transition-opacity duration-300 sm:px-4 sm:pb-3 sm:pt-16',
-          controlsVisible || !playing || qualityMenuOpen || subtitleMenuOpen
-            ? 'opacity-100'
-            : 'pointer-events-none opacity-0',
-        )}
-      >
+      {!inPip ? (
         <div
-          ref={seekBarRef}
-          role="slider"
-          tabIndex={0}
-          aria-label={t('player.seek')}
-          aria-valuemin={0}
-          aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(current)}
-          aria-valuetext={t('player.seekValue', {
-            current: formatClock(current),
-            total: formatClock(duration),
-          })}
-          onPointerDown={onSeekPointerDown}
-          onPointerMove={onSeekPointerMove}
-          onPointerUp={endSeek}
-          onPointerCancel={endSeek}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowLeft') {
-              event.preventDefault();
-              seekTo(current - 5);
-            } else if (event.key === 'ArrowRight') {
-              event.preventDefault();
-              seekTo(current + 5);
-            } else if (event.key === 'Home') {
-              event.preventDefault();
-              seekTo(0);
-            } else if (event.key === 'End') {
-              event.preventDefault();
-              seekTo(duration);
-            }
-          }}
-          className="group/seek relative flex h-4 w-full cursor-pointer touch-none items-center"
+          className={cn(
+            'absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pb-2 pt-12 transition-opacity duration-300 sm:px-4 sm:pb-3 sm:pt-16',
+            controlsVisible || !playing || qualityMenuOpen || subtitleMenuOpen
+              ? 'opacity-100'
+              : 'pointer-events-none opacity-0',
+          )}
         >
-          <div className="relative h-[3px] w-full overflow-visible rounded-full bg-white/20">
-            <div
-              className="absolute inset-y-0 left-0 rounded-full bg-white/30"
-              style={{ width: `${bufferedRatio * 100}%` }}
-            />
-            <div
-              className="absolute inset-y-0 left-0 rounded-full bg-gold"
-              style={{ width: `${progress * 100}%` }}
-            />
-            <div
-              className={cn(
-                'absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold shadow-[0_0_0_3px_rgb(0_0_0/0.25)] transition-opacity',
-                dragging ? 'opacity-100' : 'opacity-0 group-hover/seek:opacity-100',
-              )}
-              style={{ left: `${progress * 100}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="mt-1.5 flex items-center gap-1.5 text-white sm:gap-2.5">
-          <button
-            type="button"
-            onClick={togglePlay}
-            aria-label={playing ? t('player.pause') : playLabel}
-            className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+          <div
+            ref={seekBarRef}
+            role="slider"
+            tabIndex={0}
+            aria-label={t('player.seek')}
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration)}
+            aria-valuenow={Math.round(current)}
+            aria-valuetext={t('player.seekValue', {
+              current: formatClock(current),
+              total: formatClock(duration),
+            })}
+            onPointerDown={onSeekPointerDown}
+            onPointerMove={onSeekPointerMove}
+            onPointerUp={endSeek}
+            onPointerCancel={endSeek}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                seekTo(current - 5);
+              } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                seekTo(current + 5);
+              } else if (event.key === 'Home') {
+                event.preventDefault();
+                seekTo(0);
+              } else if (event.key === 'End') {
+                event.preventDefault();
+                seekTo(duration);
+              }
+            }}
+            className="group/seek relative flex h-4 w-full cursor-pointer touch-none items-center"
           >
-            {playing ? (
-              <Pause size={17} fill="currentColor" aria-hidden="true" />
-            ) : (
-              <Play size={17} fill="currentColor" className="ml-0.5" aria-hidden="true" />
-            )}
-          </button>
+            <div className="relative h-[3px] w-full overflow-visible rounded-full bg-white/20">
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-white/30"
+                style={{ width: `${bufferedRatio * 100}%` }}
+              />
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-gold"
+                style={{ width: `${progress * 100}%` }}
+              />
+              <div
+                className={cn(
+                  'absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold shadow-[0_0_0_3px_rgb(0_0_0/0.25)] transition-opacity',
+                  dragging ? 'opacity-100' : 'opacity-0 group-hover/seek:opacity-100',
+                )}
+                style={{ left: `${progress * 100}%` }}
+              />
+            </div>
+          </div>
 
-          <span className="select-none text-[11px] tabular-nums tracking-wide text-white/75">
-            {formatClock(current)} <span className="mx-0.5 text-white/35">/</span>{' '}
-            {formatClock(duration)}
-          </span>
-
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="mt-1.5 flex items-center gap-1.5 text-white sm:gap-2.5">
             <button
               type="button"
-              onClick={() => {
-                const element = videoRef.current;
-                if (element) element.muted = !element.muted;
-              }}
-              aria-label={volumeLabel}
+              onClick={togglePlay}
+              aria-label={playing ? t('player.pause') : playLabel}
               className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
             >
-              {muted || volume === 0 ? (
-                <VolumeX size={17} aria-hidden="true" />
+              {playing ? (
+                <Pause size={17} fill="currentColor" aria-hidden="true" />
               ) : (
-                <Volume2 size={17} aria-hidden="true" />
+                <Play size={17} fill="currentColor" className="ml-0.5" aria-hidden="true" />
               )}
             </button>
 
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={muted ? 0 : volume}
-              aria-label={t('player.volume')}
-              onChange={(event) => {
-                const element = videoRef.current;
-                if (!element) return;
-                const value = Number(event.target.value);
-                element.volume = value;
-                element.muted = value === 0;
-              }}
-              className="volume-range hidden w-20 cursor-pointer sm:block"
-            />
+            <span className="select-none text-[11px] tabular-nums tracking-wide text-white/75">
+              {formatClock(current)} <span className="mx-0.5 text-white/35">/</span>{' '}
+              {formatClock(duration)}
+            </span>
 
-            {subtitles.length > 0 ? (
-              <div ref={subtitleMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubtitleMenuOpen((value) => !value);
-                    setQualityMenuOpen(false);
-                    revealControls();
-                  }}
-                  aria-label={t('player.subtitles')}
-                  aria-haspopup="menu"
-                  aria-expanded={subtitleMenuOpen}
-                  className={cn(
-                    'flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums transition-colors hover:bg-white/10 hover:text-white',
-                    subtitle ? 'text-gold-bright' : 'text-white/85',
-                  )}
-                >
-                  <Captions size={16} strokeWidth={1.8} aria-hidden="true" />
-                </button>
+            <div className="ml-auto flex items-center gap-1 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const element = videoRef.current;
+                  if (element) element.muted = !element.muted;
+                }}
+                aria-label={volumeLabel}
+                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                {muted || volume === 0 ? (
+                  <VolumeX size={17} aria-hidden="true" />
+                ) : (
+                  <Volume2 size={17} aria-hidden="true" />
+                )}
+              </button>
 
-                {subtitleMenuOpen ? (
-                  <div
-                    role="menu"
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                aria-label={t('player.volume')}
+                onChange={(event) => {
+                  const element = videoRef.current;
+                  if (!element) return;
+                  const value = Number(event.target.value);
+                  element.volume = value;
+                  element.muted = value === 0;
+                }}
+                className="volume-range hidden w-20 cursor-pointer sm:block"
+              />
+
+              {subtitles.length > 0 ? (
+                <div ref={subtitleMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubtitleMenuOpen((value) => !value);
+                      setQualityMenuOpen(false);
+                      revealControls();
+                    }}
                     aria-label={t('player.subtitles')}
-                    className="absolute bottom-full right-0 z-40 mb-2 max-h-[min(60vh,320px)] w-48 overflow-y-auto rounded-xl border border-white/15 bg-black/95 py-1 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur"
+                    aria-haspopup="menu"
+                    aria-expanded={subtitleMenuOpen}
+                    className={cn(
+                      'flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums transition-colors hover:bg-white/10 hover:text-white',
+                      subtitle ? 'text-gold-bright' : 'text-white/85',
+                    )}
                   >
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={subtitle == null}
-                      onClick={() => {
-                        setSubtitle(null);
-                        setSubtitleFailed(false);
-                        setSubtitleMenuOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                    >
-                      {t('player.subtitlesOff')}
-                      {subtitle == null ? (
-                        <Check
-                          size={13}
-                          strokeWidth={2.2}
-                          className="text-gold"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </button>
+                    <Captions size={16} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
 
-                    {subtitles.map((track) => (
+                  {subtitleMenuOpen ? (
+                    <div
+                      role="menu"
+                      aria-label={t('player.subtitles')}
+                      className="absolute bottom-full right-0 z-40 mb-2 max-h-[min(60vh,320px)] w-48 overflow-y-auto rounded-xl border border-white/15 bg-black/95 py-1 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur"
+                    >
                       <button
-                        key={track.language}
                         type="button"
                         role="menuitemradio"
-                        aria-checked={subtitle === track.language}
+                        aria-checked={subtitle == null}
                         onClick={() => {
-                          setSubtitle(track.language);
+                          setSubtitle(null);
                           setSubtitleFailed(false);
                           setSubtitleMenuOpen(false);
                         }}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                       >
-                        <span className="truncate">{subtitleName(track)}</span>
-                        {subtitle === track.language ? (
+                        {t('player.subtitlesOff')}
+                        {subtitle == null ? (
                           <Check
                             size={13}
                             strokeWidth={2.2}
-                            className="shrink-0 text-gold"
+                            className="text-gold"
                             aria-hidden="true"
                           />
                         ) : null}
                       </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
 
-            {qualities.length > 0 ? (
-              <div ref={qualityMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQualityMenuOpen((value) => !value);
-                    setSubtitleMenuOpen(false);
-                    revealControls();
-                  }}
-                  aria-label={t('player.quality')}
-                  aria-haspopup="menu"
-                  aria-expanded={qualityMenuOpen}
-                  className="flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
-                  <span>{quality === 'auto' ? t('player.auto') : `${quality}p`}</span>
-                </button>
+                      {subtitles.map((track) => (
+                        <button
+                          key={track.language}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={subtitle === track.language}
+                          onClick={() => {
+                            setSubtitle(track.language);
+                            setSubtitleFailed(false);
+                            setSubtitleMenuOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        >
+                          <span className="truncate">{subtitleName(track)}</span>
+                          {subtitle === track.language ? (
+                            <Check
+                              size={13}
+                              strokeWidth={2.2}
+                              className="shrink-0 text-gold"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
-                {qualityMenuOpen ? (
-                  <div
-                    role="menu"
+              {qualities.length > 0 ? (
+                <div ref={qualityMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQualityMenuOpen((value) => !value);
+                      setSubtitleMenuOpen(false);
+                      revealControls();
+                    }}
                     aria-label={t('player.quality')}
-                    className="absolute bottom-full right-0 z-40 mb-2 w-32 overflow-hidden rounded-xl border border-white/15 bg-black/95 py-1 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur"
+                    aria-haspopup="menu"
+                    aria-expanded={qualityMenuOpen}
+                    className="flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                   >
-                    {[
-                      { label: t('player.auto'), value: 'auto' as const },
-                      ...qualities.map((option) => ({
-                        label: `${option.height}p`,
-                        value: option.height as number,
-                      })),
-                    ].map((option) => (
-                      <button
-                        key={String(option.value)}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={quality === option.value}
-                        onClick={() => applyQuality(option.value)}
-                        className={cn(
-                          'flex w-full items-center justify-between px-3 py-2 text-left text-[12px] transition-colors hover:bg-white/10',
-                          quality === option.value ? 'text-gold-bright' : 'text-white/80',
-                        )}
-                      >
-                        <span>{option.label}</span>
-                        {quality === option.value ? (
-                          <Check size={13} strokeWidth={2.2} aria-hidden="true" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
+                    <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
+                    <span>{quality === 'auto' ? t('player.auto') : `${quality}p`}</span>
+                  </button>
 
-            <button
-              type="button"
-              onClick={() => void toggleFullscreen()}
-              aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
-              className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              {fullscreen ? (
-                <Minimize size={17} aria-hidden="true" />
-              ) : (
-                <Maximize size={17} aria-hidden="true" />
-              )}
-            </button>
+                  {qualityMenuOpen ? (
+                    <div
+                      role="menu"
+                      aria-label={t('player.quality')}
+                      className="absolute bottom-full right-0 z-40 mb-2 w-32 overflow-hidden rounded-xl border border-white/15 bg-black/95 py-1 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur"
+                    >
+                      {[
+                        { label: t('player.auto'), value: 'auto' as const },
+                        ...qualities.map((option) => ({
+                          label: `${option.height}p`,
+                          value: option.height as number,
+                        })),
+                      ].map((option) => (
+                        <button
+                          key={String(option.value)}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={quality === option.value}
+                          onClick={() => applyQuality(option.value)}
+                          className={cn(
+                            'flex w-full items-center justify-between px-3 py-2 text-left text-[12px] transition-colors hover:bg-white/10',
+                            quality === option.value ? 'text-gold-bright' : 'text-white/80',
+                          )}
+                        >
+                          <span>{option.label}</span>
+                          {quality === option.value ? (
+                            <Check size={13} strokeWidth={2.2} aria-hidden="true" />
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => void toggleFullscreen()}
+                aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
+                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                {fullscreen ? (
+                  <Minimize size={17} aria-hidden="true" />
+                ) : (
+                  <Maximize size={17} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

@@ -139,6 +139,25 @@ export function SettingsPage() {
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.playbackSection')}</p>
             <Row
+              label={t('settings.backgroundPlayLabel')}
+              description={t('settings.backgroundPlayDescription')}
+            >
+              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
+                <Pill
+                  active={settings.backgroundPlay}
+                  onClick={() => updateSettings({ backgroundPlay: true })}
+                >
+                  {t('settings.telemetryOn')}
+                </Pill>
+                <Pill
+                  active={!settings.backgroundPlay}
+                  onClick={() => updateSettings({ backgroundPlay: false })}
+                >
+                  {t('settings.telemetryOff')}
+                </Pill>
+              </div>
+            </Row>
+            <Row
               label={t('settings.defaultQuality')}
               description={t('settings.defaultQualityDescription')}
             >
@@ -295,6 +314,9 @@ export function SettingsPage() {
                   {t('settings.linkHandlerButton')}
                 </button>
               </Row>
+              <p className="max-w-md text-[11.5px] leading-relaxed text-muted/80">
+                {t('settings.linkHandlerNote')}
+              </p>
             </section>
           )}
 

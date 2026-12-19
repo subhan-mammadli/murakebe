@@ -13,10 +13,18 @@ export type DefaultQuality = (typeof QUALITY_OPTIONS)[number];
 export interface Settings {
   version: 1;
   defaultQuality: DefaultQuality;
+  /** Keep playing (and enter PiP) when leaving the app; phones default on. */
+  backgroundPlay: boolean;
 }
 
 const STORAGE_KEY = 'murakebe-settings';
-const DEFAULTS: Settings = { version: 1, defaultQuality: 'auto' };
+const DEFAULT_BACKGROUND_PLAY =
+  typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+const DEFAULTS: Settings = {
+  version: 1,
+  defaultQuality: 'auto',
+  backgroundPlay: DEFAULT_BACKGROUND_PLAY,
+};
 
 let cache: Settings | null = null;
 const listeners = new Set<() => void>();
@@ -34,7 +42,14 @@ function read(): Settings {
     const parsed: unknown = JSON.parse(raw);
     if (parsed == null || typeof parsed !== 'object') return DEFAULTS;
     const defaultQuality = (parsed as { defaultQuality?: unknown }).defaultQuality;
-    return isQuality(defaultQuality) ? { version: 1, defaultQuality } : DEFAULTS;
+    const backgroundPlay = (parsed as { backgroundPlay?: unknown }).backgroundPlay;
+    if (!isQuality(defaultQuality)) return DEFAULTS;
+    return {
+      version: 1,
+      defaultQuality,
+      backgroundPlay:
+        typeof backgroundPlay === 'boolean' ? backgroundPlay : DEFAULT_BACKGROUND_PLAY,
+    };
   } catch {
     return DEFAULTS;
   }

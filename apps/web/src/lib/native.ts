@@ -82,6 +82,15 @@ interface MurakebeBridge {
     eventName: 'pairingCode',
     listener: (event: { code: string }) => void,
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'pipChanged',
+    listener: (event: { inPip: boolean }) => void,
+  ): Promise<PluginListenerHandle>;
+  setPlaybackState(options: {
+    playing: boolean;
+    title?: string;
+    kind?: 'video' | 'audio';
+  }): Promise<void>;
 }
 
 const Murakebe = registerPlugin<MurakebeBridge>('Murakebe');
@@ -114,6 +123,21 @@ export function onPairingCode(
   listener: (event: { code: string }) => void,
 ): Promise<PluginListenerHandle> {
   return Murakebe.addListener('pairingCode', listener);
+}
+
+/** Native picture-in-picture on Android (home button keeps the video). */
+export function setNativePlaybackState(options: {
+  playing: boolean;
+  title?: string;
+  kind?: 'video' | 'audio';
+}): Promise<void> {
+  return Murakebe.setPlaybackState(options);
+}
+
+export function onNativePipChange(
+  listener: (event: { inPip: boolean }) => void,
+): Promise<PluginListenerHandle> {
+  return Murakebe.addListener('pipChanged', listener);
 }
 
 /** Hand a download to the on-device renderer (see AndroidDownloader.kt). */

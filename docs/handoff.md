@@ -2,26 +2,22 @@
 
 ## Status
 
-- 0.1.4 built locally on 2026-12-19 (not published yet): keyword-channel
-  filtering, the Kids flavor, search date filter, cleaned descriptions, the
-  external post page + native downloads, audio-language selection, tasks,
-  spiritual panel, and the theme package system. Artifacts in
-  `apps/desktop/release/` and `apps/android/android/app/build/outputs/apk/`:
-  - `murakebe.apk` (standard release, versionCode 5, versionName 0.1.4)
-    SHA-256 `cd16a62444171613d75485c37124c0bf47d0bb30185c804ce1fbe48d38d36be6`
-  - `Murakebe.AppImage` SHA-256
-    `833c8278171c3088af3adbcc64369895217a067025f745fe3a2340f352951629`
-  - `Murakebe.deb` (Version 0.1.4) SHA-256
-    `00b253c67897cbbdacce39f0babe92198b85b9544bbe15b1b68cc0713860b323`
-  - `Murakebe.exe` SHA-256
-    `dce9f37e2b4d9f7c726759de67872eb55cc0153515ec784b9ae671969e0240bd`
-  - Kids: `murakebe-kids-debug.apk` / `murakebe-kids.apk` (needs
-    `MURAKABE_KIDS_API_URL` and the deployed Worker)
-    AppImage was launched here: `/api/health` = 0.1.4, UI and search worked
-    (two parallel instances hit SIGBUS on this 7.6 GB machine; one instance is
-    fine). The APK and .exe are built but not runtime-tested in this round.
-    `SHA256SUMS.txt` is assembled at release time; when the release APK is
-    rebuilt, update its hash.
+- v0.1.4 published 2026-12-19:
+  <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.4> with
+  `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
+  `SHA256SUMS.txt` (all five latest-download URLs return 200, and the
+  downloaded APK hash matches `SHA256SUMS.txt`). Pushed as
+  `5a31f06..8e31a4a` on `main`. The AppImage was launched before publishing:
+  `/api/health` = 0.1.4, UI and search worked. The APK and .exe are built but
+  not runtime-tested in this round.
+- 0.1.4 artifacts (built locally 2026-12-19): `murakebe.apk` (standard
+  release, versionCode 5, versionName 0.1.4) SHA-256
+  `cd16a62444171613d75485c37124c0bf47d0bb30185c804ce1fbe48d38d36be6`;
+  `Murakebe.AppImage` `833c8278171c3088af3adbcc64369895217a067025f745fe3a2340f352951629`;
+  `Murakebe.deb` (Version 0.1.4) `00b253c67897cbbdacce39f0babe92198b85b9544bbe15b1b68cc0713860b323`;
+  `Murakebe.exe` `dce9f37e2b4d9f7c726759de67872eb55cc0153515ec784b9ae671969e0240bd`.
+  Kids: `murakebe-kids-debug.apk` / `murakebe-kids.apk` (needs
+  `MURAKABE_KIDS_API_URL` and the deployed Worker).
 - Search upload-date filter, description cleanup, TikTok/Instagram watch
   layout and native external downloads landed 2026-12-19:
   - `SearchWhenSchema` (`any|hour|today|week|month|year`) in
@@ -243,10 +239,6 @@
   the device id + bearer token on the phone; rules are re-fetched on launch.
 - Kids edition does not send the anonymous telemetry ping; its Settings hides
   the telemetry section.
-- 0.1.4 release is not published yet: the artifacts are built locally and
-  `SHA256SUMS.txt` still has to be assembled (hashes in the Status section),
-  and `git push` + the GitHub release need the user. The APK in that release
-  must be rebuilt and re-hashed if anything else changes.
 - Kids pairing codes: 8 chars from a 32-char alphabet (40 bits), HMAC-hashed
   at rest, 10-minute TTL, single-use; per-code attempt counter exists but
   failed-code brute force is only bounded by entropy/TTL (no IP storage).

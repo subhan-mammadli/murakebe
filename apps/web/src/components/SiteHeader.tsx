@@ -1,4 +1,4 @@
-import { ArrowLeft, History, ListTodo, Settings } from 'lucide-react';
+import { ArrowLeft, History, ListTodo, Settings, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -50,6 +50,7 @@ export function SiteHeader({
   const onSettings = location.pathname === '/settings';
   const onHistory = location.pathname === '/history';
   const onTasks = location.pathname === '/tasks';
+  const onSpiritual = location.pathname === '/spiritual';
 
   const goBack = () => {
     if (window.history.length > 1) {
@@ -119,6 +120,21 @@ export function SiteHeader({
             )}
           >
             <ListTodo size={16} strokeWidth={1.5} aria-hidden="true" />
+          </Link>
+
+          <Link
+            to="/spiritual"
+            aria-label={t('spiritual.nav')}
+            title={t('spiritual.nav')}
+            aria-current={onSpiritual ? 'page' : undefined}
+            className={cn(
+              'grid h-9 w-9 place-items-center rounded-full border border-transparent transition-colors duration-200',
+              onSpiritual
+                ? 'border-gold/35 bg-gold/10 text-gold-bright'
+                : 'text-muted hover:border-line hover:bg-surface/70 hover:text-gold',
+            )}
+          >
+            <Sparkles size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
 
           <Link

@@ -412,6 +412,25 @@ export const en = {
     day_5: 'Fri',
     day_6: 'Sat',
   },
+  spiritual: {
+    nav: 'Spiritual',
+    eyebrow: 'Catalogue',
+    title: 'Spiritual',
+    intro:
+      'Prayers, dhikr and hadiths from a catalogue kept in the murakebe repository. You never write the content yourself.',
+    typeLabel: 'Catalogue type',
+    dua: 'Prayers',
+    zikir: 'Dhikr',
+    hadis: 'Hadiths',
+    count_one: '{{count}} item',
+    count_other: '{{count}} items',
+    updated: 'Catalogue {{date}}',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing…',
+    empty: 'The catalogue is empty for now. Refresh in a moment.',
+    sourceNote:
+      'The catalogue is refreshed from the repository after 04:00 once a day; offline, the last saved copy is used. Opening an item is never sent anywhere.',
+  },
   external: {
     eyebrow: 'TikTok / Instagram',
     tiktok: 'TikTok',

@@ -410,6 +410,25 @@ export const tr = {
     day_5: 'Cum',
     day_6: 'Cmt',
   },
+  spiritual: {
+    nav: 'Maneviyat',
+    eyebrow: 'Katalog',
+    title: 'Maneviyat',
+    intro:
+      'Dualar, zikirler ve hadisler murakebe deposunda tutulan katalogdan gelir. İçeriği kendin yazmazsın.',
+    typeLabel: 'Katalog türü',
+    dua: 'Dualar',
+    zikir: 'Zikirler',
+    hadis: 'Hadisler',
+    count_one: '{{count}} içerik',
+    count_other: '{{count}} içerik',
+    updated: 'Katalog {{date}}',
+    refresh: 'Yenile',
+    refreshing: 'Yenileniyor…',
+    empty: 'Katalog şimdilik boş. Birazdan yenile.',
+    sourceNote:
+      'Katalog günde bir kez 04:00’ten sonra depodan yenilenir; çevrimdışıyken son kayıtlı kopya kullanılır. Bir içeriği açman hiçbir yere gönderilmez.',
+  },
   external: {
     eyebrow: 'TikTok / Instagram',
     tiktok: 'TikTok',

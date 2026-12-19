@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-19T00:00:00.000Z",
+  "items": [
+    {
+      "id": "fatiha",
+      "type": "dua",
+      "title": { "tr": "Fatiha", "en": "Al-Fatiha" },
+      "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+      "text": {
+        "tr": "Rahmân ve Rahîm olan Allah'ın adıyla.",
+        "en": "In the name of Allah, the Most Gracious, the Most Merciful."
+      },
+      "source": {
+        "label": { "tr": "Kur'an, Fatiha 1", "en": "Qur'an, Al-Fatiha 1" },
+        "url": "https://quran.com/1"
+      },
+      "tags": ["başlangıç", "start"]
+    },
+    {
+      "id": "sabah-zikri",
+      "type": "zikir",
+      "title": { "tr": "Sabah zikri", "en": "Morning dhikr" },
+      "arabic": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+      "transliteration": {
+        "tr": "Sübhânallâhi ve bihamdihî",
+        "en": "Subhanallahi wa bihamdihi"
+      },
+      "text": {
+        "tr": "Allah'ı tesbih ederim ve O'na hamd ederim.",
+        "en": "Glory be to Allah and praise be to Him."
+      },
+      "source": {
+        "label": { "tr": "Hadis, Müslim", "en": "Hadith, Muslim" },
+        "url": "https://sunnah.com/muslim"
+      },
+      "tags": ["sabah", "morning"],
+      "repeat": 100
+    },
+    {
+      "id": "niyet-hadisi",
+      "type": "hadis",
+      "title": { "tr": "Niyet hadisi", "en": "The hadith of intention" },
+      "text": {
+        "tr": "Ameller niyetlere göredir; herkese niyet ettiği vardır.",
+        "en": "Actions are but by intention, and every person will have what they intended."
+      },
+      "source": {
+        "label": {
+          "tr": "Buhârî, Müslim",
+          "en": "Al-Bukhari, Muslim"
+        },
+        "url": "https://sunnah.com/bukhari"
+      },
+      "tags": ["niyet", "intention"]
+    }
+  ]
+}

@@ -5,12 +5,13 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./blocking/protected.json": "./blocking/protected.json"
+    "./blocking/protected.json": "./blocking/protected.json",
+    "./spiritual/catalog.json": "./spiritual/catalog.json"
   },
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/blocking.test.ts src/description.test.ts"
+    "test": "tsx --test src/blocking.test.ts src/description.test.ts src/spiritual.test.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

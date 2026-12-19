@@ -1,6 +1,6 @@
 ---
-description: Run typecheck + smoke test and report the result
----
+
+## description: Run typecheck + smoke test and report the result
 
 Run both checks and report pass/fail per check, with the failing output if any:
 

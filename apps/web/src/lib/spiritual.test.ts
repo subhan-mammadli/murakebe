@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { needsRefresh, lastRefreshBoundary } from './spiritual';
+import { lastRefreshBoundary, needsRefresh } from './spiritual';
 
 const at = (value: string) => new Date(value).getTime();
 

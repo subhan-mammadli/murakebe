@@ -151,9 +151,7 @@ export function SpiritualPage() {
                 onClick={() => setType(entry.value)}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
-                  type === entry.value
-                    ? 'bg-gold/90 text-[#0b0f14]'
-                    : 'text-muted hover:text-fg',
+                  type === entry.value ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
                 )}
               >
                 <Icon size={12} strokeWidth={2} aria-hidden="true" />

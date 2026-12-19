@@ -22,15 +22,15 @@ A quiet YouTube client: search, watch, leave.
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `apps/web` | Vite + React UI (`@murakebe/web`) |
-| `apps/server` | Fastify server, `/api/*` contract (`@murakebe/server`) |
-| `apps/desktop` | Electron shell (`murakebe-desktop`); `src/main.cjs`, vendor `yt-dlp`/`ffmpeg` |
-| `apps/android` | Capacitor app; native server in `MurakebeServer.kt` (NanoHTTPD + NewPipeExtractor) |
-| `apps/telemetry` | Cloudflare Worker, anonymous counter |
-| `packages/shared` | `@murakebe/shared` |
-| `docs/` | GitHub Pages site (`index.html`, `privacy.html`) |
+| Path              | What                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `apps/web`        | Vite + React UI (`@murakebe/web`)                                                  |
+| `apps/server`     | Fastify server, `/api/*` contract (`@murakebe/server`)                             |
+| `apps/desktop`    | Electron shell (`murakebe-desktop`); `src/main.cjs`, vendor `yt-dlp`/`ffmpeg`      |
+| `apps/android`    | Capacitor app; native server in `MurakebeServer.kt` (NanoHTTPD + NewPipeExtractor) |
+| `apps/telemetry`  | Cloudflare Worker, anonymous counter                                               |
+| `packages/shared` | `@murakebe/shared`                                                                 |
+| `docs/`           | GitHub Pages site (`index.html`, `privacy.html`)                                   |
 
 The Android native server must keep the same `/api` contract as
 `apps/server`. Desktop injects tools via `YTDLP_PATH` / `FFMPEG_PATH`
@@ -89,13 +89,13 @@ Node >= 22, `pnpm@12.29.0` (pinned by `packageManager`). License GPL-3.0.
 
 ## Platform support (do not promise more than this)
 
-| Platform | Main app | Murakebe Lite (planned) |
-|---|---|---|
-| Windows 10/11 64-bit | yes | yes |
-| Windows 8.1 / 8.0 | no | yes (32/64-bit) |
-| Windows 7 SP1 | no | yes (32/64-bit, needs .NET 4.8 + SHA-2 updates) |
-| Windows Vista | no | experimental / untested |
-| Windows XP | no | no |
+| Platform             | Main app | Murakebe Lite (planned)                         |
+| -------------------- | -------- | ----------------------------------------------- |
+| Windows 10/11 64-bit | yes      | yes                                             |
+| Windows 8.1 / 8.0    | no       | yes (32/64-bit)                                 |
+| Windows 7 SP1        | no       | yes (32/64-bit, needs .NET 4.8 + SHA-2 updates) |
+| Windows Vista        | no       | experimental / untested                         |
+| Windows XP           | no       | no                                              |
 
 ## Planned work
 

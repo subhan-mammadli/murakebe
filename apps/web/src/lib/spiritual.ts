@@ -1,7 +1,7 @@
 import {
   type SpiritualCatalog,
-  type SpiritualItem,
   SpiritualCatalogSchema,
+  type SpiritualItem,
 } from '@murakebe/shared';
 import bundled from '@murakebe/shared/spiritual/catalog.json' with { type: 'json' };
 import { useSyncExternalStore } from 'react';

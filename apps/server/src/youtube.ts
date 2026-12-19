@@ -144,8 +144,7 @@ export async function searchVideos(
 
   const yt = await getClient(lang);
   // YouTube has no "last hour" bucket; today is the narrowest native filter.
-  const uploadDate =
-    when === 'any' ? undefined : when === 'hour' ? 'today' : when;
+  const uploadDate = when === 'any' ? undefined : when === 'hour' ? 'today' : when;
   const search = await yt.search(query, {
     type: 'video',
     ...(uploadDate ? { upload_date: uploadDate } : {}),

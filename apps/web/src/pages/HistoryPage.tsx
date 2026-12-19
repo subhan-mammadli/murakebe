@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
+import { StarDivider } from '@/components/Ornament';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -164,12 +165,7 @@ export function HistoryPage() {
           ) : null}
         </div>
 
-        <div className="relative mt-8 h-px w-full bg-line">
-          <StarMark
-            size={7}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg text-gold/70 [box-shadow:0_0_0_4px_var(--bg)]"
-          />
-        </div>
+        <StarDivider className="mt-8" starSize={6} />
 
         {entries.length === 0 ? (
           <Notice

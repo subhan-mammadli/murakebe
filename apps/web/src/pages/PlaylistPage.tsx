@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
+import { StarDivider } from '@/components/Ornament';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
@@ -91,7 +92,7 @@ export function PlaylistPage() {
           </div>
         ) : playlist ? (
           <>
-            <header className="relative mt-6 overflow-hidden rounded-[18px] border border-line bg-surface/35">
+            <header className="relative mt-6 overflow-hidden rounded-[18px] border border-line bg-surface/35 shadow-[var(--shadow)]">
               {playlist.thumbnail ? (
                 <div
                   aria-hidden="true"
@@ -155,12 +156,7 @@ export function PlaylistPage() {
               </p>
             </div>
 
-            <div className="relative h-px w-full bg-line">
-              <StarMark
-                size={7}
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg text-gold/70 [box-shadow:0_0_0_4px_var(--bg)]"
-              />
-            </div>
+            <StarDivider starSize={6} />
 
             {playlist.videos.length === 0 ? (
               <Notice

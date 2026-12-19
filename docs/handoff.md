@@ -243,6 +243,10 @@
   the device id + bearer token on the phone; rules are re-fetched on launch.
 - Kids edition does not send the anonymous telemetry ping; its Settings hides
   the telemetry section.
+- 0.1.4 release is not published yet: the artifacts are built locally and
+  `SHA256SUMS.txt` still has to be assembled (hashes in the Status section),
+  and `git push` + the GitHub release need the user. The APK in that release
+  must be rebuilt and re-hashed if anything else changes.
 - Kids pairing codes: 8 chars from a 32-char alphabet (40 bits), HMAC-hashed
   at rest, 10-minute TTL, single-use; per-code attempt counter exists but
   failed-code brute force is only bounded by entropy/TTL (no IP storage).

@@ -2,6 +2,10 @@
 
 ## Status
 
+- 0.1.5 built locally on 2026-12-20 (committed as `9591686`, release not
+  cut yet): PiP/background play, the long-media-read fix, the playlist/history
+  ornament pass and the Instagram link hint. All artifacts were rebuilt with
+  `versionCode 6` / `versionName 0.1.5`.
 - Background playback + PiP landed 2026-12-20 (unreleased after v0.1.4):
   `MainActivity.onUserLeaveHint` enters picture-in-picture while the web
   player reports active playback, `supportsPictureInPicture` is in the

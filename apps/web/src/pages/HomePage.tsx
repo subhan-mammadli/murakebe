@@ -9,10 +9,13 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { searchTarget } from '@/lib/links';
+import { useDaySummary, useTasks } from '@/lib/tasks';
 
 export function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const summary = useDaySummary();
+  const tasks = useTasks();
   const [canAutoFocus] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches,
   );
@@ -81,6 +84,33 @@ export function HomePage() {
               ))}
             </div>
           </div>
+
+          {tasks.tasks.length > 0 || tasks.routines.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => navigate('/tasks')}
+              className="relative z-10 mt-8 flex w-full max-w-[420px] items-center gap-3 rounded-[14px] border border-line bg-surface/40 px-4 py-3 text-left backdrop-blur-sm transition-colors hover:border-gold/35 hover:bg-surface/60"
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-gold/25 bg-gold/10 text-gold">
+                <StarMark size={6} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-faint">
+                  {t('tasks.todayCard')}
+                </span>
+                <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+                  {summary.remaining > 0
+                    ? t('tasks.summary', { count: summary.remaining })
+                    : t('tasks.allDone')}
+                </span>
+              </span>
+              {summary.today[0] ? (
+                <span className="hidden max-w-[180px] truncate text-[11.5px] text-fg/85 sm:block">
+                  {summary.today[0].title}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
         </div>
       </main>
 

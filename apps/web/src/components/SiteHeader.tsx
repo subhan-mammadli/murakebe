@@ -1,4 +1,4 @@
-import { ArrowLeft, History, Settings } from 'lucide-react';
+import { ArrowLeft, History, ListTodo, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -49,6 +49,7 @@ export function SiteHeader({
   const location = useLocation();
   const onSettings = location.pathname === '/settings';
   const onHistory = location.pathname === '/history';
+  const onTasks = location.pathname === '/tasks';
 
   const goBack = () => {
     if (window.history.length > 1) {
@@ -103,6 +104,21 @@ export function SiteHeader({
             )}
           >
             <History size={16} strokeWidth={1.5} aria-hidden="true" />
+          </Link>
+
+          <Link
+            to="/tasks"
+            aria-label={t('tasks.nav')}
+            title={t('tasks.nav')}
+            aria-current={onTasks ? 'page' : undefined}
+            className={cn(
+              'grid h-9 w-9 place-items-center rounded-full border border-transparent transition-colors duration-200',
+              onTasks
+                ? 'border-gold/35 bg-gold/10 text-gold-bright'
+                : 'text-muted hover:border-line hover:bg-surface/70 hover:text-gold',
+            )}
+          >
+            <ListTodo size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
 
           <Link

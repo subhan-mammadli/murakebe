@@ -1,0 +1,185 @@
+/**
+ * Pure date/routine maths for Today. Kept free of storage and React so a day
+ * rollover, a weekday routine and an interval routine can be unit-tested.
+ *
+ * Dates are local calendar days in `YYYY-MM-DD` form. No streaks, points or
+ * badges by design: this is a calm todo list, not a game.
+ */
+
+export type TaskId = string;
+
+export interface Task {
+  id: TaskId;
+  title: string;
+  note?: string;
+  /** Local calendar day the task belongs to. */
+  date: string;
+  done: boolean;
+  createdAt: number;
+  completedAt?: number;
+  /** Set when this task was generated from a routine. */
+  routineId?: string;
+  /** Original date when an unfinished one-off task was carried forward. */
+  carriedFrom?: string;
+}
+
+export type RoutineSchedule =
+  | { kind: 'daily' }
+  | { kind: 'weekdays'; days: Array<0 | 1 | 2 | 3 | 4 | 5 | 6> }
+  | { kind: 'interval'; every: number; startDate: string };
+
+export interface Routine {
+  id: string;
+  title: string;
+  note?: string;
+  schedule: RoutineSchedule;
+  startDate: string;
+  active: boolean;
+  createdAt: number;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function parts(date: string): [number, number, number] {
+  const [year = 1970, month = 1, day = 1] = date.split('-').map(Number);
+  return [year, month, day];
+}
+
+/** Local calendar day for a timestamp, not UTC. */
+export function dateKey(timestamp: number = Date.now()): string {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function isValidDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = parts(value);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+/** Calendar-day distance, immune to DST shifts. */
+export function daysBetween(from: string, to: string): number {
+  const [fy, fm, fd] = parts(from);
+  const [ty, tm, td] = parts(to);
+  const start = Date.UTC(fy, fm - 1, fd);
+  const end = Date.UTC(ty, tm - 1, td);
+  return Math.round((end - start) / DAY_MS);
+}
+
+export function addDays(date: string, amount: number): string {
+  const [year, month, day] = parts(date);
+  const next = new Date(year, month - 1, day + amount);
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+}
+
+/** 0 = Sunday … 6 = Saturday, matching `Date.getDay()`. */
+export function weekday(date: string): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
+  const [year, month, day] = parts(date);
+  return new Date(year, month - 1, day).getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+export function routineDueOn(routine: Routine, date: string): boolean {
+  if (!routine.active || date < routine.startDate) return false;
+  const schedule = routine.schedule;
+  if (schedule.kind === 'daily') return true;
+  if (schedule.kind === 'weekdays') return schedule.days.includes(weekday(date));
+  const every = Math.max(1, Math.floor(schedule.every));
+  const offset = daysBetween(schedule.startDate, date);
+  return offset >= 0 && offset % every === 0;
+}
+
+/** A stable id for one routine occurrence, so reopening a day cannot duplicate it. */
+export function routineTaskId(routineId: string, date: string): string {
+  return `${routineId}:${date}`;
+}
+
+export interface ReconcileInput {
+  tasks: Task[];
+  routines: Routine[];
+  today: string;
+  /** Monotonic timestamp for created tasks, injected for tests. */
+  now: number;
+  /** New id factory, injected for tests. */
+  newId: () => string;
+}
+
+/**
+ * Brings the list to today's state:
+ * - creates today's routine occurrences once;
+ * - carries yesterday's unfinished one-off tasks into today, keeping the
+ *   original date in `carriedFrom` and never duplicating them;
+ * - leaves completed tasks and past routine instances alone.
+ */
+export function reconcileTasks({ tasks, routines, today, now, newId }: ReconcileInput): Task[] {
+  const next = tasks.map((task) => ({ ...task }));
+  const byRoutineDate = new Set(
+    next
+      .filter((task): task is Task & { routineId: string } => typeof task.routineId === 'string')
+      .map((task) => `${task.routineId}:${task.date}`),
+  );
+
+  for (const routine of routines) {
+    if (!routineDueOn(routine, today)) continue;
+    const key = `${routine.id}:${today}`;
+    if (byRoutineDate.has(key)) continue;
+    byRoutineDate.add(key);
+    next.push({
+      id: newId(),
+      title: routine.title,
+      ...(routine.note ? { note: routine.note } : {}),
+      date: today,
+      done: false,
+      createdAt: now,
+      routineId: routine.id,
+    });
+  }
+
+  const carried = new Set(
+    next
+      .filter((task) => task.carriedFrom)
+      .map((task) => `${task.routineId ?? 'task'}:${task.carriedFrom}:${task.title}`),
+  );
+  for (const task of next) {
+    if (task.date >= today || task.done || task.routineId) continue;
+    const key = `task:${task.date}:${task.title}`;
+    if (carried.has(key)) continue;
+    carried.add(key);
+    next.push({
+      ...task,
+      id: newId(),
+      date: today,
+      carriedFrom: task.carriedFrom ?? task.date,
+    });
+  }
+
+  return next;
+}
+
+export interface DaySummary {
+  today: Task[];
+  carried: Task[];
+  done: Task[];
+  remaining: number;
+}
+
+export function summarizeDay(tasks: Task[], today: string): DaySummary {
+  const current = tasks.filter((task) => task.date === today);
+  const done = current.filter((task) => task.done);
+  return {
+    today: current.filter((task) => !task.done && !task.carriedFrom),
+    carried: current.filter((task) => !task.done && task.carriedFrom),
+    done,
+    remaining: current.length - done.length,
+  };
+}
+
+/** Keeps finished days for the archive but caps storage at 90 days. */
+export function pruneOldTasks(tasks: Task[], today: string, days = 90): Task[] {
+  const cutoff = addDays(today, -days);
+  return tasks.filter((task) => task.date >= cutoff || !task.done);
+}

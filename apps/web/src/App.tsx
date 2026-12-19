@@ -13,6 +13,7 @@ import { HomePage } from '@/pages/HomePage';
 import { PlaylistPage } from '@/pages/PlaylistPage';
 import { ResultsPage } from '@/pages/ResultsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { TasksPage } from '@/pages/TasksPage';
 import { WatchPage } from '@/pages/WatchPage';
 import { WhyCleanPage } from '@/pages/WhyCleanPage';
 
@@ -38,6 +39,7 @@ export function App() {
         <Route path="/watch/:id" element={<WatchPage />} />
         <Route path="/external" element={<ExternalPage />} />
         <Route path="/history" element={<HistoryPage />} />
+        <Route path="/tasks" element={<TasksPage />} />
         <Route path="/why-clean" element={<WhyCleanPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

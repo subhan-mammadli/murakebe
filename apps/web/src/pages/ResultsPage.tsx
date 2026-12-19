@@ -130,34 +130,37 @@ export function ResultsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3 pb-4 pt-7 sm:pt-9">
           <div>
             <p className="eyebrow">{t('search.eyebrow')}</p>
-            <div
-              role="tablist"
-              aria-label={t('search.typeLabel')}
-              className="mt-2.5 inline-flex rounded-full border border-line bg-surface/55 p-0.5"
-            >
-              {modes.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === item.value}
-                  onClick={() => switchMode(item.value)}
-                  className={cn(
-                    'rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
-                    mode === item.value ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <h1 className="mt-2 max-w-[46rem] break-words font-serif text-[24px] leading-tight tracking-[-0.015em] text-fg sm:text-[30px]">
+              “{query}”
+            </h1>
           </div>
           {search.data ? (
             <p className="pb-1 text-[11px] tabular-nums tracking-wide text-faint">{countLabel}</p>
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2 pb-4">
+        <div className="flex flex-wrap items-center gap-2 pb-4">
+          <div
+            role="tablist"
+            aria-label={t('search.typeLabel')}
+            className="inline-flex rounded-full border border-line bg-surface/55 p-0.5"
+          >
+            {modes.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={mode === item.value}
+                onClick={() => switchMode(item.value)}
+                className={cn(
+                  'rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
+                  mode === item.value ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <SearchWhenButton value={when} onChange={setWhen} disabled={mode === 'channels'} />
           {mode === 'videos' && when !== 'any' ? (
             <p className="text-[11px] text-faint">{t('search.whenApplied')}</p>

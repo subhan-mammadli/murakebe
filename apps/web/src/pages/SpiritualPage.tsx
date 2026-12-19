@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GirihPattern } from '@/components/GirihPattern';
+import { StarDivider } from '@/components/Ornament';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -23,7 +24,7 @@ function ItemCard({ item }: { item: SpiritualItem }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <article className="rounded-[16px] border border-line bg-surface/35 p-5 sm:p-6">
+    <article className="plaque rounded-[16px] p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow text-[9px] text-gold/75">{item.title[lang]}</p>
@@ -160,6 +161,8 @@ export function SpiritualPage() {
             );
           })}
         </div>
+
+        <StarDivider className="mt-6" starSize={5} />
 
         <div className="mt-4 flex items-center gap-2 text-[11px] text-faint">
           <span className="tabular-nums">{t('spiritual.count', { count: items.length })}</span>

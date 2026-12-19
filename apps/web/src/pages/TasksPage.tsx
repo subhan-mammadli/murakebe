@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { GirihPattern } from '@/components/GirihPattern';
+import { StarDivider } from '@/components/Ornament';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -29,7 +30,7 @@ const INPUT =
 const SECONDARY =
   'inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
 
-const CARD = 'relative rounded-[16px] border border-line bg-surface/35 p-5 sm:p-6';
+const CARD = 'plaque relative rounded-[16px] p-5 sm:p-6';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 
@@ -340,7 +341,9 @@ export function TasksPage() {
           {formatDay(dateKey(), locale)} · {t('tasks.summary', { count: summary.remaining })}
         </p>
 
-        <div className="mt-8 grid gap-4">
+        <StarDivider className="mt-6" starSize={5} />
+
+        <div className="mt-6 grid gap-4">
           <section className={CARD}>
             <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
               <input

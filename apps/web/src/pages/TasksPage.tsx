@@ -327,7 +327,7 @@ export function TasksPage() {
   };
 
   return (
-    <div className="relative flex min-h-svh flex-col">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip">
       <GirihPattern />
       <SiteHeader back />
 

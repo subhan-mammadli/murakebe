@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { GirihPattern } from '@/components/GirihPattern';
 import { MurakebeMark } from '@/components/MurakebeMark';
 import { ParentPanel } from '@/components/ParentPanel';
+import { SettingsHero } from '@/components/SettingsHero';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeGallery } from '@/components/ThemeGallery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -114,15 +115,9 @@ export function SettingsPage() {
       <SiteHeader back />
 
       <main className="relative mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <p className="eyebrow">{t('settings.eyebrow')}</p>
-        <h1 className="mt-2 font-serif text-[34px] leading-none tracking-[-0.02em] text-fg sm:text-[40px]">
-          {t('settings.title')}
-        </h1>
-        <p className="mt-4 max-w-md text-[13px] leading-relaxed text-muted">
-          {t('settings.intro')}
-        </p>
+        <SettingsHero />
 
-        <div className="mt-10">
+        <div className="mt-8">
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.languageSection')}</p>
             <Row label={t('language.rowLabel')} description={t('language.description')}>

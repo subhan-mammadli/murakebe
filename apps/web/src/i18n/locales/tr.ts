@@ -25,6 +25,9 @@ export const tr = {
     loadMore: 'Daha fazla yükle',
     loadingMore: 'Daha fazlası yükleniyor…',
   },
+  nav: {
+    label: 'Bölümler',
+  },
   home: {
     suggestionEyebrow: 'Aramayı dene',
     suggestion1: 'derin çalışma',

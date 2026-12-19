@@ -27,6 +27,9 @@ export const en = {
     loadMore: 'Load more',
     loadingMore: 'Loading more…',
   },
+  nav: {
+    label: 'Sections',
+  },
   home: {
     suggestionEyebrow: 'Try searching',
     suggestion1: 'deep work',

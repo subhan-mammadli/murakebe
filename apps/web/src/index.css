@@ -204,6 +204,111 @@
 }
 
 @layer components {
+  /* Room for the phone tab bar under every page. */
+  @media (max-width: 767px) {
+    body {
+      padding-bottom: calc(env(safe-area-inset-bottom) + 64px);
+    }
+  }
+
+  /* Manuscript frame: double gold rule with four tezhip corners. */
+  .ornate-frame {
+    position: relative;
+    border: 1px solid var(--line-strong);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), transparent),
+      var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .ornate-frame::before {
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--gold-soft);
+    pointer-events: none;
+    content: "";
+  }
+
+  .ornate-frame-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .ornate-corner {
+    position: absolute;
+    z-index: 2;
+    color: var(--gold);
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  .ornate-rule {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .ornate-rule-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
+  }
+
+  .ornate-rule-line:first-child {
+    background: linear-gradient(90deg, transparent, var(--line-strong));
+  }
+
+  .ornate-rule-line:last-child {
+    background: linear-gradient(90deg, var(--line-strong), transparent);
+  }
+
+  .medallion {
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--gold-soft);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    padding: 3px;
+  }
+
+  .medallion-inner {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--gold-soft);
+    border-radius: 999px;
+  }
+
+  /* Inset plaque used for empty states, pairing and small notices. */
+  .plaque {
+    position: relative;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+  }
+
+  .plaque::before,
+  .plaque::after {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-color: var(--gold-soft);
+    border-style: solid;
+    content: "";
+    pointer-events: none;
+  }
+
+  .plaque::before {
+    top: 4px;
+    left: 4px;
+    border-width: 1px 0 0 1px;
+  }
+
+  .plaque::after {
+    right: 4px;
+    bottom: 4px;
+    border-width: 0 1px 1px 0;
+  }
+
   .wordmark {
     font-family: var(--font-serif);
     font-weight: 500;
@@ -257,6 +362,7 @@
   }
 
   .btn-gold {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -267,16 +373,24 @@
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--gold);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gold) 8%, transparent),
+      transparent
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 10%, transparent);
     transition:
       background-color 200ms ease,
       border-color 200ms ease,
-      color 200ms ease;
+      color 200ms ease,
+      box-shadow 200ms ease;
   }
 
   .btn-gold:hover {
     border-color: var(--gold);
     background: var(--gold-soft);
     color: var(--fg);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent);
   }
 
   .skeleton {

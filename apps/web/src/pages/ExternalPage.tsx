@@ -182,7 +182,7 @@ function CleanPost({ info, url }: { info: ExternalInfo; url: string }) {
         <StarMark size={5} className="text-gold/70" />
         <p className="eyebrow">{platform}</p>
       </div>
-      <h1 className="mt-3 font-serif text-[26px] leading-tight tracking-[-0.01em] text-fg sm:text-[30px]">
+      <h1 className="mt-3 break-words font-serif text-[26px] leading-tight tracking-[-0.01em] text-fg sm:text-[30px]">
         {info.title}
       </h1>
       <p className="mt-2 text-[12px] text-muted">

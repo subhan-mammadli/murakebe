@@ -163,9 +163,14 @@
   and `.../kids/release/murakebe-kids.apk` (both signed with the debug key
   until the release keystore is set; release also needs `MURAKABE_KIDS_API_URL`).
   The standard APK keeps its old `app-debug.apk` / `app-release.apk` names.
-  Kids debug SHA-256 `668410892a793179bb0a4d4c97de726f33648ec5bdcea99cb9b512a083d6088f`,
-  release SHA-256 `63520e643c201470f4854366acf07fd2c82cc5779959504d02bca5c4d1688264`
-  (unsigned release key caveat above).
+  Latest Kids build (after the audio/description changes) SHA-256
+  `c25610d3fb9dcbd57e1f59a43bc41213b25505b37116cec5de523e169c4062cf` (debug)
+  and `c62ba5ed4853a4484b6931c5f80b14ebdeeee60166916b302191ec4959fb79a6`
+  (release, debug key).
+- Device check 2026-12-19: a headless emulator boots with KVM on this machine
+  but crashes under its memory load; the Kids APK installed successfully
+  (`adb install`), yet the emulator died before the UI could be exercised.
+  Device/browser UI verification is still pending on real hardware.
 - Keyword filter Android parity landed 2026-12-16: `Blocking.kt` mirrors the
   shared filter engine (Turkish normalisation, phrases, `-exceptions`, header
   decoding) and `ContentFilter.kt` applies rules to the same JSON fields as

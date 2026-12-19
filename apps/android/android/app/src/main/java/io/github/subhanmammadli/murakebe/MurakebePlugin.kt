@@ -88,11 +88,12 @@ class MurakebePlugin : Plugin() {
     private fun activeFilter(call: PluginCall): Pair<List<BlockRule>, Set<String>>? {
         val kids = kidsStore
         if (kids != null) {
-            if (!kids.isReady) {
+            val filter = kids.filter()
+            if (filter == null) {
                 call.reject("This device is locked until paired and synced.", "device_locked")
                 return null
             }
-            return kids.parsedRules() to kids.channelIds()
+            return filter.rules to filter.channels
         }
         val rules = Blocking.parseBlockRules(
             Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),

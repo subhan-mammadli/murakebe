@@ -29,7 +29,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
         // The Kids edition never trusts rules sent by the web layer: it only
         // serves requests after the family config has been fetched and verified.
-        if (kids != null && !kids.isReady && segments != listOf("api", "health")) {
+        if (kids != null && kids.filter() == null && segments != listOf("api", "health")) {
             return withCors(
                 apiError(401, "device_unauthorized", "This device is locked until paired and synced."),
             )
@@ -634,7 +634,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
             message.contains("not a bot", ignoreCase = true)
 
     private fun rules(session: IHTTPSession): List<BlockRule> {
-        kids?.let { return it.parsedRules() }
+        kids?.let { return it.filter()?.rules ?: emptyList() }
         val raw = session.headers.entries
             .firstOrNull { it.key.equals(Blocking.BLOCK_RULES_HEADER, ignoreCase = true) }
             ?.value
@@ -642,7 +642,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
     }
 
     private fun blockedChannels(session: IHTTPSession): Set<String> {
-        kids?.let { return it.channelIds() }
+        kids?.let { return it.filter()?.channels ?: emptySet() }
         val raw = session.headers.entries
             .firstOrNull { it.key.equals(Blocking.BLOCKED_CHANNELS_HEADER, ignoreCase = true) }
             ?.value

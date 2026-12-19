@@ -14,6 +14,9 @@ import java.util.concurrent.TimeUnit
 /** A manual channel block chosen by the parent on the Murakebe Kids server. */
 data class KidsChannel(val id: String, val name: String)
 
+/** An immutable snapshot so the server never mixes a stale `ready` with empty rules. */
+data class KidsFilter(val rules: List<BlockRule>, val channels: Set<String>)
+
 /**
  * Kids-edition credentials and the rules fetched for this process.
  *
@@ -27,24 +30,22 @@ class KidsStore(context: Context) {
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     @Volatile
-    var isReady: Boolean = false
-        private set
+    private var active: KidsFilter? = null
 
     @Volatile
     var familyName: String? = null
         private set
 
     @Volatile
-    private var rules: List<BlockRule> = emptyList()
-
-    @Volatile
-    private var channels: Set<String> = emptySet()
-
-    @Volatile
     private var rawRules: List<String> = emptyList()
 
     @Volatile
     private var rawChannels: List<KidsChannel> = emptyList()
+
+    val isReady: Boolean
+        get() = active != null
+
+    fun filter(): KidsFilter? = active
 
     val isPaired: Boolean
         get() = !token.isNullOrEmpty()
@@ -73,9 +74,9 @@ class KidsStore(context: Context) {
             editor.apply()
         }
 
-    fun parsedRules(): List<BlockRule> = rules
+    fun parsedRules(): List<BlockRule> = active?.rules ?: emptyList()
 
-    fun channelIds(): Set<String> = channels
+    fun channelIds(): Set<String> = active?.channels ?: emptySet()
 
     fun applyConfig(family: String?, inputRules: List<String>, inputChannels: List<KidsChannel>) {
         val cleanRules = sanitizeKidsRules(inputRules)
@@ -83,17 +84,14 @@ class KidsStore(context: Context) {
 
         rawRules = cleanRules
         rawChannels = cleanChannels
-        rules = Blocking.parseBlockRules(cleanRules)
-        channels = cleanChannels.map { it.id }.toSet()
+        // Publish rules and channels together; servers check `filter()` first.
+        active = KidsFilter(Blocking.parseBlockRules(cleanRules), cleanChannels.map { it.id }.toSet())
         familyName = family
-        isReady = true
     }
 
     /** Temporary failure (offline/server): lock now without dropping the pairing. */
     fun markNotReady() {
-        isReady = false
-        rules = emptyList()
-        channels = emptySet()
+        active = null
         rawRules = emptyList()
         rawChannels = emptyList()
     }

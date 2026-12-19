@@ -187,7 +187,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
         val rules = rules(session)
         val post = ExternalExtractor.extract(raw)
-        if (ContentFilter.isExternalBlocked(post.title, post.uploader, rules)) {
+        if (ContentFilter.isExternalBlocked(post.title, post.uploader, rules, post.description)) {
             return filtered()
         }
         val token = UUID.randomUUID().toString().replace("-", "")
@@ -206,6 +206,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
                 .put("uploader", post.uploader ?: JSONObject.NULL)
                 .put("durationSeconds", post.durationSeconds ?: JSONObject.NULL)
                 .put("thumbnail", post.thumbnail ?: JSONObject.NULL)
+                .put("description", post.description ?: JSONObject.NULL)
                 .put("mediaUrl", "/api/external/media/$token"),
         )
     }

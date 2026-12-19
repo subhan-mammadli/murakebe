@@ -12,7 +12,7 @@ import type {
   Video,
   VideoPage,
 } from '@murakebe/shared';
-import { formatDuration } from '@murakebe/shared';
+import { cleanDescription, formatDuration } from '@murakebe/shared';
 import { Innertube } from 'youtubei.js';
 import {
   type ContinuationFeed,
@@ -258,7 +258,7 @@ function videoFromInfo(
   return {
     id,
     title: basic.title,
-    description: basic.short_description ?? '',
+    description: cleanDescription(basic.short_description),
     channel: {
       id: basic.channel?.id ?? basic.channel_id ?? null,
       name: basic.channel?.name ?? basic.author ?? owner?.name ?? 'Unknown',
@@ -438,9 +438,10 @@ async function getVideoFromWatchPage(id: string, lang: Language): Promise<Video 
     text(at(primary, 'dateText', 'simpleText') as TextLike) ??
     null;
   const description =
-    text(at(secondary, 'attributedDescription', 'content') as TextLike) ??
-    runsText(at(secondary, 'description')) ??
-    '';
+    cleanDescription(
+      text(at(secondary, 'attributedDescription', 'content') as TextLike) ??
+        runsText(at(secondary, 'description')),
+    ) || '';
 
   const thumbnails = at(owner, 'thumbnail', 'thumbnails');
   const avatarFromThumbnails =
@@ -697,7 +698,7 @@ export async function getChannel(id: string, lang: Language = 'en'): Promise<Cha
     handle,
     subscribersText,
     videosText,
-    description: channel.metadata.description ?? null,
+    description: cleanDescription(channel.metadata.description) || null,
     banner: bestThumbnail(header?.content?.banner?.image),
   };
 
@@ -902,7 +903,7 @@ export async function getPlaylist(id: string, lang: Language = 'en'): Promise<Pl
   return {
     id,
     title: info.title,
-    description: info.description ?? null,
+    description: cleanDescription(info.description) || null,
     channel,
     thumbnail: bestThumbnail(info.thumbnails),
     videoCountText: text(info.total_items),

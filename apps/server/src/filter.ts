@@ -330,7 +330,7 @@ export async function isVideoBlockedForRequest(
 }
 
 export function isExternalBlocked(info: ExternalInfo, rules: readonly BlockRule[]): boolean {
-  return isBlockedByRules([info.title, info.uploader], rules);
+  return isBlockedByRules([info.title, info.uploader, info.description], rules);
 }
 
 /** Keep the metadata the video page already fetched, so `/stream` reuses it. */

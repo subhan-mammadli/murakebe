@@ -59,6 +59,48 @@ class AndroidDownloader(private val context: Context) {
         }
     }
 
+    /**
+     * Downloads a single TikTok/Instagram post. The extractor already found
+     * the direct media URL and the headers its CDN requires.
+     */
+    fun runExternal(
+        post: ExternalPost,
+        kind: String,
+        bitrate: Int,
+        onProgress: (phase: String, received: Long, total: Long) -> Unit,
+    ): Pair<String, String> {
+        onProgress("preparing", 0, 0)
+        val title = displayName(post.title, post.id)
+        val work = File(context.cacheDir, "murakebe-download-${UUID.randomUUID()}")
+        work.mkdirs()
+
+        try {
+            val source = File(work, "source.mp4")
+            val total = lengthOf(post.url, post.headers)
+            download(post.url, source, 0, total, onProgress, headers = post.headers)
+            check()
+
+            if (kind != "mp3") {
+                return publish(source, "$title.mp4", "video/mp4")
+            }
+
+            onProgress("converting", total, total)
+            val output = File(work, "result.mp3")
+            val session = FFmpegKit.execute(
+                "-y -i \"${source.absolutePath}\" -vn -c:a libmp3lame " +
+                    "-b:a ${normalizeBitrate(bitrate)}k \"${output.absolutePath}\"",
+            )
+            if (!ReturnCode.isSuccess(session.returnCode) || !output.exists()) {
+                throw StreamUnavailableException("The audio could not be converted", 502)
+            }
+            check()
+            return publish(output, "$title.mp3", "audio/mpeg")
+        } finally {
+            work.deleteRecursively()
+            call = null
+        }
+    }
+
     private fun mp4(
         source: Extractors.DownloadSource,
         title: String,
@@ -137,16 +179,20 @@ class AndroidDownloader(private val context: Context) {
         total: Long,
         onProgress: (String, Long, Long) -> Unit,
         fallbackSize: Long = 0,
+        headers: Map<String, String> = emptyMap(),
     ) {
-        val request = Request.Builder()
+        val builder = Request.Builder()
             .url(url)
-            .header("User-Agent", USER_AGENT)
-            .header("Referer", "https://www.youtube.com/")
             .header("Accept-Encoding", "identity")
             .header("Range", "bytes=0-")
-            .build()
+        if (headers.isEmpty()) {
+            builder.header("User-Agent", USER_AGENT)
+            builder.header("Referer", "https://www.youtube.com/")
+        } else {
+            for ((name, value) in headers) builder.header(name, value)
+        }
 
-        val active = Http.mediaClient.newCall(request)
+        val active = Http.mediaClient.newCall(builder.build())
         call = active
 
         active.execute().use { response ->
@@ -175,14 +221,14 @@ class AndroidDownloader(private val context: Context) {
         call = null
     }
 
-    private fun lengthOf(url: String): Long {
-        val request = Request.Builder()
+    private fun lengthOf(url: String, headers: Map<String, String> = emptyMap()): Long {
+        val builder = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
             .header("Range", "bytes=0-0")
-            .build()
+        for ((name, value) in headers) builder.header(name, value)
         return runCatching {
-            Http.mediaClient.newCall(request).execute().use { response ->
+            Http.mediaClient.newCall(builder.build()).execute().use { response ->
                 val range = response.header("Content-Range")
                 range?.substringAfterLast('/')?.toLongOrNull()
                     ?: response.body.contentLength()

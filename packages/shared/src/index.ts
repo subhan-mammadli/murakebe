@@ -193,6 +193,8 @@ export const ExternalInfoSchema = z.object({
   uploader: z.string().nullable(),
   durationSeconds: z.number().nullable(),
   thumbnail: z.string().nullable(),
+  /** Full caption when the platform exposes it; older servers omit it. */
+  description: z.string().nullable().default(null),
   /** Same-origin, Range-capable proxy for the post's video. */
   mediaUrl: z.string(),
 });
@@ -233,3 +235,4 @@ export function formatDuration(totalSeconds: number | null | undefined): string 
 }
 
 export * from './blocking.js';
+export * from './description.js';

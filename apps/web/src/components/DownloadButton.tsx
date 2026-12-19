@@ -10,8 +10,10 @@ import { translateError } from '@/lib/errors';
 import {
   apiUrl,
   cancelNativeDownload,
+  downloadExternalNative,
   downloadNative,
   isNative,
+  type NativeDownloadResult,
   onNativeDownloadProgress,
 } from '@/lib/native';
 import { cn, formatBytes } from '@/lib/utils';
@@ -71,12 +73,13 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
   const runRef = useRef(0);
 
   const heights = useMemo(() => {
+    if (externalUrl) return [0];
     const available = qualities
       .map((quality) => quality.height)
       .filter((value) => Number.isFinite(value) && value > 0);
     const unique = [...new Set(available)].sort((a, b) => b - a);
     return unique.length > 0 ? unique : FALLBACK_HEIGHTS;
-  }, [qualities]);
+  }, [qualities, externalUrl]);
 
   const best: Choice = { kind: 'mp4', height: heights[0] ?? 1080 };
   const selected = choice ?? best;
@@ -86,7 +89,9 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
   const label = (value: Choice) =>
     value.kind === 'mp3'
       ? t('download.audioLabel', { bitrate: value.bitrate })
-      : t('download.videoLabel', { height: value.height });
+      : externalUrl && value.height === 0
+        ? 'MP4'
+        : t('download.videoLabel', { height: value.height });
 
   useEffect(() => {
     if (!open) return;
@@ -150,7 +155,7 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
     setOpen(false);
     const run = ++runRef.current;
 
-    if (native && !externalUrl) {
+    if (native) {
       setChoice(next);
       setPhase('preparing');
       setReceived(0);
@@ -159,16 +164,28 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
       setLocation(null);
 
       try {
+        let result: NativeDownloadResult;
         const headers = blockHeaderFor(undefined);
         const blockHeader = headers[BLOCK_RULES_HEADER];
         const blockedChannelsHeader = headers[BLOCKED_CHANNELS_HEADER];
-        const result = await downloadNative({
-          id,
-          kind: next.kind,
-          ...(next.kind === 'mp4' ? { height: next.height } : { bitrate: next.bitrate }),
-          ...(blockHeader ? { blockHeader } : {}),
-          ...(blockedChannelsHeader ? { blockedChannelsHeader } : {}),
-        });
+        if (externalUrl) {
+          result = await downloadExternalNative({
+            id,
+            url: externalUrl,
+            kind: next.kind,
+            ...(next.kind === 'mp3' ? { bitrate: next.bitrate } : {}),
+            ...(blockHeader ? { blockHeader } : {}),
+            ...(blockedChannelsHeader ? { blockedChannelsHeader } : {}),
+          });
+        } else {
+          result = await downloadNative({
+            id,
+            kind: next.kind,
+            ...(next.kind === 'mp4' ? { height: next.height } : { bitrate: next.bitrate }),
+            ...(blockHeader ? { blockHeader } : {}),
+            ...(blockedChannelsHeader ? { blockedChannelsHeader } : {}),
+          });
+        }
         if (run !== runRef.current) return;
         setPhase('done');
         setMessage(result.filename);
@@ -313,7 +330,7 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
         </span>
         {phase === 'idle' ? (
           <span className="hidden text-[10.5px] text-gold/60 sm:inline">
-            {selected.kind === 'mp3' ? 'MP3' : `${selected.height}p`}
+            {selected.kind === 'mp3' ? 'MP3' : externalUrl ? 'MP4' : `${selected.height}p`}
           </span>
         ) : null}
       </button>
@@ -352,7 +369,7 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
               onClick={() => void start({ kind: 'mp4', height })}
               className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface/70 hover:text-fg"
             >
-              <span>{height}p</span>
+              <span>{height === 0 ? 'MP4' : `${height}p`}</span>
               {index === 0 ? (
                 <span className="text-[9.5px] uppercase tracking-wide text-gold/65">
                   {t('download.best')}

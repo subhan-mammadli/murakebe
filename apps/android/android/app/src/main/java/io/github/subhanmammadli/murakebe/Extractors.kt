@@ -297,7 +297,7 @@ object Extractors {
                     .put("handle", JSONObject.NULL)
                     .put("subscribersText", subscribersText(item.subscriberCount) ?: JSONObject.NULL)
                     .put("videosText", videosText(item.streamCount) ?: JSONObject.NULL)
-                    .put("description", textOrNull(item.description) ?: JSONObject.NULL),
+                    .put("description", Description.clean(item.description).takeIf { it.isNotEmpty() } ?: JSONObject.NULL),
             )
 
             if (seen.size >= 20) break
@@ -395,7 +395,7 @@ object Extractors {
             .put("handle", JSONObject.NULL)
             .put("subscribersText", subscribersText(info.subscriberCount) ?: JSONObject.NULL)
             .put("videosText", JSONObject.NULL)
-            .put("description", textOrNull(info.description) ?: JSONObject.NULL)
+            .put("description", Description.clean(info.description).takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
             .put("banner", bestThumb(info.banners) ?: JSONObject.NULL)
             .put("videos", videos)
             .put("shorts", shorts)
@@ -661,7 +661,7 @@ object Extractors {
         val payload = JSONObject()
             .put("id", id)
             .put("title", title)
-            .put("description", info.description?.content ?: "")
+            .put("description", Description.clean(info.description?.content))
             .put("channel", channelJson(info.uploaderUrl, info.uploaderName, info.uploaderAvatars))
             .put(
                 "thumbnail",
@@ -703,7 +703,7 @@ object Extractors {
         return JSONObject()
             .put("id", id)
             .put("title", title)
-            .put("description", info.description?.content ?: JSONObject.NULL)
+            .put("description", Description.clean(info.description?.content).takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
             .put(
                 "channel",
                 channelJson(info.uploaderUrl, info.uploaderName, info.uploaderAvatars),

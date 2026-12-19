@@ -373,6 +373,9 @@ export const en = {
     embedNote:
       'The official single-post embed plays here. No feed, no recommendations, no autoplay.',
     noFeed: 'Just this post. No feed, no recommendations, no autoplay.',
+    description: 'Caption',
+    by: 'by {{uploader}}',
+    openOriginal: 'Open the original post',
   },
   errors: {
     generic: 'Something went wrong.',

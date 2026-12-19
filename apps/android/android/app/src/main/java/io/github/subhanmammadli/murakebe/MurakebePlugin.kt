@@ -85,6 +85,24 @@ class MurakebePlugin : Plugin() {
         call.resolve(JSObject().put("url", url ?: JSONObject.NULL))
     }
 
+    private fun activeFilter(call: PluginCall): Pair<List<BlockRule>, Set<String>>? {
+        val kids = kidsStore
+        if (kids != null) {
+            if (!kids.isReady) {
+                call.reject("This device is locked until paired and synced.", "device_locked")
+                return null
+            }
+            return kids.parsedRules() to kids.channelIds()
+        }
+        val rules = Blocking.parseBlockRules(
+            Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),
+        )
+        val channels = Blocking.decodeBlockedChannelsHeader(
+            call.getString("blockedChannelsHeader"),
+        )?.toSet() ?: emptySet()
+        return rules to channels
+    }
+
     @PluginMethod
     fun download(call: PluginCall) {
         val id = call.getString("id")?.trim().orEmpty()
@@ -101,24 +119,9 @@ class MurakebePlugin : Plugin() {
 
         val height = call.getInt("height") ?: 1080
         val bitrate = call.getInt("bitrate") ?: 192
-        val kids = kidsStore
-        val rules: List<BlockRule>
-        val channels: Set<String>
-        if (kids != null) {
-            if (!kids.isReady) {
-                call.reject("This device is locked until paired and synced.", "device_locked")
-                return
-            }
-            rules = kids.parsedRules()
-            channels = kids.channelIds()
-        } else {
-            rules = Blocking.parseBlockRules(
-                Blocking.decodeBlockRulesHeader(call.getString("blockHeader")) ?: emptyList(),
-            )
-            channels = Blocking.decodeBlockedChannelsHeader(
-                call.getString("blockedChannelsHeader"),
-            )?.toSet() ?: emptySet()
-        }
+        val filter = activeFilter(call) ?: return
+        val rules = filter.first
+        val channels = filter.second
 
         activeDownload?.cancel()
         val downloader = AndroidDownloader(context.applicationContext)
@@ -166,6 +169,65 @@ class MurakebePlugin : Plugin() {
                 call.reject("cancelled")
             } catch (error: Exception) {
                 Log.w(TAG, "download failed for $id", error)
+                call.reject(error.message ?: "The download failed", error)
+            } finally {
+                if (activeDownload === downloader) activeDownload = null
+            }
+        }.start()
+    }
+
+    @PluginMethod
+    fun downloadExternal(call: PluginCall) {
+        val id = call.getString("id")?.trim().orEmpty()
+        val url = call.getString("url")?.trim().orEmpty()
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            call.reject("Invalid post url")
+            return
+        }
+
+        val kind = call.getString("kind") ?: "mp4"
+        if (kind != "mp4" && kind != "mp3") {
+            call.reject("Invalid download format")
+            return
+        }
+        val bitrate = call.getInt("bitrate") ?: 192
+        val filter = activeFilter(call) ?: return
+        val rules = filter.first
+
+        activeDownload?.cancel()
+        val downloader = AndroidDownloader(context.applicationContext)
+        activeDownload = downloader
+
+        Thread {
+            try {
+                val post = ExternalExtractor.extract(url)
+                if (ContentFilter.isExternalBlocked(post.title, post.uploader, rules, post.description)) {
+                    call.reject(Blocking.FILTERED_MESSAGE, Blocking.FILTERED_ERROR)
+                    return@Thread
+                }
+                val progressId = id.ifEmpty { post.id }
+                val (filename, location) = downloader.runExternal(post, kind, bitrate) { phase, received, total ->
+                    activity.runOnUiThread {
+                        notifyListeners(
+                            "downloadProgress",
+                            JSObject()
+                                .put("id", progressId)
+                                .put("kind", kind)
+                                .put("phase", phase)
+                                .put("received", received)
+                                .put("total", total),
+                        )
+                    }
+                }
+                activity.runOnUiThread {
+                    call.resolve(
+                        JSObject().put("filename", filename).put("location", location),
+                    )
+                }
+            } catch (error: DownloadCancelledException) {
+                call.reject("cancelled")
+            } catch (error: Exception) {
+                Log.w(TAG, "external download failed", error)
                 call.reject(error.message ?: "The download failed", error)
             } finally {
                 if (activeDownload === downloader) activeDownload = null

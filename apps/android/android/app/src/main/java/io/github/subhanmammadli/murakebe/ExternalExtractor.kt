@@ -20,6 +20,7 @@ data class ExternalPost(
     val uploader: String?,
     val durationSeconds: Double?,
     val thumbnail: String?,
+    val description: String?,
     val url: String,
     val headers: Map<String, String>,
 )
@@ -145,6 +146,7 @@ object ExternalExtractor {
                 ?: author?.optString("uniqueId")?.takeIf { it.isNotBlank() },
             durationSeconds = duration.takeIf { it > 0 },
             thumbnail = video.optString("cover").takeIf { it.isNotBlank() },
+            description = Description.clean(item.optString("desc")).takeIf { it.isNotEmpty() },
             url = playAddr,
             headers = buildMap {
                 put("User-Agent", DESKTOP_AGENT)
@@ -234,6 +236,7 @@ object ExternalExtractor {
             uploader = username,
             durationSeconds = duration?.takeIf { it > 0 },
             thumbnail = thumbnail,
+            description = null,
             url = videoUrl,
             headers = buildMap {
                 put("User-Agent", MOBILE_AGENT)

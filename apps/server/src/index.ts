@@ -448,8 +448,17 @@ app.get('/api/download/external', async (request, reply) => {
   const kind = query.format === 'mp3' ? 'mp3' : 'mp4';
   const height = normalizeDownloadHeight(query.height);
   const bitrate = normalizeAudioBitrate(query.bitrate);
+  const rules = readRules(request);
 
   try {
+    // The browser player and the download must agree on the filter. Resolve
+    // metadata first when rules exist so a blocked caption cannot slip through
+    // the download path.
+    if (rules.length > 0) {
+      const info = await resolveExternal(link);
+      if (isExternalBlocked(info, rules)) return filtered(reply);
+    }
+
     const file = await prepareDownload(
       link.url,
       kind === 'mp3' ? { kind, bitrate } : { kind, height },

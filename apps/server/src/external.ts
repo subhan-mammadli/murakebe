@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 
+import { cleanDescription } from '@murakebe/shared';
+
 import { StreamUnavailableError } from './stream.js';
 
 const execFileAsync = promisify(execFile);
@@ -53,6 +55,7 @@ export interface ExternalInfo {
   uploader: string | null;
   durationSeconds: number | null;
   thumbnail: string | null;
+  description: string | null;
   mediaUrl: string;
 }
 
@@ -68,6 +71,7 @@ interface YtDlpInfo {
   creator?: unknown;
   duration?: unknown;
   thumbnail?: unknown;
+  description?: unknown;
   webpage_url?: unknown;
   url?: unknown;
   http_headers?: unknown;
@@ -290,6 +294,7 @@ export async function resolveExternal(link: ExternalLink): Promise<ExternalInfo>
     uploader: text(info.uploader) ?? text(info.channel) ?? text(info.creator),
     durationSeconds: number(info.duration),
     thumbnail: text(info.thumbnail),
+    description: cleanDescription(text(info.description)),
     mediaUrl: `/api/external/media/${token}`,
   };
 }

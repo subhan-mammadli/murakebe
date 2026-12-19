@@ -121,9 +121,10 @@ class ContentFilterTest {
     }
 
     @Test
-    fun checksExternalTitleAndUploader() {
+    fun checksExternalTitleUploaderAndDescription() {
         assertTrue(ContentFilter.isExternalBlocked("kötü klip", "iyi", rules))
         assertTrue(ContentFilter.isExternalBlocked("temiz klip", "kötü", rules))
+        assertTrue(ContentFilter.isExternalBlocked("temiz", "iyi", rules, "kötü açıklama"))
         assertFalse(ContentFilter.isExternalBlocked("temiz klip", "iyi", rules))
         assertFalse(ContentFilter.isExternalBlocked("kötü klip", "iyi", emptyList()))
     }

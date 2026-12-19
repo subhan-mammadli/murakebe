@@ -1,5 +1,7 @@
 import type { ExternalInfo } from '@murakebe/shared';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -16,7 +18,7 @@ import { ApiError, api, shouldRetry } from '@/lib/api';
 import { translateError } from '@/lib/errors';
 import { externalEmbedUrl, searchTarget } from '@/lib/links';
 import { apiUrl, isNative } from '@/lib/native';
-import { formatClock } from '@/lib/utils';
+import { cn, formatClock } from '@/lib/utils';
 
 export function ExternalPage() {
   const { t } = useTranslation();
@@ -106,7 +108,7 @@ export function ExternalPage() {
           infoQuery.isPending ? (
             <StarLoader label={t('external.loading')} className="py-24" />
           ) : info ? (
-            <CleanPost info={info} url={url} native />
+            <CleanPost info={info} url={url} />
           ) : resolvedQuery.isPending ? (
             <StarLoader label={t('external.loading')} className="py-24" />
           ) : embedUrl ? (
@@ -167,17 +169,12 @@ export function ExternalPage() {
   );
 }
 
-function CleanPost({
-  info,
-  url,
-  native = false,
-}: {
-  info: ExternalInfo;
-  url: string;
-  native?: boolean;
-}) {
+function CleanPost({ info, url }: { info: ExternalInfo; url: string }) {
   const { t } = useTranslation();
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
   const platform = info.platform === 'instagram' ? t('external.instagram') : t('external.tiktok');
+  const caption = info.description?.trim() ?? '';
+  const showCaption = caption.length > 0 && caption !== info.title;
 
   return (
     <article>
@@ -189,7 +186,10 @@ function CleanPost({
         {info.title}
       </h1>
       <p className="mt-2 text-[12px] text-muted">
-        {[info.uploader, info.durationSeconds ? formatClock(info.durationSeconds) : null]
+        {[
+          info.uploader ? t('external.by', { uploader: info.uploader }) : null,
+          info.durationSeconds ? formatClock(info.durationSeconds) : null,
+        ]
           .filter(Boolean)
           .join(' · ')}
       </p>
@@ -209,8 +209,50 @@ function CleanPost({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <ShareButton url={url} title={info.title} />
-        {native ? null : <DownloadButton id={info.id} qualities={[]} externalUrl={url} />}
+        <DownloadButton id={info.id} qualities={[]} externalUrl={url} />
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+        >
+          <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
+          {t('external.openOriginal')}
+        </a>
       </div>
+
+      {showCaption ? (
+        <div className="mt-6 border-t border-line-strong">
+          <button
+            type="button"
+            onClick={() => setDescriptionOpen((value) => !value)}
+            aria-expanded={descriptionOpen}
+            className="flex w-full items-center gap-2 py-3.5 text-left"
+          >
+            <StarMark size={5} className="text-gold/60" />
+            <span className="eyebrow">{t('external.description')}</span>
+            <ChevronDown
+              size={15}
+              strokeWidth={1.6}
+              className={cn(
+                'ml-auto text-muted transition-transform duration-300',
+                descriptionOpen && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </button>
+
+          {descriptionOpen ? (
+            <div className="max-w-3xl whitespace-pre-wrap pb-7 text-[13px] leading-relaxed text-muted">
+              {caption}
+            </div>
+          ) : (
+            <p className="line-clamp-3 mb-4 max-w-3xl whitespace-pre-wrap text-[12.5px] leading-relaxed text-muted/75">
+              {caption}
+            </p>
+          )}
+        </div>
+      ) : null}
 
       <p className="mt-5 flex items-start gap-2 text-[12px] leading-relaxed text-muted">
         <StarMark size={5} className="mt-1.5 shrink-0 text-gold/60" />

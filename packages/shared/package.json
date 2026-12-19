@@ -10,7 +10,7 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/blocking.test.ts"
+    "test": "tsx --test src/blocking.test.ts src/description.test.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

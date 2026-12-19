@@ -189,7 +189,8 @@ object ContentFilter {
         title: String?,
         uploader: String?,
         rules: List<BlockRule>,
-    ): Boolean = Blocking.isBlockedByRules(listOf(title, uploader), rules)
+        description: String? = null,
+    ): Boolean = Blocking.isBlockedByRules(listOf(title, uploader, description), rules)
 
     fun remainingSearchChannelIds(
         response: JSONObject,

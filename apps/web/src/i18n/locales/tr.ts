@@ -371,6 +371,9 @@ export const tr = {
     embedNote:
       'Resmî tek gönderi yerleştirmesi burada oynar. Akış yok, öneri yok, otomatik oynatma yok.',
     noFeed: 'Sadece bu gönderi. Akış yok, öneri yok, otomatik oynatma yok.',
+    description: 'Açıklama',
+    by: '{{uploader}}',
+    openOriginal: 'Orijinal gönderiyi aç',
   },
   errors: {
     generic: 'Bir şeyler ters gitti.',

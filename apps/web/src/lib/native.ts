@@ -15,6 +15,15 @@ export interface NativeDownloadOptions {
   blockedChannelsHeader?: string;
 }
 
+export interface NativeExternalDownloadOptions {
+  id: string;
+  url: string;
+  kind: 'mp4' | 'mp3';
+  bitrate?: number;
+  blockHeader?: string;
+  blockedChannelsHeader?: string;
+}
+
 export interface NativeDownloadResult {
   filename: string;
   location: string;
@@ -55,6 +64,7 @@ export interface KidsPairResult {
 interface MurakebeBridge {
   start(): Promise<{ port: number; baseUrl: string }>;
   download(options: NativeDownloadOptions): Promise<NativeDownloadResult>;
+  downloadExternal(options: NativeExternalDownloadOptions): Promise<NativeDownloadResult>;
   cancelDownload(): Promise<void>;
   openLinkSettings(): Promise<void>;
   consumeSharedLink(): Promise<{ url: string | null }>;
@@ -107,6 +117,13 @@ export function onPairingCode(
 /** Hand a download to the on-device renderer (see AndroidDownloader.kt). */
 export function downloadNative(options: NativeDownloadOptions): Promise<NativeDownloadResult> {
   return Murakebe.download(options);
+}
+
+/** Download a TikTok/Instagram post on device (extractor + FFmpeg in the plugin). */
+export function downloadExternalNative(
+  options: NativeExternalDownloadOptions,
+): Promise<NativeDownloadResult> {
+  return Murakebe.downloadExternal(options);
 }
 
 export function cancelNativeDownload(): Promise<void> {

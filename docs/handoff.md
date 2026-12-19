@@ -2,6 +2,20 @@
 
 ## Status
 
+- Background playback + PiP landed 2026-12-20 (unreleased after v0.1.4):
+  `MainActivity.onUserLeaveHint` enters picture-in-picture while the web
+  player reports active playback, `supportsPictureInPicture` is in the
+  manifest (still one `INTERNET` permission), `FLAG_KEEP_SCREEN_ON` is set
+  while playing, and the player hides its chrome in PiP. A new Settings →
+  Playback toggle ("Background play") controls it (on by default on Android).
+  Verified: web typecheck/tests/build, Android unit tests + both release
+  APKs, biome; PiP itself needs a real phone (the emulator crashes here).
+  True screen-off audio would need a media foreground service
+  (`WAKE_LOCK`/`FOREGROUND_SERVICE` permissions), deferred until a device
+  test shows it is necessary.
+- Settings → Links now explains that Android 12+ may hand Instagram links to
+  the browser first and points at Firefox's "Open links in apps".
+
 - v0.1.4 published 2026-12-19:
   <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.4> with
   `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +

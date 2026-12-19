@@ -83,8 +83,8 @@ Spec locked:
 - Today tasks/routines: done (local-only `/tasks`, pure core + tests).
 - Spiritual (Dua/Zikir/Hadis) panel: done (repo catalogue, 04:00 refresh,
   schema + tests).
-- Remaining from the plan: audio language selector (dubbing vs original),
-  then a device/browser polish pass.
+- Remaining from the plan: audio language selector is done; next is a
+  device/browser polish pass.
 
 ## 2c. Murakebe Kids — separate APK + parent web page (approved plan)
 

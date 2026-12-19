@@ -38,6 +38,18 @@
   a day (conditional GET, ETag, 10 s timeout, last good copy on failure), and a
   `/spiritual` page (Dua/Zikir/Hadis tabs, Arabic RTL text, TR/EN). Opening an
   item is never reported.
+- Audio language selector landed 2026-12-19: the server now groups yt-dlp's
+  audio formats per language (original first, DRC excluded when a normal
+  rendition exists), exposes `audioTracks`/`selectedAudio` in `StreamInfo`,
+  and accepts `audio=<format id>` on `/api/stream/:id`, the DASH manifest,
+  the media proxy and `/api/download/:id`. The player defaults to the original
+  track and only shows the language row when there are 2+ tracks; the chosen
+  track also drives MP4/MP3 downloads. Android's `Extractors` mirrors it with
+  NewPipe `AudioTrackType`/`audioLocale`. Verified live on
+  https://www.youtube.com/watch?v=plN7JMbadRg (23 languages): selecting
+  Turkish gave manifest audio itag `140-10`, `/media?itag=140-10` returned
+  206, and an MP3 download with `audio=140-10` produced a 57-minute 128 kbps
+  file; `metadataDuration 3479 s` matched `ffprobe 3478.7 s`.
 - v0.1.3 published: <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.3>
   with `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
   `SHA256SUMS.txt`. This release ships the keyword filter (desktop + Android).
@@ -174,11 +186,10 @@
 
 ## Next single task
 
-1. **Audio language selector (dubbing vs original)** (next item of the feature
-   plan at `/home/sancakdar/.opencode/plan/murakebe-fikirler.md`): default
-   original audio, pick a dubbed track under the video, only show the row when
-   more than one audio track exists, never auto-select a dub. Start with a real
-   multi-audio video and inspect the yt-dlp format list before coding.
+1. **Device/browser polish pass and the first release cut of the new features**
+   (last item of the feature plan): verify the new pages on Android (Kids +
+   standard APK) and in the browser, then decide the version bump and release
+   notes. The Kids Worker deployment/item 2 below still needs real secrets.
 2. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
    of the parental-filter plan): create D1, apply `schema.sql`, set
    `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy

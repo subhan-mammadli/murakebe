@@ -68,6 +68,19 @@ export const StreamQualitySchema = z.object({
 
 export type StreamQuality = z.infer<typeof StreamQualitySchema>;
 
+/** One selectable audio track; the original language is always first/default. */
+export const AudioTrackSchema = z.object({
+  /** Stable id used in the `audio` query parameter (a yt-dlp format id). */
+  id: z.string(),
+  /** BCP-47-ish language code, for example `tr` or `en`. */
+  language: z.string(),
+  /** Human label already localised by the server. */
+  label: z.string(),
+  original: z.boolean().default(false),
+});
+
+export type AudioTrack = z.infer<typeof AudioTrackSchema>;
+
 export const SubtitleTrackSchema = z.object({
   /** BCP-47-ish code from YouTube, for example `tr` or `pt-BR`. */
   language: z.string(),
@@ -87,6 +100,8 @@ export const StreamInfoSchema = z.discriminatedUnion('mode', [
     manifestUrl: z.string(),
     maxHeight: z.number().nullable(),
     qualities: z.array(StreamQualitySchema).optional(),
+    audioTracks: z.array(AudioTrackSchema).default([]),
+    selectedAudio: z.string().nullable().default(null),
     subtitles: z.array(SubtitleTrackSchema).default([]),
   }),
   z.object({
@@ -94,6 +109,8 @@ export const StreamInfoSchema = z.discriminatedUnion('mode', [
     url: z.string(),
     mimeType: z.string(),
     height: z.number().nullable(),
+    audioTracks: z.array(AudioTrackSchema).default([]),
+    selectedAudio: z.string().nullable().default(null),
     subtitles: z.array(SubtitleTrackSchema).default([]),
   }),
 ]);

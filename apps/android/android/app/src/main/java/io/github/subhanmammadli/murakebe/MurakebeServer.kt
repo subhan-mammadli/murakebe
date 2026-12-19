@@ -80,7 +80,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
                 segments.size == 4 && segments[0] == "api" && segments[1] == "stream" &&
                     segments[3] == "manifest.mpd" ->
-                    withCors(manifest(segments[2]))
+                    withCors(manifest(session, segments[2]))
 
                 segments.size == 4 && segments[0] == "api" && segments[1] == "stream" &&
                     segments[3] == "media" ->
@@ -325,6 +325,11 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
             it.isNotEmpty() && it.length <= 128
         }
 
+    private fun audioId(session: IHTTPSession): String? =
+        session.parameters["audio"]?.firstOrNull()?.trim()?.takeIf {
+            it.isNotEmpty() && it.length <= 64 && AUDIO_ID.matches(it)
+        }
+
     private fun channelVideos(session: IHTTPSession, id: String): Response {
         if (!Extractors.isChannelId(id)) {
             return apiError(400, "invalid_request", "Invalid channel id")
@@ -486,7 +491,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
                 }
                 if (blocked) return filtered()
             }
-            json(200, Extractors.streamInfoJson(id))
+            json(200, Extractors.streamInfoJson(id, audioId(session)))
         } catch (error: StreamUnavailableException) {
             throw error
         } catch (error: Exception) {
@@ -509,13 +514,13 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         }
     }
 
-    private fun manifest(id: String): Response {
+    private fun manifest(session: IHTTPSession, id: String): Response {
         if (!Extractors.isVideoId(id)) {
             return apiError(400, "invalid_request", "Invalid video id")
         }
 
         return try {
-            val manifest = Extractors.manifest(id)
+            val manifest = Extractors.manifest(id, audioId(session))
             newFixedLengthResponse(status(200), DASH_MIME, manifest).also { response ->
                 response.addHeader("Cache-Control", "private, max-age=300")
             }
@@ -684,6 +689,8 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         private const val RESOLVE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/140.0 Mobile Safari/537.36"
+
+        private val AUDIO_ID = Regex("^[A-Za-z0-9_.-]{1,64}$")
 
         private val MEDIA_RETRY_DELAYS = longArrayOf(400, 1200)
         private val REFRESH_RETRY_DELAYS = longArrayOf(600, 1500, 3000, 5000)

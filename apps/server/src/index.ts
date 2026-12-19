@@ -358,10 +358,19 @@ app.get('/api/download/:id', async (request, reply) => {
     return reply.code(400).send({ error: 'invalid_request', message: 'Invalid video id' });
   }
 
-  const query = request.query as { format?: unknown; height?: unknown; bitrate?: unknown };
+  const query = request.query as {
+    format?: unknown;
+    height?: unknown;
+    bitrate?: unknown;
+    audio?: unknown;
+  };
   const kind = query.format === 'mp3' ? 'mp3' : 'mp4';
   const height = normalizeDownloadHeight(query.height);
   const bitrate = normalizeAudioBitrate(query.bitrate);
+  const audio =
+    typeof query.audio === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(query.audio)
+      ? query.audio
+      : undefined;
   const lang = readLanguage(request.query);
   const rules = readRules(request);
   const channels = readChannels(request);
@@ -376,7 +385,7 @@ app.get('/api/download/:id', async (request, reply) => {
     const sourceUrl = `https://www.youtube.com/watch?v=${id}`;
     const file = await prepareDownload(
       sourceUrl,
-      kind === 'mp3' ? { kind, bitrate } : { kind, height },
+      kind === 'mp3' ? { kind, bitrate, ...(audio ? { audio } : {}) } : { kind, height },
     );
     reply.raw.on('close', () => void file.cleanup());
 
@@ -568,6 +577,10 @@ app.get('/api/stream/:id', async (request, reply) => {
   const rules = readRules(request);
   const channels = readChannels(request);
 
+  const audio = (request.query as { audio?: unknown }).audio;
+  const audioId =
+    typeof audio === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(audio) ? audio : undefined;
+
   try {
     if (await isVideoIdBlocked(id, lang, rules, channels)) return filtered(reply);
   } catch (error) {
@@ -575,7 +588,7 @@ app.get('/api/stream/:id', async (request, reply) => {
   }
 
   try {
-    return await getStreamInfo(id);
+    return await getStreamInfo(id, audioId);
   } catch (error) {
     request.log.warn({ err: error, id }, 'stream info failed');
     const status = error instanceof StreamUnavailableError ? error.statusCode : 502;
@@ -620,7 +633,10 @@ app.get('/api/stream/:id/manifest.mpd', async (request, reply) => {
   }
 
   try {
-    const manifest = await getManifest(id);
+    const audio = (request.query as { audio?: unknown }).audio;
+    const audioId =
+      typeof audio === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(audio) ? audio : undefined;
+    const manifest = await getManifest(id, audioId);
     return reply
       .header('content-type', 'application/dash+xml; charset=utf-8')
       .header('cache-control', 'private, max-age=300')

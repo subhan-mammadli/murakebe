@@ -146,6 +146,8 @@ export const en = {
     adMode: 'With ads',
     switchToClean: 'Switch to clean playback',
     switchToAds: 'Watch with ads instead',
+    audioLabel: 'Audio language',
+    audioOriginal: 'original',
   },
   playback: {
     eyebrow: 'Before you watch',

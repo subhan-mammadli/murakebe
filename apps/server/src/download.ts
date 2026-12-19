@@ -22,6 +22,8 @@ export interface DownloadRequest {
   height?: number;
   /** MP3 only, in kbps. */
   bitrate?: number;
+  /** MP3 only: yt-dlp format id of the chosen audio track (dubbing/original). */
+  audio?: string;
 }
 
 export interface PreparedDownload {
@@ -80,10 +82,12 @@ function downloadArgs(
   ];
 
   if (request.kind === 'mp3') {
+    const audio =
+      request.audio && /^[A-Za-z0-9_.-]{1,64}$/.test(request.audio) ? request.audio : null;
     return [
       ...common,
       '-f',
-      'ba/b',
+      audio ? `${audio}/ba/b` : 'ba/b',
       '--extract-audio',
       '--audio-format',
       'mp3',
@@ -99,10 +103,12 @@ function downloadArgs(
   // TikTok and Instagram serve combined progressive files. Prefer H.264 so the
   // result plays in common browsers; the requested height is only a hint.
   const external = !isYouTubeUrl(sourceUrl);
+  const chosenAudio =
+    request.audio && /^[A-Za-z0-9_.-]{1,64}$/.test(request.audio) ? request.audio : 'ba[ext=m4a]';
   const format = external
     ? 'b[ext=mp4][vcodec=h264]/b[ext=mp4]/b'
     : merge
-      ? `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[height<=${height}][ext=mp4]/b`
+      ? `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+${chosenAudio}/b[height<=${height}][ext=mp4]/b`
       : `b[height<=${Math.min(height, 720)}][ext=mp4]/b`;
   const useMerge = !external && merge;
 

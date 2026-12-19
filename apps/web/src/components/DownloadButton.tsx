@@ -30,6 +30,8 @@ interface DownloadButtonProps {
   qualities: StreamQuality[];
   /** When set, yt-dlp downloads the TikTok/Instagram post instead of YouTube. */
   externalUrl?: string;
+  /** Selected audio track for MP3/MP4 downloads (dubbing vs original). */
+  audio?: string | null;
 }
 
 function filenameFromDisposition(header: string | null): string | null {
@@ -46,11 +48,17 @@ function filenameFromDisposition(header: string | null): string | null {
   return plain?.[1] ?? null;
 }
 
-function downloadUrl(id: string, choice: Choice, externalUrl?: string): string {
+function downloadUrl(
+  id: string,
+  choice: Choice,
+  externalUrl?: string,
+  audio?: string | null,
+): string {
+  const audioParam = !externalUrl && audio ? `&audio=${encodeURIComponent(audio)}` : '';
   const params =
     choice.kind === 'mp3'
-      ? `format=mp3&bitrate=${choice.bitrate}`
-      : `format=mp4&height=${choice.height}`;
+      ? `format=mp3&bitrate=${choice.bitrate}${audioParam}`
+      : `format=mp4&height=${choice.height}${audioParam}`;
 
   if (externalUrl) {
     return apiUrl(`/api/download/external?url=${encodeURIComponent(externalUrl)}&${params}`);
@@ -58,7 +66,7 @@ function downloadUrl(id: string, choice: Choice, externalUrl?: string): string {
   return apiUrl(`/api/download/${encodeURIComponent(id)}?${params}`);
 }
 
-export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonProps) {
+export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadButtonProps) {
   const { t } = useTranslation();
   const native = isNative();
   const [open, setOpen] = useState(false);
@@ -182,6 +190,7 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
             id,
             kind: next.kind,
             ...(next.kind === 'mp4' ? { height: next.height } : { bitrate: next.bitrate }),
+            ...(audio ? { audio } : {}),
             ...(blockHeader ? { blockHeader } : {}),
             ...(blockedChannelsHeader ? { blockedChannelsHeader } : {}),
           });
@@ -212,7 +221,7 @@ export function DownloadButton({ id, qualities, externalUrl }: DownloadButtonPro
 
     let response: Response;
     try {
-      response = await fetch(downloadUrl(id, next, externalUrl), {
+      response = await fetch(downloadUrl(id, next, externalUrl, audio), {
         signal: controller.signal,
         headers: blockHeaderFor(undefined),
       });

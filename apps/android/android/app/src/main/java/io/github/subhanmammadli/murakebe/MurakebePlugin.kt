@@ -147,7 +147,13 @@ class MurakebePlugin : Plugin() {
                         return@Thread
                     }
                 }
-                val (filename, location) = downloader.run(id, kind, height, bitrate) { phase, received, total ->
+                val (filename, location) = downloader.run(
+                    id,
+                    kind,
+                    height,
+                    bitrate,
+                    call.getString("audio"),
+                ) { phase, received, total ->
                     activity.runOnUiThread {
                         notifyListeners(
                             "downloadProgress",

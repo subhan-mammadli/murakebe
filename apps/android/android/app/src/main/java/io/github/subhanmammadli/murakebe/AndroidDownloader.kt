@@ -37,12 +37,13 @@ class AndroidDownloader(private val context: Context) {
         kind: String,
         height: Int,
         bitrate: Int,
+        audioId: String? = null,
         onProgress: (phase: String, received: Long, total: Long) -> Unit,
     ): Pair<String, String> {
         val includeVideo = kind != "mp3"
         onProgress("preparing", 0, 0)
 
-        val source = Extractors.downloadSource(id, height, includeVideo)
+        val source = Extractors.downloadSource(id, height, includeVideo, audioId)
         val title = displayName(source.title, id)
         val work = File(context.cacheDir, "murakebe-download-${UUID.randomUUID()}")
         work.mkdirs()

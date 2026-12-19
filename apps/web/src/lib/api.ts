@@ -142,8 +142,11 @@ export const api = {
   resolveLink: (url: string): Promise<ResolvedLink> =>
     request(`/api/resolve?url=${encodeURIComponent(url)}`, ResolvedLinkSchema),
 
-  stream: (id: string): Promise<StreamInfo> =>
-    request(`/api/stream/${encodeURIComponent(id)}`, StreamInfoSchema),
+  stream: (id: string, audio?: string | null): Promise<StreamInfo> =>
+    request(
+      `/api/stream/${encodeURIComponent(id)}${audio ? `?audio=${encodeURIComponent(audio)}` : ''}`,
+      StreamInfoSchema,
+    ),
 
   health: (): Promise<Health> => request('/api/health', HealthSchema),
 

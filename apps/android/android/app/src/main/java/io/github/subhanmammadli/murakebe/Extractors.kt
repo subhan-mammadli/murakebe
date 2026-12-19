@@ -22,6 +22,7 @@ import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.AudioStream
+import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
@@ -161,13 +162,24 @@ object Extractors {
         val durationSeconds: Long?,
         val video: List<Track>,
         val audio: Track?,
+        val audioTracks: List<AudioChoice>,
+        val audioIds: Map<String, String>,
         val progressive: Progressive?,
         val subtitles: List<Subtitle>,
         val expiresAt: Long,
     ) {
         fun findTrack(itag: String): Track? =
             video.firstOrNull { it.itag == itag } ?: audio?.takeIf { it.itag == itag }
+
+        fun audioUrl(itag: String): String? =
+            audio?.takeIf { it.itag == itag }?.url ?: audioIds[itag]
     }
+
+    data class AudioChoice(
+        val id: String,
+        val language: String,
+        val original: Boolean,
+    )
 
     data class DownloadSource(
         val title: String,
@@ -176,8 +188,13 @@ object Extractors {
         val progressiveUrl: String?,
     )
 
-    fun downloadSource(id: String, height: Int, includeVideo: Boolean): DownloadSource {
-        val resolved = resolve(id)
+    fun downloadSource(
+        id: String,
+        height: Int,
+        includeVideo: Boolean,
+        audioId: String? = null,
+    ): DownloadSource {
+        val resolved = resolve(id, audioId)
         val audio = resolved.audio
 
         if (!includeVideo) {
@@ -715,8 +732,19 @@ object Extractors {
             .put("videos", videos)
     }
 
-    fun streamInfoJson(id: String): JSONObject {
-        val resolved = resolve(id)
+    fun streamInfoJson(id: String, audioId: String? = null): JSONObject {
+        val resolved = resolve(id, audioId)
+        val audioTracks = JSONArray()
+        for (choice in resolved.audioTracks) {
+            audioTracks.put(
+                JSONObject()
+                    .put("id", choice.id)
+                    .put("language", choice.language)
+                    .put("label", audioLabel(choice.language, choice.original))
+                    .put("original", choice.original),
+            )
+        }
+        val selectedAudio = resolved.audio?.itag
 
         if (resolved.video.isNotEmpty() && resolved.audio != null) {
             val maxHeight = resolved.video.maxOfOrNull { it.height ?: 0 }?.takeIf { it > 0 }
@@ -733,9 +761,15 @@ object Extractors {
 
             return JSONObject()
                 .put("mode", "dash")
-                .put("manifestUrl", "/api/stream/$id/manifest.mpd")
+                .put(
+                    "manifestUrl",
+                    "/api/stream/$id/manifest.mpd" +
+                        (selectedAudio?.let { "?audio=${java.net.URLEncoder.encode(it, "UTF-8")}" } ?: ""),
+                )
                 .put("maxHeight", maxHeight ?: JSONObject.NULL)
                 .put("qualities", qualities)
+                .put("audioTracks", audioTracks)
+                .put("selectedAudio", selectedAudio ?: JSONObject.NULL)
                 .put("subtitles", subtitlesJson(id, resolved))
         }
 
@@ -748,7 +782,22 @@ object Extractors {
             .put("url", "/api/stream/$id/media?itag=${progressive.itag}")
             .put("mimeType", progressive.mimeType)
             .put("height", progressive.height ?: JSONObject.NULL)
+            .put("audioTracks", audioTracks)
+            .put("selectedAudio", selectedAudio ?: JSONObject.NULL)
             .put("subtitles", subtitlesJson(id, resolved))
+    }
+
+    private fun audioLabel(language: String, original: Boolean): String {
+        val name = when (language.substringBefore('-')) {
+            "en" -> "English"
+            "tr" -> "Turkish"
+            "de" -> "German"
+            "ar" -> "Arabic"
+            "fr" -> "French"
+            "es" -> "Spanish"
+            else -> language
+        }
+        return if (original) "$name (original)" else name
     }
 
     private fun subtitlesJson(id: String, resolved: Resolved): JSONArray {
@@ -838,8 +887,8 @@ object Extractors {
         return String.format(Locale.US, "%02d:%02d:%02d.%03d", hours, minutes, seconds, millis)
     }
 
-    fun manifest(id: String): String {
-        val stream = resolve(id)
+    fun manifest(id: String, audioId: String? = null): String {
+        val stream = resolve(id, audioId)
         if (stream.video.isEmpty() || stream.audio == null) {
             throw StreamUnavailableException("Adaptive playback is not available for this video")
         }
@@ -868,24 +917,25 @@ ${representation(audio, "a${audio.itag}", id)}
 """
     }
 
-    fun resolve(id: String): Resolved {
+    fun resolve(id: String, audioId: String? = null): Resolved {
         ensureInitialized()
         val now = System.currentTimeMillis()
-        cache[id]?.takeIf { it.expiresAt > now }?.let { return it }
+        val key = if (audioId.isNullOrEmpty()) id else "$id:$audioId"
+        cache[key]?.takeIf { it.expiresAt > now }?.let { return it }
 
-        val lock = locks.getOrPut(id) { Any() }
+        val lock = locks.getOrPut(key) { Any() }
         try {
             synchronized(lock) {
                 val fresh = System.currentTimeMillis()
-                cache[id]?.takeIf { it.expiresAt > fresh }?.let { return it }
+                cache[key]?.takeIf { it.expiresAt > fresh }?.let { return it }
 
-                val resolved = extract(id)
-                cache[id] = resolved
+                val resolved = extract(id, audioId)
+                cache[key] = resolved
                 prune(now)
                 return resolved
             }
         } finally {
-            locks.remove(id, lock)
+            locks.remove(key, lock)
         }
     }
 
@@ -904,7 +954,7 @@ ${representation(audio, "a${audio.itag}", id)}
         }
     }
 
-    private fun extract(id: String): Resolved {
+    private fun extract(id: String, audioId: String? = null): Resolved {
         val info = streamInfo(id)
         val duration = info.duration.takeIf { it > 0 }?.toLong()
 
@@ -922,10 +972,12 @@ ${representation(audio, "a${audio.itag}", id)}
             .take(4)
             .mapNotNull { stream -> runCatching { videoTrack(stream) }.getOrNull() }
 
-        var audio = audioStreams
-            .filter { it.codec?.startsWith("mp4a", ignoreCase = true) == true }
-            .maxByOrNull { it.bitrate }
-            ?.let { stream -> runCatching { audioTrack(stream) }.getOrNull() }
+        val audioChoices = pickAudioChoices(audioStreams)
+        val selectedAudio =
+            audioChoices.firstOrNull { it.stream.itag.toString() == audioId } ?: audioChoices.firstOrNull()
+
+        var audio = selectedAudio
+            ?.let { stream -> runCatching { audioTrack(stream.stream) }.getOrNull() }
 
         if (video.isEmpty() || audio == null) {
             video = emptyList()
@@ -964,9 +1016,44 @@ ${representation(audio, "a${audio.itag}", id)}
             durationSeconds = duration,
             video = video,
             audio = audio,
+            audioTracks = audioChoices.map {
+                AudioChoice(
+                    id = it.stream.itag.toString(),
+                    language = it.language,
+                    original = it.original,
+                )
+            },
+            audioIds = audioChoices.associate { it.stream.itag.toString() to it.stream.content },
             progressive = progressive,
             subtitles = subtitleSources(info),
             expiresAt = System.currentTimeMillis() + CACHE_TTL_MS,
+        )
+    }
+
+    private data class AudioCandidate(val stream: AudioStream, val language: String, val original: Boolean)
+
+    /** One rendition per language, original first; mirrors the desktop picker. */
+    private fun pickAudioChoices(streams: List<AudioStream>): List<AudioCandidate> {
+        val byLanguage = LinkedHashMap<String, AudioCandidate>()
+        for (stream in streams) {
+            if (stream.codec?.startsWith("mp4a", ignoreCase = true) != true) continue
+            if (stream.content.isNullOrBlank()) continue
+            val language = stream.audioLocale?.toLanguageTag()?.takeIf { it.isNotBlank() } ?: "und"
+            val original = stream.audioTrackType == AudioTrackType.ORIGINAL
+            val existing = byLanguage[language]
+            if (existing == null) {
+                byLanguage[language] = AudioCandidate(stream, language, original)
+                continue
+            }
+            val keepOriginal = existing.original || original
+            if (stream.bitrate > existing.stream.bitrate) {
+                byLanguage[language] = AudioCandidate(stream, language, keepOriginal)
+            } else if (keepOriginal && !existing.original) {
+                byLanguage[language] = existing.copy(original = true)
+            }
+        }
+        return byLanguage.values.sortedWith(
+            compareByDescending<AudioCandidate> { it.original }.thenBy { it.language },
         )
     }
 

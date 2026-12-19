@@ -37,6 +37,8 @@ interface YtFormat {
   asr?: number | null;
   filesize?: number | null;
   filesize_approx?: number | null;
+  language?: string | null;
+  format_note?: string | null;
 }
 
 interface YtCaptionFormat {
@@ -92,9 +94,17 @@ export interface ResolvedStream {
   durationSeconds: number | null;
   video: MediaTrack[];
   audio: MediaTrack | null;
+  audioTracks: AudioChoice[];
+  audioUrls: Map<string, string>;
   progressive: ProgressiveTrack | null;
   subtitles: SubtitleSource[];
   expiresAt: number;
+}
+
+export interface AudioChoice {
+  id: string;
+  language: string;
+  original: boolean;
 }
 
 const cache = new LRUCache<string, ResolvedStream>({ max: 40, ttl: CACHE_TTL_MS });
@@ -125,6 +135,22 @@ function pickVideoFormats(formats: YtFormat[]): YtFormat[] {
 }
 
 function pickAudioFormat(formats: YtFormat[]): YtFormat | null {
+  return pickAudioTracks(formats)[0]?.format ?? null;
+}
+
+export interface AudioCandidate {
+  format: YtFormat;
+  language: string;
+  original: boolean;
+}
+
+/**
+ * One audio rendition per language, original first. yt-dlp marks the original
+ * track in `format_note` ("English original (default)") and the rest with the
+ * language name; dubbed tracks share the same codec family but a different
+ * `language` and a suffixed format id (`140-1`).
+ */
+export function pickAudioTracks(formats: YtFormat[]): AudioCandidate[] {
   const candidates = formats.filter(
     (format) =>
       Boolean(format.url) &&
@@ -133,8 +159,32 @@ function pickAudioFormat(formats: YtFormat[]): YtFormat | null {
       format.acodec.startsWith('mp4a') &&
       (!format.vcodec || format.vcodec === 'none'),
   );
-  candidates.sort((a, b) => (b.tbr ?? 0) - (a.tbr ?? 0));
-  return candidates[0] ?? null;
+  const isDrc = (format: YtFormat) => /drc/i.test(format.format_note ?? '');
+  const byLanguage = new Map<string, AudioCandidate>();
+  for (const format of candidates) {
+    const language = (format.language ?? '').trim() || 'und';
+    const original = /original/i.test(format.format_note ?? '');
+    const existing = byLanguage.get(language);
+    if (!existing) {
+      byLanguage.set(language, { format, language, original });
+      continue;
+    }
+    // Keep the original flag if any rendition of this language carries it.
+    const keepOriginal = existing.original || original;
+    const current = existing.format;
+    const better =
+      (format.tbr ?? 0) > (current.tbr ?? 0) ||
+      ((format.tbr ?? 0) === (current.tbr ?? 0) && isDrc(current) && !isDrc(format));
+    if (better) {
+      byLanguage.set(language, { format, language, original: keepOriginal });
+    } else if (keepOriginal && !existing.original) {
+      byLanguage.set(language, { ...existing, original: true });
+    }
+  }
+  return [...byLanguage.values()].sort((a, b) => {
+    if (a.original !== b.original) return a.original ? -1 : 1;
+    return a.language.localeCompare(b.language);
+  });
 }
 
 function pickProgressiveFormat(formats: YtFormat[]): YtFormat | null {
@@ -404,20 +454,22 @@ async function runYtDlp(id: string): Promise<YtInfo> {
   }
 }
 
-async function resolveStreamUncached(id: string): Promise<ResolvedStream> {
+async function resolveStreamUncached(id: string, audioId?: string): Promise<ResolvedStream> {
   const info = await runYtDlp(id);
   const formats = info.formats ?? [];
   const durationSeconds =
     typeof info.duration === 'number' && info.duration > 0 ? info.duration : null;
 
   const videoFormats = pickVideoFormats(formats);
-  const audioFormat = pickAudioFormat(formats);
+  const audioChoices = pickAudioTracks(formats);
+  const selectedAudio =
+    audioChoices.find((choice) => choice.format.format_id === audioId) ?? audioChoices[0] ?? null;
   const progressiveFormat = pickProgressiveFormat(formats);
 
   let video: MediaTrack[] = [];
   let audio: MediaTrack | null = null;
 
-  if (videoFormats.length > 0 && audioFormat) {
+  if (videoFormats.length > 0 && selectedAudio) {
     for (const format of videoFormats) {
       try {
         video.push(await toMediaTrack(format, durationSeconds, 'video'));
@@ -427,9 +479,9 @@ async function resolveStreamUncached(id: string): Promise<ResolvedStream> {
     }
 
     try {
-      audio = await toMediaTrack(audioFormat, durationSeconds, 'audio');
+      audio = await toMediaTrack(selectedAudio.format, durationSeconds, 'audio');
     } catch (error) {
-      console.warn('Skipping audio rendition', audioFormat.format_id, error);
+      console.warn('Skipping audio rendition', selectedAudio.format.format_id, error);
     }
 
     if (video.length === 0 || !audio) {
@@ -462,31 +514,46 @@ async function resolveStreamUncached(id: string): Promise<ResolvedStream> {
     durationSeconds,
     video,
     audio,
+    audioTracks: audioChoices.map((choice) => ({
+      id: choice.format.format_id,
+      language: choice.language,
+      original: choice.original,
+    })),
+    audioUrls: new Map(
+      audioChoices
+        .filter((choice) => Boolean(choice.format.url))
+        .map((choice) => [choice.format.format_id, choice.format.url as string]),
+    ),
     progressive,
     // Labels are localised in the client; English is only a fallback.
     subtitles: pickSubtitleSources(info, 'en'),
     expiresAt: Date.now() + CACHE_TTL_MS,
   };
 
-  cache.set(id, resolved);
+  cache.set(cacheKey(id, audioId), resolved);
   return resolved;
 }
 
-export function resolveStream(id: string): Promise<ResolvedStream> {
-  const hit = cache.get(id);
+function cacheKey(id: string, audioId?: string): string {
+  return audioId ? `${id}:${audioId}` : id;
+}
+
+export function resolveStream(id: string, audioId?: string): Promise<ResolvedStream> {
+  const key = cacheKey(id, audioId);
+  const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
 
-  const inFlight = pending.get(id);
+  const inFlight = pending.get(key);
   if (inFlight) return inFlight;
 
-  const promise = resolveStreamUncached(id).finally(() => pending.delete(id));
-  pending.set(id, promise);
+  const promise = resolveStreamUncached(id, audioId).finally(() => pending.delete(key));
+  pending.set(key, promise);
   return promise;
 }
 
-export async function refreshStream(id: string): Promise<ResolvedStream> {
-  cache.delete(id);
-  return resolveStreamUncached(id);
+export async function refreshStream(id: string, audioId?: string): Promise<ResolvedStream> {
+  cache.delete(cacheKey(id, audioId));
+  return resolveStreamUncached(id, audioId);
 }
 
 function findTrack(
@@ -497,6 +564,9 @@ function findTrack(
   if (video) return { url: video.url, kind: 'video' };
 
   if (stream.audio?.itag === itag) return { url: stream.audio.url, kind: 'audio' };
+
+  const dubbed = stream.audioUrls.get(itag);
+  if (dubbed) return { url: dubbed, kind: 'audio' };
 
   if (stream.progressive?.itag === itag) {
     return { url: stream.progressive.url, kind: 'progressive' };
@@ -509,14 +579,25 @@ export interface StreamResponse {
   info: StreamInfo;
 }
 
-export async function getStreamInfo(id: string): Promise<StreamInfo> {
-  const stream = await resolveStream(id);
+export async function getStreamInfo(id: string, audioId?: string): Promise<StreamInfo> {
+  const stream = await resolveStream(id, audioId);
+  const audioTracks = stream.audioTracks.map((track) => ({
+    id: track.id,
+    language: track.language,
+    label: audioLabel(track.language, track.original),
+    original: track.original,
+  }));
+  const selectedAudio = stream.audio
+    ? (audioTracks.find((track) => track.id === stream.audio?.itag)?.id ?? null)
+    : null;
 
   if (stream.video.length > 0 && stream.audio) {
     const maxHeight = Math.max(...stream.video.map((track) => track.height ?? 0));
     return {
       mode: 'dash',
-      manifestUrl: `/api/stream/${id}/manifest.mpd`,
+      manifestUrl: `/api/stream/${id}/manifest.mpd${
+        selectedAudio ? `?audio=${encodeURIComponent(selectedAudio)}` : ''
+      }`,
       maxHeight: maxHeight > 0 ? maxHeight : null,
       qualities: stream.video
         .filter((track) => track.height != null && track.height > 0)
@@ -525,6 +606,8 @@ export async function getStreamInfo(id: string): Promise<StreamInfo> {
           width: track.width,
           itag: track.itag,
         })),
+      audioTracks,
+      selectedAudio,
       subtitles: subtitleInfo(id, stream),
     };
   }
@@ -535,11 +618,29 @@ export async function getStreamInfo(id: string): Promise<StreamInfo> {
       url: `/api/stream/${id}/media?itag=${encodeURIComponent(stream.progressive.itag)}`,
       mimeType: stream.progressive.mimeType,
       height: stream.progressive.height,
+      audioTracks,
+      selectedAudio,
       subtitles: subtitleInfo(id, stream),
     };
   }
 
   throw new StreamUnavailableError('No playable stream was found for this video');
+}
+
+const LANGUAGE_LABELS: Record<string, { en: string; tr: string }> = {
+  en: { en: 'English', tr: 'İngilizce' },
+  tr: { en: 'Turkish', tr: 'Türkçe' },
+  de: { en: 'German', tr: 'Almanca' },
+  ar: { en: 'Arabic', tr: 'Arapça' },
+  fr: { en: 'French', tr: 'Fransızca' },
+  es: { en: 'Spanish', tr: 'İspanyolca' },
+};
+
+/** Stable, human label; the web app can still re-localise by `language`. */
+export function audioLabel(language: string, original: boolean): string {
+  const known = LANGUAGE_LABELS[language] ?? LANGUAGE_LABELS[language.split('-')[0] ?? ''];
+  const name = known?.en ?? language;
+  return original ? `${name} (original)` : name;
 }
 
 function subtitleInfo(id: string, stream: ResolvedStream) {
@@ -725,8 +826,8 @@ function representation(track: MediaTrack, id: string, videoId: string): string 
 </Representation>`;
 }
 
-export async function getManifest(id: string): Promise<string> {
-  const stream = await resolveStream(id);
+export async function getManifest(id: string, audioId?: string): Promise<string> {
+  const stream = await resolveStream(id, audioId);
 
   if (stream.video.length === 0 || !stream.audio) {
     throw new StreamUnavailableError('Adaptive playback is not available for this video');

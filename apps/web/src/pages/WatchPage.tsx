@@ -1,5 +1,6 @@
+import type { StreamInfo } from '@murakebe/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Info, X } from 'lucide-react';
+import { ChevronDown, Info, Languages, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +32,7 @@ export function WatchPage() {
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [mode, setMode] = useState<PlaybackMode>('ask');
   const [adFallback, setAdFallback] = useState(false);
+  const [audio, setAudio] = useState<string | null>(null);
 
   // The same page component handles every video; a new id gets a new question.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on navigation
@@ -38,6 +40,7 @@ export function WatchPage() {
     setMode('ask');
     setAdFallback(false);
     setDescriptionOpen(false);
+    setAudio(null);
   }, [id]);
 
   const videoQuery = useQuery({
@@ -49,8 +52,8 @@ export function WatchPage() {
   });
 
   const streamQuery = useQuery({
-    queryKey: ['stream', id],
-    queryFn: () => api.stream(id),
+    queryKey: ['stream', id, audio],
+    queryFn: () => api.stream(id, audio),
     // Clean playback is the only mode that needs extracted streams. Asking
     // first also avoids a second, expensive lookup for a missing video.
     enabled: videoQuery.isSuccess && mode === 'clean',
@@ -186,7 +189,10 @@ export function WatchPage() {
                   }}
                 />
               ) : video && streamQuery.data ? (
-                <Player key={video.id} video={video} stream={streamQuery.data} />
+                <>
+                  <Player key={video.id} video={video} stream={streamQuery.data} />
+                  <AudioTrackRow stream={streamQuery.data} selected={audio} onSelect={setAudio} />
+                </>
               ) : streamQuery.isError ? (
                 <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-[14px] border border-gold/25 bg-black px-6 text-center">
                   <StarMark size={16} className="text-gold/60" />
@@ -319,6 +325,7 @@ export function WatchPage() {
                       {mode === 'clean' ? (
                         <DownloadButton
                           id={video.id}
+                          audio={audio}
                           qualities={
                             streamQuery.data?.mode === 'dash'
                               ? (streamQuery.data.qualities ?? [])
@@ -395,6 +402,66 @@ export function WatchPage() {
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+/**
+ * Only shown when the video really has more than one audio track. The original
+ * language is the default and is never replaced by a dub automatically.
+ */
+function AudioTrackRow({
+  stream,
+  selected,
+  onSelect,
+}: {
+  stream: StreamInfo;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const tracks = stream.audioTracks ?? [];
+  if (tracks.length < 2) return null;
+
+  const label = (track: (typeof tracks)[number]): string => {
+    let name = track.label;
+    try {
+      name =
+        new Intl.DisplayNames([i18n.language], { type: 'language' }).of(track.language) ??
+        track.label;
+    } catch {
+      // Keep the server label.
+    }
+    return track.original ? `${name} · ${t('watch.audioOriginal')}` : name;
+  };
+
+  const current = selected ?? stream.selectedAudio;
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-surface/35 px-3.5 py-2.5">
+      <Languages size={14} strokeWidth={1.7} className="text-gold/70" aria-hidden="true" />
+      <span className="text-[11.5px] font-medium text-muted">{t('watch.audioLabel')}</span>
+      <div className="ml-auto flex flex-wrap gap-1.5">
+        {tracks.map((track) => {
+          const active = current === track.id;
+          return (
+            <button
+              key={track.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(track.original ? null : track.id)}
+              className={cn(
+                'rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition-colors',
+                active
+                  ? 'border-gold/50 bg-gold/10 text-gold-bright'
+                  : 'border-line text-muted hover:border-gold/30 hover:text-fg',
+              )}
+            >
+              {label(track)}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

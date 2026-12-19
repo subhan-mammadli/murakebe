@@ -9,6 +9,8 @@ export interface NativeDownloadOptions {
   kind: 'mp4' | 'mp3';
   height?: number;
   bitrate?: number;
+  /** Chosen audio track id (dubbing/original); the original is the default. */
+  audio?: string;
   /** Encoded parent rules; the plugin checks metadata before resolving a source. */
   blockHeader?: string;
   /** Encoded parent-chosen channel ids; checked before resolving a source. */

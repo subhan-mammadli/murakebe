@@ -145,6 +145,8 @@ export const tr = {
     adMode: 'Reklamlı',
     switchToClean: 'Sade izlemeye geç',
     switchToAds: 'Reklamlı izle',
+    audioLabel: 'Ses dili',
+    audioOriginal: 'orijinal',
   },
   playback: {
     eyebrow: 'İzlemeden önce',

@@ -66,7 +66,7 @@ Node >= 22, `pnpm@12.29.0` (pinned by `packageManager`). License GPL-3.0.
   plus `SHA256SUMS.txt`. Users install via `releases/latest/download/<name>`.
 - `appId` / package: `io.github.subhanmammadli.murakebe`. Name: **Murakebe**.
 - Version lives in root `package.json` and per-package `version` fields
-  (currently 0.1.4) — bump all of them together.
+  (currently 0.1.5) — bump all of them together.
 
 ## Known traps
 

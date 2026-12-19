@@ -863,6 +863,9 @@ async function fetchMedia(
   range: string | undefined,
 ): Promise<{ response: Response; abort: AbortController | null }> {
   const controller = new AbortController();
+  // Covers connecting and the response headers. The body is left alone: a
+  // long Range read must not be aborted halfway, and dash.js retries a dead
+  // connection on its own.
   const timer = setTimeout(() => controller.abort(), 20_000);
 
   const headers: Record<string, string> = {

@@ -9,6 +9,7 @@ import type {
   Playlist,
   SearchResponse,
   SearchResult,
+  SearchWhen,
   Video,
   VideoPage,
 } from '@murakebe/shared';
@@ -128,6 +129,7 @@ export async function searchVideos(
   query: string,
   lang: Language = 'en',
   continuation?: string,
+  when: SearchWhen = 'any',
 ): Promise<SearchResponse> {
   if (continuation) {
     const feed = recallFeed(continuation, 'search', lang);
@@ -141,7 +143,13 @@ export async function searchVideos(
   }
 
   const yt = await getClient(lang);
-  const search = await yt.search(query, { type: 'video' });
+  // YouTube has no "last hour" bucket; today is the narrowest native filter.
+  const uploadDate =
+    when === 'any' ? undefined : when === 'hour' ? 'today' : when;
+  const search = await yt.search(query, {
+    type: 'video',
+    ...(uploadDate ? { upload_date: uploadDate } : {}),
+  });
 
   return {
     query,

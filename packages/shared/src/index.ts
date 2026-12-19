@@ -41,6 +41,10 @@ export const SearchResponseSchema = z.object({
 
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
 
+/** Upload-date filter for the first search page. Resets to `any` per search. */
+export const SearchWhenSchema = z.enum(['any', 'hour', 'today', 'week', 'month', 'year']);
+export type SearchWhen = z.infer<typeof SearchWhenSchema>;
+
 export const VideoSchema = z.object({
   id: z.string(),
   title: z.string(),

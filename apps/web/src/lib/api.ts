@@ -13,6 +13,7 @@ import {
   ResolvedLinkSchema,
   type SearchResponse,
   SearchResponseSchema,
+  type SearchWhen,
   type StreamInfo,
   StreamInfoSchema,
   type Tools,
@@ -99,11 +100,12 @@ export const api = {
     query: string,
     continuation?: string | null,
     rules?: readonly string[] | null,
+    when?: SearchWhen,
   ): Promise<SearchResponse> =>
     request(
       `/api/search?q=${encodeURIComponent(query)}${
         continuation ? `&continuation=${encodeURIComponent(continuation)}` : ''
-      }`,
+      }${!continuation && when && when !== 'any' ? `&when=${when}` : ''}`,
       SearchResponseSchema,
       undefined,
       rules,

@@ -1,4 +1,5 @@
-import type { ChannelSummary, SearchResult } from '@murakebe/shared';
+import type { ChannelSummary, SearchResult, SearchWhen } from '@murakebe/shared';
+import { SearchWhenSchema } from '@murakebe/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,7 @@ import { GirihPattern } from '@/components/GirihPattern';
 import { LoadMore } from '@/components/LoadMore';
 import { Notice } from '@/components/Notice';
 import { SearchBar } from '@/components/SearchBar';
+import { SearchWhenButton } from '@/components/SearchWhenButton';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { VideoRow, VideoRowSkeleton } from '@/components/VideoRow';
@@ -35,16 +37,18 @@ export function ResultsPage() {
 
   const query = (params.get('q') ?? '').trim();
   const mode: Mode = params.get('type') === 'channels' ? 'channels' : 'videos';
+  const parsedWhen = SearchWhenSchema.safeParse(params.get('when'));
+  const when: SearchWhen = parsedWhen.success ? parsedWhen.data : 'any';
   useDocumentTitle(query ? `${query} — murakebe` : 'murakebe');
 
   const search = useInfiniteQuery({
-    queryKey: ['search', mode, query],
+    queryKey: ['search', mode, query, when],
     queryFn: async ({ pageParam }): Promise<SearchPage> => {
       if (mode === 'channels') {
         const response = await api.searchChannels(query, pageParam);
         return { videos: [], channels: response.results, continuation: response.continuation };
       }
-      const response = await api.search(query, pageParam);
+      const response = await api.search(query, pageParam, undefined, when);
       return { videos: response.results, channels: [], continuation: response.continuation };
     },
     initialPageParam: null as string | null,
@@ -58,6 +62,15 @@ export function ResultsPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [query, mode]);
+
+  const setWhen = (next: SearchWhen) => {
+    if (next === when) return;
+    setParams(
+      next === 'any'
+        ? { q: query, ...(mode === 'channels' ? { type: 'channels' } : {}) }
+        : { q: query, ...(mode === 'channels' ? { type: 'channels' } : {}), when: next },
+    );
+  };
 
   // A pasted link should never become a YouTube search query.
   if (parseContentLink(query)) {
@@ -74,11 +87,16 @@ export function ResultsPage() {
       navigate(searchTarget(next));
       return;
     }
+    // Every new search starts from "All", as decided in the feature plan.
     setParams(mode === 'channels' ? { q: next, type: 'channels' } : { q: next });
   };
 
   const switchMode = (next: Mode) => {
-    setParams(next === 'channels' ? { q: query, type: 'channels' } : { q: query });
+    setParams(
+      next === 'channels'
+        ? { q: query, type: 'channels' }
+        : { q: query, ...(when !== 'any' ? { when } : {}) },
+    );
   };
 
   const modes: Array<{ value: Mode; label: string }> = [
@@ -136,6 +154,13 @@ export function ResultsPage() {
           </div>
           {search.data ? (
             <p className="pb-1 text-[11px] tabular-nums tracking-wide text-faint">{countLabel}</p>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-2 pb-4">
+          <SearchWhenButton value={when} onChange={setWhen} disabled={mode === 'channels'} />
+          {mode === 'videos' && when !== 'any' ? (
+            <p className="text-[11px] text-faint">{t('search.whenApplied')}</p>
           ) : null}
         </div>
 

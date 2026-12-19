@@ -10,6 +10,8 @@ import {
   FILTERED_ERROR,
   type Language,
   LanguageSchema,
+  type SearchWhen,
+  SearchWhenSchema,
 } from '@murakebe/shared';
 import Fastify from 'fastify';
 import {
@@ -84,6 +86,13 @@ function readContinuation(query: unknown): string | undefined {
   return token.length > 0 && token.length <= 128 ? token : undefined;
 }
 
+/** Unknown time filters fall back to "any" instead of failing the search. */
+function readWhen(query: unknown): SearchWhen {
+  const value = (query as { when?: unknown } | null | undefined)?.when;
+  const parsed = SearchWhenSchema.safeParse(value);
+  return parsed.success ? parsed.data : 'any';
+}
+
 function invalidContinuation(reply: {
   code: (status: number) => { send: (body: unknown) => unknown };
 }) {
@@ -143,11 +152,12 @@ app.get('/api/search', async (request, reply) => {
   const q = query.trim().slice(0, 200);
   const lang = readLanguage(request.query);
   const continuation = readContinuation(request.query);
+  const when = readWhen(request.query);
   const rules = readRules(request);
   const channels = readChannels(request);
 
   try {
-    return await filterSearchResponse(await searchVideos(q, lang, continuation), rules, {
+    return await filterSearchResponse(await searchVideos(q, lang, continuation, when), rules, {
       lang,
       channels,
     });
@@ -160,10 +170,18 @@ app.get('/api/search', async (request, reply) => {
       try {
         const results = await searchWithYtDlp(q, lang);
         request.log.info({ q, results: results.length }, 'search served by yt-dlp fallback');
-        return await filterSearchResponse({ query: q, results, continuation: null }, rules, {
-          lang,
-          channels,
-        });
+        return await filterSearchResponse(
+          {
+            query: q,
+            // yt-dlp ignores the date filter, so a filtered search must not
+            // fall through to it silently: return nothing rather than wrong
+            // results (the UI shows the normal empty state).
+            results: when === 'any' ? results : [],
+            continuation: null,
+          },
+          rules,
+          { lang, channels },
+        );
       } catch (fallbackError) {
         request.log.error({ err: fallbackError, q }, 'yt-dlp search fallback failed');
       }

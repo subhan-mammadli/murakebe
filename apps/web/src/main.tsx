@@ -17,6 +17,7 @@ import { i18n } from '@/i18n';
 import { initKids } from '@/lib/kids';
 import { bootstrapNative } from '@/lib/native';
 import { queryClient } from '@/lib/queryClient';
+import { initTheme } from '@/lib/theme';
 
 // Metadata is fetched in the current language, so cached results cannot be
 // reused after a switch.
@@ -28,6 +29,7 @@ const container = document.getElementById('root');
 if (!container) throw new Error('Root container missing');
 
 async function start() {
+  initTheme();
   await bootstrapNative();
   void initKids();
 

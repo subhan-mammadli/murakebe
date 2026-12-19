@@ -134,10 +134,6 @@ function pickVideoFormats(formats: YtFormat[]): YtFormat[] {
   return [...byHeight.values()].sort((a, b) => (b.height ?? 0) - (a.height ?? 0)).slice(0, 4);
 }
 
-function pickAudioFormat(formats: YtFormat[]): YtFormat | null {
-  return pickAudioTracks(formats)[0]?.format ?? null;
-}
-
 export interface AudioCandidate {
   format: YtFormat;
   language: string;

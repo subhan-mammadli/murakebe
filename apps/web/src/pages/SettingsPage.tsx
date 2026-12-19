@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Moon, RefreshCw, Sun } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,8 +7,8 @@ import { GirihPattern } from '@/components/GirihPattern';
 import { MurakebeMark } from '@/components/MurakebeMark';
 import { ParentPanel } from '@/components/ParentPanel';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ThemeGallery } from '@/components/ThemeGallery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useTheme } from '@/hooks/useTheme';
 import { LOCALES } from '@/i18n/registry';
 import { useLanguage } from '@/i18n/useLanguage';
 import { api } from '@/lib/api';
@@ -73,7 +73,6 @@ function Row({
 export function SettingsPage() {
   const { t } = useTranslation();
   const { language, languages, setLanguage } = useLanguage();
-  const { theme, setTheme } = useTheme();
   const settings = useSettings();
   const telemetry = useTelemetry();
   const kids = useKids();
@@ -139,21 +138,7 @@ export function SettingsPage() {
 
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.appearanceSection')}</p>
-            <Row
-              label={t('settings.appearanceRow')}
-              description={t('settings.appearanceDescription')}
-            >
-              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
-                <Pill active={theme === 'dark'} onClick={() => setTheme('dark')}>
-                  <Moon size={13} strokeWidth={1.7} aria-hidden="true" />
-                  {t('theme.dark')}
-                </Pill>
-                <Pill active={theme === 'light'} onClick={() => setTheme('light')}>
-                  <Sun size={13} strokeWidth={1.7} aria-hidden="true" />
-                  {t('theme.light')}
-                </Pill>
-              </div>
-            </Row>
+            <ThemeGallery />
           </section>
 
           <section className="border-t border-line py-5">

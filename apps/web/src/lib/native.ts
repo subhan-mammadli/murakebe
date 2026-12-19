@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
-import type { Theme } from '@/hooks/useTheme';
+export type ThemeMode = 'dark' | 'light';
 
 export interface NativeDownloadOptions {
   id: string;
@@ -154,7 +154,7 @@ export function apiUrl(path: string): string {
   return path.startsWith('http') ? path : `${apiBase}${path}`;
 }
 
-export function syncStatusBar(theme: Theme): void {
+export function syncStatusBar(theme: ThemeMode): void {
   if (!isNative()) return;
   void StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }).catch(() => {
     /* the status bar is cosmetic; ignore failures */

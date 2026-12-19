@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* A theme package may switch the bundled font pair; both files are local. */
+[data-theme-font="geist"] .wordmark,
+[data-theme-font="geist"] .tagline,
+[data-theme-font="geist"] .eyebrow,
+[data-theme-font="geist"] h1,
+[data-theme-font="geist"] h2,
+[data-theme-font="geist"] h3 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+[data-theme-font="geist"] .wordmark {
+  letter-spacing: -0.05em;
+}
+
 :root {
   color-scheme: dark;
 

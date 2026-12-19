@@ -111,9 +111,9 @@ function downloadArgs(
     ? 'b[ext=mp4][vcodec=h264]/b[ext=mp4]/b'
     : merge
       ? explicitAudio
-        // No `*` and no fallback: a chosen language must never silently
-        // become another track or the progressive muxed format.
-        ? `bv[height<=${height}][ext=mp4][vcodec^=avc1]+${explicitAudio}`
+        ? // No `*` and no fallback: a chosen language must never silently
+          // become another track or the progressive muxed format.
+          `bv[height<=${height}][ext=mp4][vcodec^=avc1]+${explicitAudio}`
         : `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[height<=${height}][ext=mp4]/b`
       : `b[height<=${Math.min(height, 720)}][ext=mp4]/b`;
   const useMerge = !external && merge;

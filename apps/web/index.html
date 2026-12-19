@@ -25,8 +25,23 @@
             return legacy;
           };
           const theme = read('murakebe-theme');
-          if (theme === 'light' || theme === 'dark') {
-            document.documentElement.dataset.theme = theme;
+          if (theme && theme !== 'light' && theme !== 'dark') {
+            document.documentElement.dataset.themeId = theme;
+          }
+          const storedMode = read('murakebe-theme-mode');
+          const mode =
+            storedMode === 'light' || storedMode === 'dark'
+              ? storedMode
+              : theme === 'light' || theme === 'dark'
+                ? theme
+                : null;
+          if (mode) {
+            document.documentElement.dataset.theme = mode;
+          }
+          const storedBg = read('murakebe-theme-bg');
+          if (storedBg && /^#[0-9a-f]{6}$/i.test(storedBg)) {
+            document.documentElement.style.backgroundColor = storedBg;
+            document.documentElement.style.setProperty('--bg', storedBg);
           }
           const language = read('murakebe-language');
           if (language === 'en' || language === 'tr') {

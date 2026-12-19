@@ -16,7 +16,7 @@ export function Brand({ className }: { className?: string }) {
   return (
     <Link
       to="/"
-      aria-label={t('common.home')}
+      aria-label={isKidsEdition() ? 'Murakebe Kids home' : t('common.home')}
       className={cn('group flex shrink-0 items-center gap-2.5', className)}
     >
       <MurakebeMark

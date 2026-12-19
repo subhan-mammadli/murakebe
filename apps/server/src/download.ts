@@ -107,13 +107,14 @@ function downloadArgs(
   const external = !isYouTubeUrl(sourceUrl);
   const explicitAudio =
     request.audio && /^[A-Za-z0-9_.-]{1,64}$/.test(request.audio) ? request.audio : null;
-  const chosenAudio = explicitAudio ?? 'ba[ext=m4a]';
   const format = external
     ? 'b[ext=mp4][vcodec=h264]/b[ext=mp4]/b'
     : merge
-      ? `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+${chosenAudio}${
-          explicitAudio ? '' : `/b[height<=${height}][ext=mp4]/b`
-        }`
+      ? explicitAudio
+        // No `*` and no fallback: a chosen language must never silently
+        // become another track or the progressive muxed format.
+        ? `bv[height<=${height}][ext=mp4][vcodec^=avc1]+${explicitAudio}`
+        : `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[height<=${height}][ext=mp4]/b`
       : `b[height<=${Math.min(height, 720)}][ext=mp4]/b`;
   const useMerge = !external && merge;
 

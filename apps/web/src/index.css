@@ -15,6 +15,23 @@
   letter-spacing: -0.05em;
 }
 
+/* Ornament styles are data attributes, never injected CSS. */
+[data-theme-ornament="none"] {
+  --ornament-rule: 0;
+}
+
+[data-theme-ornament="hairline"] {
+  --ornament-rule: 1px;
+}
+
+[data-theme-ornament="tezhip"] {
+  --ornament-rule: 1px;
+}
+
+[data-theme-ornament="seal"] {
+  --ornament-rule: 2px;
+}
+
 :root {
   color-scheme: dark;
 

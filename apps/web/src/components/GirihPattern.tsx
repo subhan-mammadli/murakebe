@@ -46,9 +46,10 @@ export function GirihPattern({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
+      data-ornament={theme.ornament}
       className={
         className ??
-        'pointer-events-none fixed inset-0 -z-10 text-gold opacity-[0.05] [mask-image:radial-gradient(ellipse_at_50%_45%,black_35%,transparent_88%)]'
+        'pointer-events-none fixed inset-0 -z-10 text-gold opacity-[var(--motif-opacity,0.05)] [mask-image:radial-gradient(ellipse_at_50%_45%,black_35%,transparent_88%)]'
       }
     >
       <svg width="100%" height="100%" role="presentation">

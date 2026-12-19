@@ -107,6 +107,17 @@ test('reconcile carries unfinished one-off tasks without duplicating', () => {
     newId,
   });
   assert.equal(second.filter((entry) => entry.date === '2026-12-19').length, 1);
+
+  // The next day must carry it once, not clone the already carried copy too.
+  const third = reconcileTasks({
+    tasks: second,
+    routines: [],
+    today: '2026-12-20',
+    now: 3000,
+    newId,
+  });
+  assert.equal(third.filter((entry) => entry.date === '2026-12-20').length, 1);
+  assert.equal(third.filter((entry) => entry.date === '2026-12-19').length, 1);
 });
 
 test('summary splits open, carried and done', () => {

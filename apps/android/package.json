@@ -7,7 +7,9 @@
     "sync": "cap sync android",
     "open": "cap open android",
     "build:debug": "cap sync android && cd android && ./gradlew assembleDebug",
-    "build:release": "cap sync android && cd android && ./gradlew assembleRelease"
+    "build:release": "cap sync android && cd android && ./gradlew assembleRelease",
+    "build:kids": "cap sync android && cd android && ./gradlew assembleKidsDebug",
+    "build:kids:release": "cap sync android && cd android && ./gradlew assembleKidsRelease"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

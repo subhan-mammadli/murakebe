@@ -192,6 +192,7 @@ function RoutineForm() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!title.trim()) return;
+    if (kind === 'weekdays' && days.length === 0) return;
     const schedule: RoutineSchedule =
       kind === 'weekdays'
         ? {
@@ -276,7 +277,11 @@ function RoutineForm() {
         </label>
       ) : null}
 
-      <button type="submit" className="btn-gold">
+      <button
+        type="submit"
+        disabled={kind === 'weekdays' && days.length === 0}
+        className="btn-gold disabled:opacity-60"
+      >
         <Plus size={13} strokeWidth={2} aria-hidden="true" />
         {t('tasks.addRoutine')}
       </button>

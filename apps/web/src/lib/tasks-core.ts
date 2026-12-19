@@ -21,6 +21,8 @@ export interface Task {
   routineId?: string;
   /** Original date when an unfinished one-off task was carried forward. */
   carriedFrom?: string;
+  /** Date this task was carried to, so it is never carried twice. */
+  carriedTo?: string;
 }
 
 export type RoutineSchedule =
@@ -145,12 +147,16 @@ export function reconcileTasks({ tasks, routines, today, now, newId }: Reconcile
       .map((task) => `${task.routineId ?? 'task'}:${task.carriedFrom}:${task.title}`),
   );
   for (const task of next) {
-    if (task.date >= today || task.done || task.routineId) continue;
+    if (task.date >= today || task.done || task.routineId || task.carriedTo) continue;
     const key = `task:${task.date}:${task.title}`;
     if (carried.has(key)) continue;
     carried.add(key);
+    // Mark the source so a second reconcile (or the next day) cannot create
+    // another copy of the same unfinished task.
+    task.carriedTo = today;
+    const { carriedTo: _carriedTo, ...rest } = task;
     next.push({
-      ...task,
+      ...rest,
       id: newId(),
       date: today,
       carriedFrom: task.carriedFrom ?? task.date,
@@ -181,5 +187,5 @@ export function summarizeDay(tasks: Task[], today: string): DaySummary {
 /** Keeps finished days for the archive but caps storage at 90 days. */
 export function pruneOldTasks(tasks: Task[], today: string, days = 90): Task[] {
   const cutoff = addDays(today, -days);
-  return tasks.filter((task) => task.date >= cutoff || !task.done);
+  return tasks.filter((task) => task.date >= cutoff || (!task.done && !task.carriedTo));
 }

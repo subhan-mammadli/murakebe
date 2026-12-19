@@ -87,7 +87,9 @@ function downloadArgs(
     return [
       ...common,
       '-f',
-      audio ? `${audio}/ba/b` : 'ba/b',
+      // An explicit language choice must never silently fall back to another
+      // track; without one, yt-dlp's best-audio default is used.
+      audio ?? 'ba/b',
       '--extract-audio',
       '--audio-format',
       'mp3',
@@ -103,12 +105,15 @@ function downloadArgs(
   // TikTok and Instagram serve combined progressive files. Prefer H.264 so the
   // result plays in common browsers; the requested height is only a hint.
   const external = !isYouTubeUrl(sourceUrl);
-  const chosenAudio =
-    request.audio && /^[A-Za-z0-9_.-]{1,64}$/.test(request.audio) ? request.audio : 'ba[ext=m4a]';
+  const explicitAudio =
+    request.audio && /^[A-Za-z0-9_.-]{1,64}$/.test(request.audio) ? request.audio : null;
+  const chosenAudio = explicitAudio ?? 'ba[ext=m4a]';
   const format = external
     ? 'b[ext=mp4][vcodec=h264]/b[ext=mp4]/b'
     : merge
-      ? `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+${chosenAudio}/b[height<=${height}][ext=mp4]/b`
+      ? `bv*[height<=${height}][ext=mp4][vcodec^=avc1]+${chosenAudio}${
+          explicitAudio ? '' : `/b[height<=${height}][ext=mp4]/b`
+        }`
       : `b[height<=${Math.min(height, 720)}][ext=mp4]/b`;
   const useMerge = !external && merge;
 

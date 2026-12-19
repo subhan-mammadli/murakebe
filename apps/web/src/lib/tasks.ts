@@ -176,10 +176,9 @@ export function ensureToday(): void {
     }),
     today,
   );
-  const unchanged =
-    tasks.length === state.tasks.length &&
-    tasks.every((task, index) => task.id === state.tasks[index]?.id);
-  if (unchanged && state.tasks.length > 0) return;
+  // Compare full content, not just ids: carrying also stamps `carriedTo` on
+  // the source task.
+  if (JSON.stringify(tasks) === JSON.stringify(state.tasks)) return;
   persist({ ...state, tasks: tasks.slice(-MAX_TASKS) });
 }
 

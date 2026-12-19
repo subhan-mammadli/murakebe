@@ -6,6 +6,7 @@ import { KidsGate } from '@/components/KidsGate';
 import { useKids } from '@/lib/kids';
 import { isKidsEdition } from '@/lib/native';
 import { refreshCatalog } from '@/lib/spiritual';
+import { ensureToday } from '@/lib/tasks';
 import { sendPingIfDue } from '@/lib/telemetry';
 import { ChannelPage } from '@/pages/ChannelPage';
 import { ExternalPage } from '@/pages/ExternalPage';
@@ -24,6 +25,7 @@ export function App() {
 
   useEffect(() => {
     if (!isKidsEdition()) void sendPingIfDue();
+    ensureToday();
     void refreshCatalog();
   }, []);
 

@@ -697,12 +697,20 @@ if (existsSync(webDist)) {
   await app.register(fastifyStatic, {
     root: webDist,
     prefix: '/',
-    wildcard: false,
+    // Wildcard routes resolve files added after boot. Without this, a rebuild
+    // while the server is running makes the new hashed bundle 404 and the SPA
+    // fallback returns index.html as JavaScript, which shows a black screen.
+    wildcard: true,
     decorateReply: true,
   });
 
   app.setNotFoundHandler((request, reply) => {
-    if (request.raw.url?.startsWith('/api/')) {
+    const path = (request.raw.url ?? '').split('?')[0] ?? '';
+    if (path.startsWith('/api/')) {
+      return reply.code(404).send({ error: 'not_found', message: 'Not found' });
+    }
+    // A missing asset is not a route: never answer it with index.html.
+    if (path.startsWith('/assets/') || /\.[a-z0-9]{2,8}$/i.test(path)) {
       return reply.code(404).send({ error: 'not_found', message: 'Not found' });
     }
     return reply.sendFile('index.html');

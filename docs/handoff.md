@@ -2,6 +2,42 @@
 
 ## Status
 
+- Search upload-date filter, description cleanup, TikTok/Instagram watch
+  layout and native external downloads landed 2026-12-19:
+  - `SearchWhenSchema` (`any|hour|today|week|month|year`) in
+    `packages/shared`; `/api/search?...&when=` maps to youtubei.js
+    `upload_date` (`hour` uses YouTube's narrowest bucket, Today); the
+    yt-dlp fallback never silently ignores a date filter (it returns an empty
+    list instead of wrong results). Web: `SearchWhenButton` on Results, `when`
+    in the URL, reset on every new search.
+  - `cleanDescription` (`packages/shared/src/description.ts`, tested) turns
+    `<br>`/block tags into line breaks, strips tags and decodes common
+    entities once; used by the server (video/channel/playlist/external) and
+    mirrored in `Description.kt` for Android.
+  - `ExternalInfoSchema.description` added; the server extracts it with
+    yt-dlp, filters on it, and the external download route resolves metadata
+    first when rules exist. `ExternalPage` now has the watch-page layout
+    (title, uploader, player, share, MP4/MP3 download, collapsible caption,
+    original-post link); on Android the download runs through the new
+    `downloadExternal` bridge + `AndroidDownloader.runExternal`.
+    Verified: `pnpm typecheck`, `pnpm test` (shared 21, web 9, kids 10),
+    `npx biome check .`, `pnpm --filter @murakebe/web build`,
+    `bash scripts/smoke.sh`, Android `testStandardDebugUnitTest` +
+    `testKidsDebugUnitTest` + both debug APKs. Live probe: `/api/video` has no
+    `<br>`/entities; `when=week|today` returns filtered dates; continuation
+    still pages.
+- Today tasks/routines landed 2026-12-19: pure `tasks-core.ts` (local date
+  keys, DST-safe day maths, routine schedules, carry-over, prune) with 6
+  tests, local store `tasks.ts`, `/tasks` page (add/toggle/remove, routines with
+  daily/weekdays/interval, pause/remove, past days), header link and a home
+  summary card. Nothing is sent to the server or telemetry.
+- Spiritual catalogue panel landed 2026-12-19: repo-managed
+  `packages/shared/spiritual/catalog.json` validated by
+  `SpiritualCatalogSchema` + tests (unique ids, hadiths must have a source),
+  bundled as the offline fallback, refreshed from GitHub after local 04:00 once
+  a day (conditional GET, ETag, 10 s timeout, last good copy on failure), and a
+  `/spiritual` page (Dua/Zikir/Hadis tabs, Arabic RTL text, TR/EN). Opening an
+  item is never reported.
 - v0.1.3 published: <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.3>
   with `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
   `SHA256SUMS.txt`. This release ships the keyword filter (desktop + Android).
@@ -138,21 +174,19 @@
 
 ## Next single task
 
-1. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part of
-   the approved parental-filter plan): create D1, apply `schema.sql`, set
+1. **Audio language selector (dubbing vs original)** (next item of the feature
+   plan at `/home/sancakdar/.opencode/plan/murakebe-fikirler.md`): default
+   original audio, pick a dubbed track under the video, only show the row when
+   more than one audio track exists, never auto-select a dub. Start with a real
+   multi-audio video and inspect the yt-dlp format list before coding.
+2. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
+   of the parental-filter plan): create D1, apply `schema.sql`, set
    `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy
    `apps/kids`, rebuild the Kids APK with
    `MURAKABE_KIDS_API_URL=https://…`, and test on a phone: parent Google
    sign-in, rule save, pairing code/QR, device config, revoke → locked screen,
    app-data clear → locked screen. Add the Kids disclosure to the public site
    before releasing `murakebe-kids.apk`.
-2. **YouTube description cleanup + TikTok/Instagram watch-page redesign**
-   (first item of the approved feature plan at
-   `/home/sancakdar/.opencode/plan/murakebe-fikirler.md` after releasing
-   v0.1.3): full descriptions with `<br>`/entities cleaned, and the external
-   page redesigned like the YouTube watch page with MP4/MP3 download. Then,
-   one per session: audio language selector, search time filter,
-   task/routine manager, repo-backed Dua/Zikir panel.
 3. Lite (#3–#5) stays an external fork; do not implement it here.
 
 ## Blockers / known limits

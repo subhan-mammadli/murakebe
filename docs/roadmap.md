@@ -72,6 +72,20 @@ Spec locked:
   about it without overblocking incidental mentions; `BoraLo Ailesi` /
   `Bora Kontaş` (metadata-invisible) can be blocked manually.
 
+## 2d. Feature plan follow-ups (2026-12-19)
+
+- Upload-date search filter: done (`SearchWhenSchema`, `when` query, Results
+  button; yt-dlp fallback returns nothing rather than unfiltered results).
+- Full YouTube descriptions with `<br>`/entity cleanup: done (shared
+  `cleanDescription`, server + Android `Description.kt`).
+- TikTok/Instagram watch-page redesign + MP4/MP3 download: done (caption in
+  the API, filter on caption, Android `downloadExternal` bridge).
+- Today tasks/routines: done (local-only `/tasks`, pure core + tests).
+- Spiritual (Dua/Zikir/Hadis) panel: done (repo catalogue, 04:00 refresh,
+  schema + tests).
+- Remaining from the plan: audio language selector (dubbing vs original),
+  then a device/browser polish pass.
+
 ## 2c. Murakebe Kids — separate APK + parent web page (approved plan)
 
 Delivery order: (1) done above; (2) backend + parent page **done 2026-12-17**;

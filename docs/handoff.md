@@ -2,10 +2,22 @@
 
 ## Status
 
-- 0.1.5 built locally on 2026-12-20 (committed as `9591686`, release not
-  cut yet): PiP/background play, the long-media-read fix, the playlist/history
-  ornament pass and the Instagram link hint. All artifacts were rebuilt with
-  `versionCode 6` / `versionName 0.1.5`.
+- v0.1.5 published 2026-12-20:
+  <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.5> with
+  `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +
+  `SHA256SUMS.txt`. Latest-download URLs return 200 and the downloaded APK
+  hash matches the sums file. The AppImage was launched before publishing
+  (`/api/health` = 0.1.5, UI 200). APK hashes:
+  `murakebe.apk` `1c24ba13dca5f220a0f1048d7978a6658ee0ec21956ffe9d8ac63580e9e937fb`,
+  `Murakebe.AppImage` `75adebfee7e67b46e40bb28bd14c7691835fc28870e471e97b146bc8b9482877`,
+  `Murakebe.deb` `1f8e59145d10d199ab6dd11fe3319c9513ea47ca7572696ae891c7f588bcf39e`,
+  `Murakebe.exe` `0efd10fa6bdcdc8d46a7d8eca215959afbd17d52226cffba02e270fc6805dbe4`.
+  The .exe needed `ELECTRON_BUILDER_COMPRESSION_LEVEL=5` (known 7.6 GB
+  machine limit).
+- 0.1.5 built locally on 2026-12-20 (committed as `9591686`): PiP/background
+  play, the long-media-read fix, the playlist/history ornament pass and the
+  Instagram link hint. All artifacts were rebuilt with `versionCode 6` /
+  `versionName 0.1.5`.
 - Background playback + PiP landed 2026-12-20 (unreleased after v0.1.4):
   `MainActivity.onUserLeaveHint` enters picture-in-picture while the web
   player reports active playback, `supportsPictureInPicture` is in the

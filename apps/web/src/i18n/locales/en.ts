@@ -235,6 +235,7 @@ export const en = {
     savedTo: 'Saved to {{location}}',
   },
   settings: {
+    updateSection: 'Updates',
     eyebrow: 'Settings',
     title: 'Settings',
     intro: 'A few quiet controls. Everything is stored on this device.',
@@ -505,6 +506,22 @@ export const en = {
     addedToday: 'Added today',
     reviewed: 'reviewed',
     localNote: 'Words stay on this device; nothing is sent to the server or telemetry.',
+  },
+  update: {
+    title: 'Check for updates',
+    check: 'Check',
+    checking: 'Checking…',
+    available: 'Version {{version}} is available',
+    current: 'You are on the latest version.',
+    error: 'Could not check for updates right now.',
+    nativeNote:
+      'Android shows its own install confirmation; murakebe only downloads the APK and opens it.',
+    desktopNote: 'Download the new build from the releases page and replace the old file.',
+    install: 'Download and install',
+    downloading: 'Downloading…',
+    download: 'Open the download',
+    allowInstall: 'Allow installs',
+    downloadFailed: 'The update download failed. Try again.',
   },
   external: {
     eyebrow: 'TikTok / Instagram',

@@ -99,6 +99,22 @@ interface MurakebeBridge {
 
 const Murakebe = registerPlugin<MurakebeBridge>('Murakebe');
 
+interface UpdaterBridge {
+  canInstall(): Promise<{ canInstall: boolean }>;
+  openInstallSettings(): Promise<void>;
+  installUpdate(options: { url: string; version: string }): Promise<{ started: boolean }>;
+  addListener(
+    eventName: 'updateProgress',
+    listener: (event: { version: string; received: number; total: number }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'updateReady',
+    listener: (event: { version: string; path: string }) => void,
+  ): Promise<PluginListenerHandle>;
+}
+
+const Updater = registerPlugin<UpdaterBridge>('Updater');
+
 let apiBase = '';
 let kidsEdition = false;
 
@@ -149,6 +165,40 @@ export function onNativeMediaCommand(
   listener: (event: { command: string }) => void,
 ): Promise<PluginListenerHandle> {
   return Murakebe.addListener('mediaCommand', listener);
+}
+
+/** Self-update: Android installs only after its own confirmation screen. */
+export function canInstallUpdate(): Promise<{ canInstall: boolean }> {
+  return Updater.canInstall();
+}
+
+export function openInstallSettings(): Promise<void> {
+  return Updater.openInstallSettings();
+}
+
+export function installUpdate(options: {
+  url: string;
+  version: string;
+}): Promise<{ started: boolean }> {
+  return Updater.installUpdate(options);
+}
+
+export function onUpdateProgress(
+  listener: (event: { version: string; received: number; total: number }) => void,
+): Promise<PluginListenerHandle> {
+  return Updater.addListener('updateProgress', listener);
+}
+
+export function onUpdateReady(
+  listener: (event: { version: string; path: string }) => void,
+): Promise<PluginListenerHandle> {
+  return Updater.addListener('updateReady', listener);
+}
+
+export interface UpdateProgress {
+  version: string;
+  received: number;
+  total: number;
 }
 
 /** Hand a download to the on-device renderer (see AndroidDownloader.kt). */

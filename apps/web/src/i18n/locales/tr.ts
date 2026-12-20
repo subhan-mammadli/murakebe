@@ -234,6 +234,7 @@ export const tr = {
     savedTo: '{{location}} konumuna kaydedildi',
   },
   settings: {
+    updateSection: 'Güncellemeler',
     eyebrow: 'Ayarlar',
     title: 'Ayarlar',
     intro: 'Birkaç sakin ayar. Her şey bu cihazda saklanır.',
@@ -501,6 +502,22 @@ export const tr = {
     addedToday: 'Bugün eklendi',
     reviewed: 'tekrar edildi',
     localNote: 'Kelimeler bu cihazda kalır; sunucuya veya telemetriye hiçbir şey gitmez.',
+  },
+  update: {
+    title: 'Güncellemeleri kontrol et',
+    check: 'Kontrol et',
+    checking: 'Kontrol ediliyor…',
+    available: '{{version}} sürümü hazır',
+    current: 'En son sürümü kullanıyorsun.',
+    error: 'Şu an güncelleme kontrol edilemedi.',
+    nativeNote:
+      'Kurulumu Android kendi onay ekranında yapar; murakebe yalnızca APK’yı indirip açar.',
+    desktopNote: 'Yeni sürümü indirme sayfasından alıp eski dosyanın yerine koy.',
+    install: 'İndir ve kur',
+    downloading: 'İndiriliyor…',
+    download: 'İndirmeyi aç',
+    allowInstall: 'Kuruluma izin ver',
+    downloadFailed: 'Güncelleme indirilemedi. Tekrar dene.',
   },
   external: {
     eyebrow: 'TikTok / Instagram',

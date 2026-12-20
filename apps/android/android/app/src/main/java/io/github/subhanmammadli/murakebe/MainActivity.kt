@@ -11,6 +11,7 @@ import com.getcapacitor.BridgeActivity
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(MurakebePlugin::class.java)
+        registerPlugin(UpdaterPlugin::class.java)
         super.onCreate(savedInstanceState)
         handleIntent(intent)
     }

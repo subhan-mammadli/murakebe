@@ -9,6 +9,7 @@ import { ParentPanel } from '@/components/ParentPanel';
 import { SettingsHero } from '@/components/SettingsHero';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeGallery } from '@/components/ThemeGallery';
+import { UpdateRow } from '@/components/UpdateRow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { LOCALES } from '@/i18n/registry';
 import { useLanguage } from '@/i18n/useLanguage';
@@ -319,6 +320,11 @@ export function SettingsPage() {
               </p>
             </section>
           )}
+
+          <section className="border-t border-line py-5">
+            <p className="eyebrow mb-3">{t('settings.updateSection')}</p>
+            <UpdateRow />
+          </section>
 
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.aboutSection')}</p>

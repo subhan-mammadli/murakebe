@@ -3,12 +3,15 @@ import { useSyncExternalStore } from 'react';
 import { readStored } from '@/lib/storage';
 import {
   addDays,
+  clockMinutes,
   dateKey,
   isValidDateKey,
+  normalizeClock,
   pruneOldTasks,
   type Routine,
   type RoutineSchedule,
   reconcileTasks,
+  sortTasks,
   summarizeDay,
   type Task,
 } from '@/lib/tasks-core';
@@ -94,7 +97,9 @@ function isTask(value: unknown): value is Task {
     task.title.trim().length > 0 &&
     isValidDateKey(task.date) &&
     typeof task.done === 'boolean' &&
-    typeof task.createdAt === 'number'
+    typeof task.createdAt === 'number' &&
+    (task.time === undefined || normalizeClock(task.time) !== null) &&
+    (task.order === undefined || typeof task.order === 'number')
   );
 }
 
@@ -187,11 +192,14 @@ export function useDaySummary() {
   return summarizeDay(state.tasks, dateKey());
 }
 
-export function addTask(title: string, note?: string): void {
+export function addTask(title: string, note?: string, time?: string): void {
   const cleanTitle = cleanText(title, MAX_TITLE);
   if (!cleanTitle) return;
   const cleanNote = cleanText(note, MAX_NOTE);
+  const clock = normalizeClock(time);
   const state = snapshot();
+  const today = state.tasks.filter((task) => task.date === dateKey());
+  const order = today.reduce((max, task) => Math.max(max, task.order ?? 0), 0) + 1;
   persist({
     ...state,
     tasks: [
@@ -200,11 +208,49 @@ export function addTask(title: string, note?: string): void {
         id: newId(),
         title: cleanTitle,
         ...(cleanNote ? { note: cleanNote } : {}),
+        ...(clock ? { time: clock } : {}),
         date: dateKey(),
         done: false,
         createdAt: Date.now(),
+        order,
       },
     ].slice(-MAX_TASKS),
+  });
+}
+
+/** Set or clear a task's time; `undefined` removes it. */
+export function setTaskTime(id: string, time?: string): void {
+  const clock = normalizeClock(time);
+  const state = snapshot();
+  persist({
+    ...state,
+    tasks: state.tasks.map((task) => {
+      if (task.id !== id) return task;
+      if (clock) return { ...task, time: clock };
+      const { time: _time, ...rest } = task;
+      return rest;
+    }),
+  });
+}
+
+/** Move a task one place up or down inside today's manual order. */
+export function moveTask(id: string, direction: 'up' | 'down'): void {
+  const state = snapshot();
+  const today = dateKey();
+  const ordered = sortTasks(state.tasks.filter((task) => task.date === today));
+  const index = ordered.findIndex((task) => task.id === id);
+  const target = direction === 'up' ? index - 1 : index + 1;
+  if (index < 0 || target < 0 || target >= ordered.length) return;
+  const [moved] = ordered.splice(index, 1);
+  if (!moved) return;
+  ordered.splice(target, 0, moved);
+  const orderById = new Map(ordered.map((task, position) => [task.id, position + 1]));
+  persist({
+    ...state,
+    tasks: state.tasks.map((task) => {
+      const order = orderById.get(task.id);
+      return order == null ? task : { ...task, order };
+    }),
   });
 }
 
@@ -293,4 +339,16 @@ export function pastTaskDates(today = dateKey()): string[] {
 
 export function yesterday(): string {
   return addDays(dateKey(), -1);
+}
+
+/** Scheduled tasks for today that are still open, in clock order. */
+export function upcomingToday(tasks: Task[], now: Date = new Date()): Task[] {
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  return sortTasks(tasks)
+    .filter((task) => {
+      if (task.done) return false;
+      const at = clockMinutes(task.time);
+      return at != null && at >= minutes;
+    })
+    .slice(0, 5);
 }

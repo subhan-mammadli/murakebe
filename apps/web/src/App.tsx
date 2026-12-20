@@ -12,6 +12,7 @@ import { ChannelPage } from '@/pages/ChannelPage';
 import { ExternalPage } from '@/pages/ExternalPage';
 import { HistoryPage } from '@/pages/HistoryPage';
 import { HomePage } from '@/pages/HomePage';
+import { NotesPage } from '@/pages/NotesPage';
 import { PlaylistPage } from '@/pages/PlaylistPage';
 import { ResultsPage } from '@/pages/ResultsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
@@ -19,6 +20,7 @@ import { SpiritualPage } from '@/pages/SpiritualPage';
 import { TasksPage } from '@/pages/TasksPage';
 import { WatchPage } from '@/pages/WatchPage';
 import { WhyCleanPage } from '@/pages/WhyCleanPage';
+import { WordsPage } from '@/pages/WordsPage';
 
 export function App() {
   const kids = useKids();
@@ -45,6 +47,8 @@ export function App() {
         <Route path="/external" element={<ExternalPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/tasks" element={<TasksPage />} />
+        <Route path="/notes" element={<NotesPage />} />
+        <Route path="/words" element={<WordsPage />} />
         <Route path="/spiritual" element={<SpiritualPage />} />
         <Route path="/why-clean" element={<WhyCleanPage />} />
         <Route path="/settings" element={<SettingsPage />} />

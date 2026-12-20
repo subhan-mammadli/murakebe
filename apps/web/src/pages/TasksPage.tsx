@@ -1,4 +1,13 @@
-import { CalendarCheck, Check, ChevronDown, Plus, Repeat, Trash2 } from 'lucide-react';
+import {
+  CalendarCheck,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Plus,
+  Repeat,
+  Trash2,
+} from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -12,9 +21,11 @@ import {
   addRoutine,
   addTask,
   ensureToday,
+  moveTask,
   pastTaskDates,
   removeRoutine,
   removeTask,
+  setTaskTime,
   tasksFor,
   toggleRoutine,
   toggleTask,
@@ -66,10 +77,14 @@ function TaskRow({
   task,
   onToggle,
   onRemove,
+  onMoveUp,
+  onMoveDown,
 }: {
   task: Task;
   onToggle: () => void;
   onRemove: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }) {
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -117,8 +132,56 @@ function TaskRow({
               {t('tasks.fromRoutine')}
             </span>
           ) : null}
+          {task.time ? (
+            <label className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-gold/85">
+              <Clock size={9} strokeWidth={2} aria-hidden="true" />
+              <input
+                type="time"
+                value={task.time}
+                onChange={(event) => setTaskTime(task.id, event.target.value || undefined)}
+                aria-label={t('tasks.timeLabel')}
+                className="w-[52px] bg-transparent text-[10.5px] tabular-nums text-gold/90 outline-none"
+              />
+            </label>
+          ) : (
+            <label className="inline-flex items-center gap-1 text-faint hover:text-muted">
+              <Clock size={9} strokeWidth={2} aria-hidden="true" />
+              <input
+                type="time"
+                value=""
+                onChange={(event) => setTaskTime(task.id, event.target.value || undefined)}
+                aria-label={t('tasks.timeLabel')}
+                className="w-[52px] bg-transparent text-[10.5px] tabular-nums outline-none"
+              />
+            </label>
+          )}
         </div>
       </div>
+
+      {onMoveUp || onMoveDown ? (
+        <div className="flex shrink-0 flex-col">
+          <button
+            type="button"
+            onClick={onMoveUp}
+            disabled={!onMoveUp}
+            aria-label={t('tasks.moveUp')}
+            title={t('tasks.moveUp')}
+            className="grid h-5 w-6 place-items-center rounded text-faint transition-colors hover:text-gold disabled:opacity-30"
+          >
+            <ChevronUp size={12} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onMoveDown}
+            disabled={!onMoveDown}
+            aria-label={t('tasks.moveDown')}
+            title={t('tasks.moveDown')}
+            className="grid h-5 w-6 place-items-center rounded text-faint transition-colors hover:text-gold disabled:opacity-30"
+          >
+            <ChevronDown size={12} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
       <button
         type="button"
@@ -297,6 +360,7 @@ export function TasksPage() {
   const summary = useDaySummary();
   const state = useTasks();
   const [input, setInput] = useState('');
+  const [time, setTime] = useState('');
   const [showDone, setShowDone] = useState(false);
   const [pastOpen, setPastOpen] = useState(false);
   const [, setDayTick] = useState(0);
@@ -323,8 +387,9 @@ export function TasksPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!input.trim()) return;
-    addTask(input);
+    addTask(input, undefined, time || undefined);
     setInput('');
+    setTime('');
   };
 
   return (
@@ -353,6 +418,13 @@ export function TasksPage() {
                 aria-label={t('tasks.addPlaceholder')}
                 maxLength={160}
                 className={INPUT}
+              />
+              <input
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                aria-label={t('tasks.timeLabel')}
+                className={`${INPUT} sm:w-32`}
               />
               <button type="submit" className="btn-gold shrink-0">
                 <Plus size={13} strokeWidth={2} aria-hidden="true" />
@@ -385,12 +457,16 @@ export function TasksPage() {
                 </p>
               ) : (
                 <ul className="mt-1 divide-y divide-line/70">
-                  {summary.today.map((task) => (
+                  {summary.today.map((task, index) => (
                     <TaskRow
                       key={task.id}
                       task={task}
                       onToggle={() => toggleTask(task.id)}
                       onRemove={() => removeTask(task.id)}
+                      {...(index > 0 ? { onMoveUp: () => moveTask(task.id, 'up') } : {})}
+                      {...(index < summary.today.length - 1
+                        ? { onMoveDown: () => moveTask(task.id, 'down') }
+                        : {})}
                     />
                   ))}
                 </ul>

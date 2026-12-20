@@ -1,4 +1,14 @@
-import { ArrowLeft, History, ListTodo, Moon, Settings, Sparkles, Sun } from 'lucide-react';
+import {
+  ArrowLeft,
+  History,
+  Languages,
+  ListTodo,
+  Moon,
+  NotebookPen,
+  Settings,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -45,6 +55,34 @@ const ITEMS = [
     shortKey: 'tasks.nav',
     icon: ListTodo,
     match: (path: string) => path.startsWith('/tasks'),
+  },
+  {
+    to: '/notes',
+    labelKey: 'notes.nav',
+    shortKey: 'notes.nav',
+    icon: NotebookPen,
+    match: (path: string) => path.startsWith('/notes'),
+  },
+  {
+    to: '/words',
+    labelKey: 'words.nav',
+    shortKey: 'words.nav',
+    icon: Languages,
+    match: (path: string) => path.startsWith('/words'),
+  },
+  {
+    to: '/notes',
+    labelKey: 'notes.nav',
+    shortKey: 'notes.nav',
+    icon: NotebookPen,
+    match: (path: string) => path.startsWith('/notes'),
+  },
+  {
+    to: '/words',
+    labelKey: 'words.nav',
+    shortKey: 'words.nav',
+    icon: Languages,
+    match: (path: string) => path.startsWith('/words'),
   },
   {
     to: '/spiritual',

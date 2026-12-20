@@ -21,6 +21,7 @@ import { ApiError, api, shouldRetry } from '@/lib/api';
 import { translateError } from '@/lib/errors';
 import { recordWatch } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
+import { isNative, onNativePipChange } from '@/lib/native';
 import { cn } from '@/lib/utils';
 
 type PlaybackMode = 'ask' | 'clean' | 'ads';
@@ -33,6 +34,7 @@ export function WatchPage() {
   const [mode, setMode] = useState<PlaybackMode>('ask');
   const [adFallback, setAdFallback] = useState(false);
   const [audio, setAudio] = useState<string | null>(null);
+  const [inPip, setInPip] = useState(false);
 
   // The same page component handles every video; a new id gets a new question.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on navigation
@@ -63,6 +65,21 @@ export function WatchPage() {
 
   const video = videoQuery.data;
   useDocumentTitle(video ? `${video.title} — murakebe` : 'murakebe');
+
+  // In PiP only the video may remain: no top bar, title, description or tabs.
+  useEffect(() => {
+    if (!isNative()) return;
+    let mounted = true;
+    let handle: { remove: () => Promise<void> } | undefined;
+    void onNativePipChange(({ inPip: value }) => setInPip(value)).then((listener) => {
+      if (mounted) handle = listener;
+      else void listener.remove();
+    });
+    return () => {
+      mounted = false;
+      void handle?.remove();
+    };
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset scroll on a new video
   useEffect(() => {
@@ -96,17 +113,24 @@ export function WatchPage() {
 
   return (
     <div className="relative flex min-h-svh flex-col">
-      <GirihPattern />
-      <SiteHeader back>
-        <SearchBar
-          onSubmit={runSearch}
-          compact
-          className="max-w-[520px]"
-          placeholder={t('watch.placeholder')}
-        />
-      </SiteHeader>
+      {inPip ? null : <GirihPattern />}
+      {inPip ? null : (
+        <SiteHeader back>
+          <SearchBar
+            onSubmit={runSearch}
+            compact
+            className="max-w-[520px]"
+            placeholder={t('watch.placeholder')}
+          />
+        </SiteHeader>
+      )}
 
-      <main className="relative mx-auto w-full max-w-[1080px] flex-1 px-3 pb-6 pt-5 sm:px-6 sm:pt-8">
+      <main
+        className={cn(
+          'relative mx-auto w-full max-w-[1080px] flex-1',
+          inPip ? 'flex items-center justify-center p-0' : 'px-3 pb-6 pt-5 sm:px-6 sm:pt-8',
+        )}
+      >
         {filtered ? (
           <Notice
             eyebrow={t('watch.unavailableEyebrow')}
@@ -191,7 +215,9 @@ export function WatchPage() {
               ) : video && streamQuery.data ? (
                 <>
                   <Player key={video.id} video={video} stream={streamQuery.data} />
-                  <AudioTrackRow stream={streamQuery.data} selected={audio} onSelect={setAudio} />
+                  {inPip ? null : (
+                    <AudioTrackRow stream={streamQuery.data} selected={audio} onSelect={setAudio} />
+                  )}
                 </>
               ) : streamQuery.isError ? (
                 <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-[14px] border border-gold/25 bg-black px-6 text-center">
@@ -270,135 +296,143 @@ export function WatchPage() {
               ) : null}
             </div>
 
-            <section className="mt-6 sm:mt-8">
-              {video ? (
-                <>
-                  <h1 className="max-w-4xl text-[19px] font-semibold leading-[1.35] tracking-[-0.01em] text-fg sm:text-[24px] sm:leading-[1.3]">
-                    {video.title}
-                  </h1>
+            {inPip ? null : (
+              <section className="mt-6 sm:mt-8">
+                {video ? (
+                  <>
+                    <h1 className="max-w-4xl text-[19px] font-semibold leading-[1.35] tracking-[-0.01em] text-fg sm:text-[24px] sm:leading-[1.3]">
+                      {video.title}
+                    </h1>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
-                    {(() => {
-                      const channelBody = (
-                        <>
-                          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gold/30 bg-surface-2 transition-colors group-hover/channel:border-gold/55 sm:h-10 sm:w-10">
-                            {video.channel.avatar ? (
-                              <img
-                                src={video.channel.avatar}
-                                alt=""
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="grid h-full w-full place-items-center">
-                                <StarMark size={8} className="text-gold/50" />
-                              </div>
-                            )}
+                    <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+                      {(() => {
+                        const channelBody = (
+                          <>
+                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gold/30 bg-surface-2 transition-colors group-hover/channel:border-gold/55 sm:h-10 sm:w-10">
+                              {video.channel.avatar ? (
+                                <img
+                                  src={video.channel.avatar}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="grid h-full w-full place-items-center">
+                                  <StarMark size={8} className="text-gold/50" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0 text-left">
+                              <p className="truncate text-[13.5px] font-medium text-fg transition-colors group-hover/channel:text-gold-bright sm:text-[14px]">
+                                {video.channel.name}
+                              </p>
+                              <p className="mt-0.5 text-[11.5px] text-muted sm:text-[12px]">
+                                {[video.viewsText, video.publishedText].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
+                          </>
+                        );
+
+                        return video.channel.id ? (
+                          <Link
+                            to={`/channel/${encodeURIComponent(video.channel.id)}`}
+                            className="group/channel flex min-w-0 items-center gap-3 rounded-full pr-2 transition-opacity hover:opacity-95"
+                          >
+                            {channelBody}
+                          </Link>
+                        ) : (
+                          <div className="group/channel flex min-w-0 items-center gap-3">
+                            {channelBody}
                           </div>
-                          <div className="min-w-0 text-left">
-                            <p className="truncate text-[13.5px] font-medium text-fg transition-colors group-hover/channel:text-gold-bright sm:text-[14px]">
-                              {video.channel.name}
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] text-muted sm:text-[12px]">
-                              {[video.viewsText, video.publishedText].filter(Boolean).join(' · ')}
-                            </p>
-                          </div>
-                        </>
-                      );
+                        );
+                      })()}
 
-                      return video.channel.id ? (
-                        <Link
-                          to={`/channel/${encodeURIComponent(video.channel.id)}`}
-                          className="group/channel flex min-w-0 items-center gap-3 rounded-full pr-2 transition-opacity hover:opacity-95"
-                        >
-                          {channelBody}
-                        </Link>
-                      ) : (
-                        <div className="group/channel flex min-w-0 items-center gap-3">
-                          {channelBody}
-                        </div>
-                      );
-                    })()}
-
-                    <div className="ml-auto flex items-center gap-2">
-                      <ShareButton id={video.id} title={video.title} />
-                      {mode === 'clean' ? (
-                        <DownloadButton
-                          id={video.id}
-                          audio={audio}
-                          qualities={
-                            streamQuery.data?.mode === 'dash'
-                              ? (streamQuery.data.qualities ?? [])
-                              : []
-                          }
-                        />
-                      ) : null}
+                      <div className="ml-auto flex items-center gap-2">
+                        <ShareButton id={video.id} title={video.title} />
+                        {mode === 'clean' ? (
+                          <DownloadButton
+                            id={video.id}
+                            audio={audio}
+                            qualities={
+                              streamQuery.data?.mode === 'dash'
+                                ? (streamQuery.data.qualities ?? [])
+                                : []
+                            }
+                          />
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
 
-                  {video.description ? (
-                    <div className="mt-6 border-t border-line-strong sm:mt-7">
+                    {video.description ? (
+                      <div className="mt-6 border-t border-line-strong sm:mt-7">
+                        <button
+                          type="button"
+                          onClick={() => setDescriptionOpen((value) => !value)}
+                          aria-expanded={descriptionOpen}
+                          className="flex w-full items-center gap-2 py-3.5 text-left"
+                        >
+                          <StarMark size={5} className="text-gold/60" />
+                          <span className="eyebrow">{t('watch.description')}</span>
+                          <ChevronDown
+                            size={15}
+                            strokeWidth={1.6}
+                            className={cn(
+                              'ml-auto text-muted transition-transform duration-300',
+                              descriptionOpen && 'rotate-180',
+                            )}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {descriptionOpen ? (
+                          <div className="max-w-3xl whitespace-pre-wrap pb-7 text-[13px] leading-relaxed text-muted">
+                            {video.description}
+                          </div>
+                        ) : (
+                          <p className="line-clamp-2 mb-4 max-w-3xl text-[12.5px] leading-relaxed text-muted/75">
+                            {video.description}
+                          </p>
+                        )}
+                      </div>
+                    ) : null}
+                  </>
+                ) : videoQuery.isError ? (
+                  <Notice
+                    eyebrow={t('watch.unavailableEyebrow')}
+                    title={t('watch.loadErrorTitle')}
+                    message={translateError(t, videoQuery.error)}
+                    action={
                       <button
                         type="button"
-                        onClick={() => setDescriptionOpen((value) => !value)}
-                        aria-expanded={descriptionOpen}
-                        className="flex w-full items-center gap-2 py-3.5 text-left"
+                        className="btn-gold"
+                        onClick={() => videoQuery.refetch()}
                       >
-                        <StarMark size={5} className="text-gold/60" />
-                        <span className="eyebrow">{t('watch.description')}</span>
-                        <ChevronDown
-                          size={15}
-                          strokeWidth={1.6}
-                          className={cn(
-                            'ml-auto text-muted transition-transform duration-300',
-                            descriptionOpen && 'rotate-180',
-                          )}
-                          aria-hidden="true"
-                        />
+                        {t('common.tryAgain')}
                       </button>
+                    }
+                  />
+                ) : (
+                  <div
+                    className="mt-7 space-y-3"
+                    role="status"
+                    aria-busy="true"
+                    aria-label={t('watch.loadingDetails')}
+                  >
+                    <div className="skeleton h-6 w-3/4 rounded-sm" />
+                    <div className="skeleton h-4 w-40 rounded-sm" />
+                  </div>
+                )}
+              </section>
+            )}
 
-                      {descriptionOpen ? (
-                        <div className="max-w-3xl whitespace-pre-wrap pb-7 text-[13px] leading-relaxed text-muted">
-                          {video.description}
-                        </div>
-                      ) : (
-                        <p className="line-clamp-2 mb-4 max-w-3xl text-[12.5px] leading-relaxed text-muted/75">
-                          {video.description}
-                        </p>
-                      )}
-                    </div>
-                  ) : null}
-                </>
-              ) : videoQuery.isError ? (
-                <Notice
-                  eyebrow={t('watch.unavailableEyebrow')}
-                  title={t('watch.loadErrorTitle')}
-                  message={translateError(t, videoQuery.error)}
-                  action={
-                    <button type="button" className="btn-gold" onClick={() => videoQuery.refetch()}>
-                      {t('common.tryAgain')}
-                    </button>
-                  }
-                />
-              ) : (
-                <div
-                  className="mt-7 space-y-3"
-                  role="status"
-                  aria-busy="true"
-                  aria-label={t('watch.loadingDetails')}
-                >
-                  <div className="skeleton h-6 w-3/4 rounded-sm" />
-                  <div className="skeleton h-4 w-40 rounded-sm" />
-                </div>
-              )}
-            </section>
-
-            <div className="flex flex-col items-center gap-3 pb-10 pt-20 opacity-80 sm:pt-28">
-              <StarMark size={6} className="text-gold/35" />
-              <p className="text-[9px] font-medium uppercase tracking-[0.28em] text-faint/70">
-                {t('watch.endOfPage')}
-              </p>
-            </div>
+            {inPip ? null : (
+              <div className="flex flex-col items-center gap-3 pb-10 pt-20 opacity-80 sm:pt-28">
+                <StarMark size={6} className="text-gold/35" />
+                <p className="text-[9px] font-medium uppercase tracking-[0.28em] text-faint/70">
+                  {t('watch.endOfPage')}
+                </p>
+              </div>
+            )}
           </>
         )}
       </main>

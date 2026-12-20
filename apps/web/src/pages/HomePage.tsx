@@ -10,13 +10,14 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { searchTarget } from '@/lib/links';
-import { useDaySummary, useTasks } from '@/lib/tasks';
+import { upcomingToday, useDaySummary, useTasks } from '@/lib/tasks';
 
 export function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const summary = useDaySummary();
   const tasks = useTasks();
+  const upcoming = upcomingToday(summary.today);
   const [canAutoFocus] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches,
   );
@@ -88,34 +89,39 @@ export function HomePage() {
             </div>
           </div>
 
-          {tasks.tasks.length > 0 || tasks.routines.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => navigate('/tasks')}
-              className="plaque relative z-10 mt-9 flex w-full max-w-[440px] items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:border-gold/40"
-            >
-              <span className="medallion grid h-9 w-9 shrink-0 place-items-center">
-                <span className="grid h-full w-full place-items-center rounded-full bg-gold/10 text-gold">
-                  <StarMark size={6} />
-                </span>
+          <button
+            type="button"
+            onClick={() => navigate('/tasks')}
+            className="plaque relative z-10 mt-9 flex w-full max-w-[440px] items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:border-gold/40"
+          >
+            <span className="medallion grid h-9 w-9 shrink-0 place-items-center">
+              <span className="grid h-full w-full place-items-center rounded-full bg-gold/10 text-gold">
+                <StarMark size={6} />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-faint">
-                  {t('tasks.todayCard')}
-                </span>
-                <span className="mt-0.5 block truncate text-[12.5px] text-muted">
-                  {summary.remaining > 0
-                    ? t('tasks.summary', { count: summary.remaining })
-                    : t('tasks.allDone')}
-                </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-faint">
+                {t('tasks.todayCard')}
               </span>
-              {summary.today[0] ? (
-                <span className="hidden max-w-[180px] truncate text-[11.5px] text-fg/85 sm:block">
-                  {summary.today[0].title}
-                </span>
-              ) : null}
-            </button>
-          ) : null}
+              <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+                {summary.remaining > 0
+                  ? t('tasks.summary', { count: summary.remaining })
+                  : tasks.tasks.length > 0
+                    ? t('tasks.allDone')
+                    : t('tasks.todayCardEmpty')}
+              </span>
+            </span>
+            {upcoming[0] ? (
+              <span className="hidden max-w-[190px] shrink-0 items-center gap-1.5 truncate text-[11.5px] text-gold/85 sm:flex">
+                <span className="tabular-nums text-gold/70">{upcoming[0].time}</span>
+                {upcoming[0].title}
+              </span>
+            ) : summary.today[0] ? (
+              <span className="hidden max-w-[180px] truncate text-[11.5px] text-fg/85 sm:block">
+                {summary.today[0].title}
+              </span>
+            ) : null}
+          </button>
         </div>
       </main>
 

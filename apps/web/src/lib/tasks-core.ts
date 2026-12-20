@@ -17,6 +17,10 @@ export interface Task {
   done: boolean;
   createdAt: number;
   completedAt?: number;
+  /** Optional local time, `HH:mm`, for reminders and the day timeline. */
+  time?: string;
+  /** Manual order inside the day; lower comes first. */
+  order?: number;
   /** Set when this task was generated from a routine. */
   routineId?: string;
   /** Original date when an unfinished one-off task was carried forward. */
@@ -173,8 +177,46 @@ export interface DaySummary {
   remaining: number;
 }
 
+/** `HH:mm` in 24h form, or null for anything malformed. */
+export function normalizeClock(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+/** Minutes since midnight, for sorting a timed task into the day. */
+export function clockMinutes(value: string | undefined): number | null {
+  const clock = normalizeClock(value);
+  if (!clock) return null;
+  const [hours, minutes] = clock.split(':').map(Number);
+  return (hours ?? 0) * 60 + (minutes ?? 0);
+}
+
+/**
+ * Display order: tasks with a time come first in clock order, the rest keep
+ * their manual order (then creation order). Done tasks keep their place; the
+ * page groups them separately.
+ */
+export function sortTasks(tasks: Task[]): Task[] {
+  return tasks.slice().sort((a, b) => {
+    const at = clockMinutes(a.time);
+    const bt = clockMinutes(b.time);
+    if (at != null && bt != null && at !== bt) return at - bt;
+    if (at != null && bt == null) return -1;
+    if (at == null && bt != null) return 1;
+    const ao = a.order ?? Number.MAX_SAFE_INTEGER;
+    const bo = b.order ?? Number.MAX_SAFE_INTEGER;
+    if (ao !== bo) return ao - bo;
+    return a.createdAt - b.createdAt;
+  });
+}
+
 export function summarizeDay(tasks: Task[], today: string): DaySummary {
-  const current = tasks.filter((task) => task.date === today);
+  const current = sortTasks(tasks.filter((task) => task.date === today));
   const done = current.filter((task) => task.done);
   return {
     today: current.filter((task) => !task.done && !task.carriedFrom),

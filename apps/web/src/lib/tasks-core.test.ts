@@ -3,12 +3,15 @@ import { test } from 'node:test';
 
 import {
   addDays,
+  clockMinutes,
   dateKey,
   daysBetween,
+  normalizeClock,
   pruneOldTasks,
   type Routine,
   reconcileTasks,
   routineDueOn,
+  sortTasks,
   summarizeDay,
   type Task,
   weekday,
@@ -144,5 +147,40 @@ test('pruning drops old finished tasks but keeps open ones', () => {
   assert.deepEqual(
     pruned.map((entry) => entry.id),
     ['old-open', 'new'],
+  );
+});
+
+test('normalizes clocks and orders timed tasks first', () => {
+  assert.equal(normalizeClock('9:5'), null);
+  assert.equal(normalizeClock('9:05'), '09:05');
+  assert.equal(normalizeClock('23:59'), '23:59');
+  assert.equal(normalizeClock('24:00'), null);
+  assert.equal(normalizeClock('abc'), null);
+  assert.equal(clockMinutes('09:30'), 570);
+
+  const sorted = sortTasks([
+    task({ id: 'c', order: 1 }),
+    task({ id: 'b', time: '14:00', order: 2 }),
+    task({ id: 'a', time: '08:30', order: 3 }),
+    task({ id: 'd', order: 0 }),
+  ]);
+  assert.deepEqual(
+    sorted.map((entry) => entry.id),
+    ['a', 'b', 'd', 'c'],
+  );
+});
+
+test('a summary keeps timed tasks in clock order', () => {
+  const summary = summarizeDay(
+    [
+      task({ id: 'late', date: '2026-12-19', time: '18:00' }),
+      task({ id: 'early', date: '2026-12-19', time: '07:00' }),
+      task({ id: 'free', date: '2026-12-19' }),
+    ],
+    '2026-12-19',
+  );
+  assert.deepEqual(
+    summary.today.map((entry) => entry.id),
+    ['early', 'late', 'free'],
   );
 });

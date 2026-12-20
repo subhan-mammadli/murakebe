@@ -92,7 +92,7 @@ export function PlaybackChoice({ thumbnail, title, onClean, onAds }: PlaybackCho
           {t('playback.riskNote')}{' '}
           <Link
             to="/why-clean"
-            className="font-medium text-gold-bright/90 underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright"
+            className="inline-flex min-h-8 items-center font-medium text-gold-bright/90 underline decoration-gold/40 underline-offset-2 transition-colors hover:text-gold-bright"
           >
             {t('playback.why')}
           </Link>

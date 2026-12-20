@@ -19,6 +19,7 @@ const TYPES: Array<{ value: SpiritualType; icon: typeof BookOpen; key: string }>
 ];
 
 function ItemCard({ item }: { item: SpiritualItem }) {
+  const { t } = useTranslation();
   const { language } = useLanguage();
   const lang = language === 'tr' ? 'tr' : 'en';
   const [open, setOpen] = useState(false);
@@ -62,7 +63,8 @@ function ItemCard({ item }: { item: SpiritualItem }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="mt-2 text-[11px] font-medium text-gold/80 transition-colors hover:text-gold-bright"
+        aria-label={open ? t('spiritual.collapse') : t('spiritual.expand')}
+        className="-ml-2 mt-2 grid h-8 w-8 place-items-center rounded-full text-[13px] font-medium text-gold/80 transition-colors hover:bg-gold/10 hover:text-gold-bright"
       >
         {open ? '−' : '+'}
       </button>
@@ -73,7 +75,7 @@ function ItemCard({ item }: { item: SpiritualItem }) {
             href={item.source.url}
             target="_blank"
             rel="noreferrer"
-            className="underline underline-offset-2 transition-colors hover:text-gold-bright"
+            className="inline-flex min-h-8 items-center underline underline-offset-2 transition-colors hover:text-gold-bright"
           >
             {item.source.label[lang]}
           </a>

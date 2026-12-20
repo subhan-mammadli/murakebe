@@ -8,10 +8,137 @@
 
 > Bakmak ile görmek arasında.
 
-Sessiz, yerel-öncelikli bir video arama uygulaması. Ara, izle, çık. Akış yok, öneri yok,
-yorum yok, otomatik oynatma yok.
+murakebe, platformun geride bıraktığı insanlar için sakin bir YouTube istemcisidir:
+akış, öneri, yorum, otomatik oynatma ve Google hesabı olmadan arar, oynatır ve indirir.
+Yerel önceliklidir, Google Play Hizmetleri olmadan çalışır ve çocuğun izlediklerini
+ebeveynin kuralları altında tutar.
 
 **Site ve indirmeler: [subhan-mammadli.github.io/murakebe](https://subhan-mammadli.github.io/murakebe/)**
+
+## Neden murakebe
+
+- **Derin odak.** Ara, izle, çık. Akış yok, öneri yok, yorum yok, otomatik oynatma
+  yok; sıradaki video asla kuyruğa girmez.
+- **Boykot eden Müslümanlar için.** Pek çok Müslüman İsrail'i boykot ediyor ve
+  YouTube'u da boykot edilecek bir ürün olarak görüyor, ama mecbur kaldığı için
+  kullanıyor. murakebe onlara destek olmak için de tasarlandı: temiz oynatmada hiç
+  reklam yüklenmez; böylece YouTube'a reklam geliri gitmez ve haram reklam içeriği
+  riski de olmaz. Desteğini sürdürmek istersen "Reklamlı izle" yine YouTube'un kendi
+  oynatıcısını açar.
+- **Google hizmetleri olmadan.** APK'da Play Hizmetleri veya Firebase bağımlılığı
+  yoktur ve hesap istenmez. GApps'siz telefon kullananlar ya da YouTube'u yalnızca
+  tarayıcıdan açabilen eski telefon sahipleri gerçek bir uygulama kazanır.
+- **Çok eski bilgisayarlarda.** Murakebe Lite (planlanan, harici fork) Windows 7 ve
+  8.1'i, 32 ve 64-bit, modern YouTube sayfasını açamayan zayıf laptopları hedefler.
+- **Ebeveynler ve çocuklar için.** Murakebe Kids ayrı bir APK'dır: ebeveyn web
+  panelinden Google ile giriş yapar, kelime, tema ve kanal engeller, çocuğun
+  cihazını eşleştirir. Çocuk yalnızca ebeveynin izin verdiklerini görür; eşleştirme
+  kaldırılırsa uygulama kilitlenir.
+
+## Özellikler
+
+### Arama ve keşif
+
+- Video ve kanal araması, iki dilli arayüz (Türkçe ve İngilizce), video bilgileri
+  arayüz dilinde getirilir.
+- Yükleme tarihi filtresi (tüm zamanlar, son 1 saat, bugün, bu hafta, bu ay, bu yıl).
+  YouTube'un kendi aralıkları kullanılır; "son 1 saat" Bugün'e düşer ve arayüz bunu
+  söyler.
+- Arama sonuçları, kanal araması ve kanalın video sekmesi için açık **Daha fazla
+  yükle** sayfalama. Sonsuz kaydırma yok.
+- Yapıştırılan bağlantılar (YouTube, Shorts, TikTok, Instagram) doğrudan açılır;
+  arama kutusu bir bağlantıyı asla metin sorgusuna çevirmez.
+
+### İzleme
+
+- Her video **temiz / reklamlı** seçimiyle başlar ve seçim asla hatırlanmaz. Temiz
+  oynatma kendi oynatıcımızı kullanır, reklam yok; reklamlı oynatma YouTube'un
+  oynatıcısını gömer ve asla varsayılan değildir.
+- Uyarlanabilir DASH oynatma, elle kalite seçimi ve varsayılan kalite ayarı.
+- Dil seçimli altyazı parçaları.
+- Çok dilli videolarda **ses dili seçimi**: varsayılan orijinaldir, dublaj
+  parçaları yalnızca varsa gösterilir.
+- Kaldığın yerden devam, yerel izleme geçmişi ve YouTube çıkarımı reddettiğinde
+  dürüst "kullanılamıyor / bot kontrolü" mesajı.
+- Android'de resim içinde resim: uygulamadan çıkınca video küçük pencerede kalır
+  (yalnızca video), oynarken ekran uyumaz.
+- Android'de arka planda oynatma: uygulama arka planda ya da ekran kapalıyken ses
+  devam eder; bildirimde duraklat düğmesi var. Ayarlar → Oynatma'dan kapatılabilir.
+
+### Kanallar, listeler, gönderiler
+
+- Videolar, Shorts, topluluk gönderileri ve oynatma listeleriyle kanal sayfaları.
+- Açıklamalı ve tam video listeli oynatma listesi sayfaları.
+- Kanal sayfasından elle "kanalı engelle" (parola korumalı).
+
+### TikTok ve Instagram
+
+- Tek bir herkese açık gönderi aynı sakin oynatıcıda açılır; profiller, akışlar ve
+  hikâyeler asla çözülmez.
+- Başlık, yükleyen, süre, platformun verdiği açıklama ve gönderinin kendi medyası.
+- Masaüstünde ve Android'de MP4/MP3 indirme.
+
+### İndirmeler
+
+- 1080p'ye kadar MP4 ve 128/192/256/320 kbps MP3, canlı ilerleme ve iptal.
+- Seçilen ses dili indirmelere de uygulanır.
+- Android'de dosyalar `Downloads/Murakebe` klasörüne düşer; masaüstünde tarayıcı
+  üzerinden akar.
+- İndirmeler, herhangi bir çıkarım başlamadan önce ebeveyn kurallarıyla filtrelenir.
+
+### Ebeveyn filtresi
+
+- Kelime ve tırnaklı ifade engelleme, `-kelime` istisnaları.
+- Kanallar ad/kullanıcı adıyla, ilk sayfasıyla (ağırlıklı olarak engelli konuyla
+  ilgiliyse) ve açıklama eşleşmesi yeterli sayıda örnekle birleştiğinde engellenir.
+  Yalnızca açıklama eşleşirse kanal gizlenmez, açıklama boşaltılır.
+- Metadata'nın göremediği durumlar için kimlikle elle kanal engelleme.
+- Önizlemeli, parola korumalı ebeveyn paneli ve asla engellenemeyen korumalı dini
+  terimlerin herkese açık listesi.
+
+### Murakebe Kids (ayrı APK)
+
+- Ayrı `applicationId` (`io.github.subhanmammadli.murakebe.kids`) ve ayrı APK.
+  Yalnızca katılım: uygulamada aile oluşturma yok.
+- Aile kuralları, elle kanallar ve eşleştirme kodu/QR için Google girişli ebeveyn
+  web paneli (Cloudflare Worker + D1).
+- Kısa ömürlü tek kullanımlık kodla cihaz eşleştirme; uygulama yalnızca rastgele bir
+  cihaz kimliği ve bearer token'ı uygulamaya özel depoda saklar.
+- Kurallar her açılışta sunucudan alınır ve uygulama kapalı devredir: iptal edilen
+  eşleştirme, silinen uygulama verisi ya da ulaşılamayan sunucu kilit ekranı gösterir.
+- Kids sürümü kuralları sunucuda saklar (cihazdan çıkar) ve bu durum ayrıca
+  [docs/kids-privacy.md](./docs/kids-privacy.md) içinde açıklanır. Ana uygulama
+  hesapsız ve yerel kalır.
+
+### Temalar
+
+- Altı yerleşik tema paketi: Gece, Saray, Çini, Albüm, Saray Gecesi ve Modern;
+  her birinin kendi paleti, font çifti, zemin motifi ve süsleme stili var.
+- Ayarlar'daki tema galerisi: uygula, çoğalt, düzenle, sil, JSON içe/dışa aktar;
+  canlı önizleme ve renk seçiciler.
+- Paketler yalnızca veridir (doğrulanmış `#rrggbb` renkler, gömülü fontlar, motif
+  adı), böylece içe aktarılan tema asla kod çalıştıramaz.
+- Üst bar düğmesi son aydınlık ve karanlık tema arasında geçer.
+
+### Bugün (görevler ve rutinler) ve Notlar
+
+- İsteğe bağlı saatli, elle sıralanabilir yerel görev listesi ve ana ekranda Bugün
+  kartı.
+- Rutinler her gün, seçilen hafta günlerinde ya da N günde bir tekrarlanır.
+- Özel günlük notlar (Notlar) ve karşılaşıp saklamak istediğin kelimeler için küçük
+  tekrar listeli kişisel sözlük (Kelimeler).
+
+### Maneviyat
+
+- Bu repoda tutulan dua/zikir/hadis kataloğu, günde bir kez 04:00'ten sonra
+  yenilenir; uygulamayla gelen kopya çevrimdışı yedektir.
+- Her hadis kaynağıyla gelir; uygulama asla dini hüküm yazmaz.
+
+### Güncellemeler ve platform ayrıntıları
+
+- GitHub release'lerine karşı uygulama içi güncelleme kontrolü; Android'de APK'yı
+  indirip kurulum ekranını açar (onayı yine sistem ister).
+- Açık ve koyu temalar, klavye dostu gezinme ve mobilde alt sekme çubuğu.
 
 ## İndirme
 
@@ -22,139 +149,125 @@ yorum yok, otomatik oynatma yok.
 | Linux (Debian) | [`Murakebe.deb`](https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.deb)           | ~160 MB, `/opt/Murakebe` altına kurulur      |
 | Windows x86_64 | [`Murakebe.exe`](https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe)           | ~159 MB, taşınabilir, yönetici izni yok      |
 
-Bağlantıların hepsi her zaman en son sürümü verir. AppImage `chmod +x` sonrası çalışır;
-içinde `yt-dlp` ve `ffmpeg` taşır, önce hiçbir şey kurmak gerekmez. Aynı araçlar Windows
-sürümünde de var. macOS henüz yayımlanmadı; [apps/desktop](./apps/desktop) klasörüne bakın.
+Tüm bağlantılar her zaman en yeni sürüme gider. AppImage `chmod +x` sonrası
+çalıştırılabilir; içinde `yt-dlp` ve `ffmpeg` taşır, önce bir şey kurmak gerekmez.
+Windows için de aynı araçlar paketlenir. Murakebe Kids, Worker'ı deploy edildikten
+sonra ayrıca (`murakebe-kids.apk`) yayınlanır. macOS henüz yayınlanmadı; bkz.
+[apps/desktop](./apps/desktop).
 
 ## Ekran görüntüleri
 
-| Arama                                             | İzle                                                    |
-| ------------------------------------------------- | ------------------------------------------------------- |
-| ![Arama sonuçları](./docs/screenshots/search.png) | ![Sade / reklamlı seçimi](./docs/screenshots/watch.png) |
-| **Kanal: videolar, Shorts ve gönderiler**         | **Ayarlar**                                             |
-| ![Kanal sayfası](./docs/screenshots/channel.png)  | ![Ayarlar](./docs/screenshots/settings.png)             |
-
-## Durum
-
-Masaüstü v1 hazır: video ve kanal araması, video ve oynatma listeleriyle kanal sayfaları,
-oynatma listesi sayfaları, izleme, elle kalite seçimiyle uyarlanabilir DASH oynatma, dil
-seçimli altyazı parçaları, kalite seçimli ve canlı ilerlemeli MP4/MP3 indirmeleri, açık/koyu
-temalar ve klavyeyle rahat kullanılan bir arayüz. Uzun listeler sonsuz kaydırma yerine
-**Daha fazla yükle** düğmesiyle büyür: arama sonuçları, kanal araması ve kanalın video
-sekmesi. Android uygulaması aynı React arayüzünü Capacitor içinde çalıştırır ve cihazda
-NewPipeExtractor ile kendi çıkarma sunucusunu barındırır; yani bilgisayar gerektirmez.
-
-Web istemcisi iki dilli (İngilizce ve Türkçe) ve dil, tema, varsayılan oynatma kalitesi ile
-çıkarma araçları için bir ayarlar sayfası sunar. Yerel izleme geçmişi (otomatik devamla),
-paylaşım ve yapıştırılan YouTube/Shorts, TikTok ve Instagram bağlantılarını açma hazır.
-Kanal sayfalarında videoların yanında **Shorts** ve topluluk **Gönderileri** sekmeleri var;
-arama ise yalnızca video olarak kalır. Her video açılışında sade / reklamlı seçimi sorulur;
-aşağıya bakın.
+| Arama                                             | İzleme                                                   |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| ![Arama sonuçları](./docs/screenshots/search.png) | ![Temiz / reklamlı seçimi](./docs/screenshots/watch.png) |
+| **Kanal: videolar, Shorts ve gönderiler**         | **Ayarlar**                                              |
+| ![Kanal sayfası](./docs/screenshots/channel.png)  | ![Ayarlar](./docs/screenshots/settings.png)              |
 
 ## Bağlantıların açılması
 
-Android uygulaması `youtube.com`, `youtu.be`, `tiktok.com` (`vm.` ve `vt.` kısa bağlantıları
-dahil) ve `instagram.com` bağlantılarını üstlenir; böylece dokunulan bir bağlantı tarayıcı
-yerine doğrudan murakebe'de açılabilir. Android bu alan adları için yüklü YouTube uygulamasını
-veya varsayılan tarayıcıyı yine de tercih edebilir; ayarlar sayfasındaki **Bağlantı
-ayarları** düğmesi, murakebe'nin bu bağlantıları işlemesine izin verilen sistemin "Varsayılan
-olarak aç" ekranını açar. Herhangi bir uygulamadan **Paylaş → murakebe** ile bağlantı
-paylaşmak da çalışır ve yapılandırma gerektirmez.
+Android uygulaması `youtube.com`, `youtu.be`, `tiktok.com` (`vm.` ve `vt.` kısa
+bağlantılar dahil) ve `instagram.com` bağlantılarını üstlenir; böylece dokunulan
+bir bağlantı tarayıcı yerine doğrudan murakebe'de açılabilir. Android 12'den beri
+bir uygulamanın doğrulayamadığı alan adları için tarayıcı yine önce yanıt verebilir;
+ayarlar sayfasındaki **Bağlantı ayarları** düğmesi sistemin "Varsayılan olarak aç"
+ekranını açar, Firefox'un da kendi "Open links in apps" anahtarı vardır. Herhangi
+bir uygulamadan **Paylaş → murakebe** her zaman çalışır.
 
-Masaüstünde web uygulaması aynı bağlantıları sorgu dizesiyle kabul eder; kısayollar ve
-başlatıcılar için pratiktir: `http://127.0.0.1:5173/?url=https://youtu.be/…`. Arama kutusuna
-yapıştırılan bağlantı her iki platformda da her zaman çalışır.
+Masaüstünde web uygulaması aynı bağlantıları sorgu dizesiyle kabul eder; kısayollar
+ve başlatıcılar için kullanışlıdır:
+`http://127.0.0.1:5173/?url=https://youtu.be/…`. Arama kutusuna yapıştırılan
+bağlantı her iki platformda da çalışır.
 
 ## Oynatma seçimi
 
-Her video oynamadan önce **Sade izle / Reklamlı izle** diye sorar ve verilen yanıt asla
-hatırlanmaz. Sade oynatma murakebe'nin kendi oynatıcısını kullanır ve reklam içermez. Reklamlı
-oynatma YouTube'un kendi oynatıcısını gömer ve murakebe'nin kalite, altyazı ve indirme
-denetimlerini gizler; gömme oynatılamazsa uygulama sade oynatmaya geçer ve bunu bildirir.
+Her video oynamadan önce **temiz / reklamlı** sorar ve cevap asla hatırlanmaz.
+Temiz oynatma kendi oynatıcımızı kullanır, reklam yok. Reklamlı oynatma YouTube'un
+kendi oynatıcısını gömer ve murakebe'nin kalite, altyazı ve indirme kontrollerini
+gizler; gömme çalamazsa uygulama temiz oynatmaya düşer ve bunu söyler.
 
-Sade seçeneği, içerik üreticisinin hakkına girme riski taşıyabileceğini belirtir. "Neden?"
-sayfası (`/why-clean`) teknik, hukuki ve vicdani dengeyi sade bir dille anlatır. Hiçbir fetva
-veya dini hüküm yayımlamaz; bir âlimin metni ancak izin ve atıfla eklenmelidir.
+Temiz seçenek, içerik üreticisinin haklarını riske atabileceğini belirtir.
+"Niçin?" sayfası (`/why-clean`) teknik, hukuki ve vicdani dengeyi sade bir dille
+anlatır. Hiçbir fetva ve dini hüküm yayınlamaz; bir hocanın metni izinli ve
+atıflıysa eklenebilir.
 
 ## Video başlamazsa
 
-YouTube bazen çıkarma isteğine **"Bot olmadığınızı doğrulamak için giriş yapın"** yanıtı
-verir. Bu bozuk bir bağlantı değildir: YouTube birçok VPN, proxy ve veri merkezi adresini
-şüpheli sayar. Üst veriler yine de herkese açık izleme sayfasından yüklenir ve oynatıcı VPN
-veya proxy'yi kapatıp yeniden denemenizi isteyen özel bir mesaj gösterir. Ev bağlantıları
-normal oynar. `yt-dlp` çerezleri paketlenmediği için murakebe hiçbir zaman YouTube hesabı
-gerektirmez.
+YouTube bazen çıkarıma **"Sign in to confirm you're not a bot"** yanıtı verir. Bu
+bozuk bir bağlantı değildir: YouTube pek çok VPN, proxy ve veri merkezi adresini
+şüpheli sayar. Meta veri yine genel izleme sayfasından yüklenir ve oynatıcı, VPN
+veya proxy'yi kapatıp tekrar denemeni isteyen özel bir mesaj gösterir. Ev
+bağlantıları normal çalar. `yt-dlp` çerezleri paketlenmez, yani murakebe asla bir
+YouTube hesabı istemez.
 
 ## İndirmeler ve araçlar
 
-İndirmeler masaüstünde `yt-dlp` ile üretilir: seçilen yükseklikte (1080p'ye kadar) MP4 ve
-128, 192, 256 veya 320 kbps MP3. Tarayıcı dosyayı canlı ilerlemeyle akıtır ve iptal
-edebilir. MP3 için `ffmpeg` gerekir; onsuz MP4 yolu tek bir aşamalı akışla çalışmaya devam
-eder. Ayarlar, güncel `yt-dlp` ve `ffmpeg` durumunu gösterir ve elle güncelleme sunar.
+İndirmeler masaüstünde `yt-dlp` ile hazırlanır: seçilen yüksekliğe kadar MP4 ve
+128, 192, 256 veya 320 kbps MP3, seçilen ses dilinde. Tarayıcı dosyayı canlı
+ilerlemeyle akıtır ve iptal edilebilir. MP3 `ffmpeg` ister; o olmadan MP4 yolu tek
+bir ilerlemeli akışla çalışır. Ayarlar mevcut `yt-dlp` ve `ffmpeg` durumunu gösterir
+ve elle güncelleme sunar.
 
-`yt-dlp`, YouTube'daki değişiklikler çıkarmayı bozduğu için açılıştan 20 saniye sonra ve
-ardından günlük olarak kendini günceller. Bunu kapatmak için `MURAKABE_AUTO_UPDATE=off`
-ayarlayın.
+`yt-dlp` ayrıca açılıştan 20 saniye sonra ve sonra günde bir kendini günceller,
+çünkü YouTube değişiklikleri çıkarımı bozar. Kapatmak için
+`MURAKABE_AUTO_UPDATE=off`.
 
 ## TikTok ve Instagram
 
-Yapıştırılan tek gönderilik TikTok veya Instagram bağlantısı, akış yerine aynı sakin
-oynatıcıda açılır. Masaüstünde `yt-dlp` gönderiyi çözer ve murakebe medyayı Range desteğiyle
-vekil eder; sayfa özgün bağlantıyı paylaşabilir ve her video gibi MP4 veya MP3 indirebilir.
-Android'de uygulama herkese açık gönderi sayfasını (TikTok'un sunucuda işlenmiş verisi ve
-Instagram'ın başlıklı gömme verisi) okur ve doğrudan MP4'ü aynı Range vekili üzerinden sunar;
-platformun akışı ve arayüzü oynatıcının dışında kalır. Kısa paylaşım bağlantıları önce
-genişletilir.
+Yapıştırılan tek gönderilik TikTok veya Instagram bağlantısı akış yerine aynı sakin
+oynatıcıda açılır. Masaüstünde `yt-dlp` gönderiyi çözer ve murakebe medyayı Range
+desteğiyle vekil eder; sayfa orijinal bağlantıyı paylaşabilir ve her video gibi
+MP4/MP3 indirebilir. Android'de uygulama herkese açık gönderi sayfasını okur
+(TikTok'un sunucu tarafında üretilen verisi ve Instagram'ın açıklamalı gömme
+sayfası) ve doğrudan MP4'ü aynı Range proxy'siyle sunar; platformun akışı ve
+arayüzü oynatıcıya girmez. Kısa paylaşım bağlantıları önce genişletilir.
 
-Yalnızca tek gönderiler kabul edilir; profiller, akışlar ve hikâyeler arama olarak kalır.
-Herkese açık gönderiler en iyi çalışır. Özel veya giriş gerektiren gönderiler açık bir
-mesajla başarısız olur ve Instagram herkese açık reels konusunda tutarsızdır. Cihazda
-çıkarma başarısız olursa Android, bağlantının yine de açılması için platformun resmi tek
-gönderi gömme oynatıcısına düşer.
+Yalnızca tek gönderiler kabul edilir; profiller, akışlar ve hikâyeler arama olarak
+kalır. Herkese açık gönderiler en iyi çalışır. Gizli veya oturum isteyen
+gönderiler açık bir mesajla başarısız olur ve Instagram herkese açık reels
+konusunda tutarsızdır. Cihazda çıkarım başarısız olursa Android platformun resmî
+tek gönderi gömme sayfasına düşer, böylece bağlantı yine açılır.
 
 ## Diller
 
-Dizeler `apps/web/src/i18n/locales` altında yaşar. İngilizce kaynak doğrudur; diğer her
-yerel ayar ona göre tiplenir, yani eksik bir anahtar `pnpm typecheck`i düşürür. Dil eklemek
-iki adımdır:
+Metinler `apps/web/src/i18n/locales` altındadır. İngilizce kaynaktır; her dil ona
+göre tiplenir, eksik anahtar `pnpm typecheck`'i düşürür. Dil eklemek iki adımdır:
 
-1. `locales/en.ts` dosyasını kopyalayın, değerleri çevirin ve `satisfies Translation` ile
-   bitirin.
-2. `apps/web/src/i18n/registry.ts` dosyasına (etiket, `dir`, yazı tipi) ve
-   `packages/shared/src/index.ts` içindeki `LANGUAGE_CODES` listesine ekleyin; böylece
-   sunucu YouTube üst verilerini o dilde getirebilsin.
+1. `locales/en.ts` dosyasını kopyala, değerleri çevir ve `satisfies Translation` ekle.
+2. `apps/web/src/i18n/registry.ts` (etiket, `dir`, font) ve
+   `packages/shared/src/index.ts` içindeki `LANGUAGE_CODES` listesine ekle; böylece
+   sunucu YouTube bilgilerini o dilde çekebilir.
 
-Kayıt `dir` ve bir yazı tipi belirteci taşır; böylece sağdan sola bir dil düzen koduna
-dokunmadan eklenebilir.
+Registry `dir` ve font taşıdığı için sağdan sola bir dil düzen koduna dokunmadan
+eklenebilir.
 
 ## Gereksinimler
 
-Yalnızca kaynaktan derlemek için. Yayımlanan masaüstü sürümleri `yt-dlp` ve `ffmpeg`
-içerir; APK ise cihaz içi çıkarıcıyı ve FFmpeg kütüphanelerini taşır.
+Yalnızca kaynaktan derlemek için. Yayınlanan masaüstü paketleri `yt-dlp` ve
+`ffmpeg` içerir; APK cihaz üstü çıkarıcıyı ve FFmpeg kütüphanelerini taşır.
 
 - Node.js 22+
 - pnpm 12+
-- `yt-dlp` PATH üzerinde (masaüstü akış çözümleme ve indirmeler)
-- `ffmpeg` (masaüstü birleştirme ve MP3 dönüştürme; onsuz MP4 tek akışa düşer)
+- PATH'te `yt-dlp` (masaüstü akış çözümü ve indirmeler)
+- `ffmpeg` (masaüstü birleştirme ve MP3 dönüşümü; onsuz MP4 tek akışa düşer)
 - JDK 21 + Android SDK 37 (yalnızca Android derlemeleri)
 
 ## Masaüstü uygulaması
 
-`apps/desktop`, aynı Fastify sunucusu ve React arayüzü etrafındaki ince bir Electron
-kabuğudur. Özel bir yerel döngü portunu dinler, `/api/health` yanıtını bekler ve uygulamayı
-tarayıcı sekmesi yerine gerçek bir pencerede gösterir. Pencere kapanınca sunucu da durur.
+`apps/desktop`, aynı Fastify sunucusu ve React arayüzü etrafında ince bir Electron
+kabuktur. Özel bir yerel portu dinler, `/api/health` bekler ve uygulamayı tarayıcı
+sekmesi yerine gerçek bir pencerede gösterir. Pencere kapanınca sunucu da durur.
 
 ```sh
-pnpm --filter murakebe-desktop tools     # Linux için yt-dlp ve ffmpeg'i vendor/ içine indirir
-pnpm --filter murakebe-desktop tools:win # Windows ikililerini vendor/win32/ içine indirir
-pnpm --filter murakebe-desktop runtime   # sunucuyu paketler, web derlemesini kopyalar
-pnpm --filter murakebe-desktop start     # paketlemeden çalıştırır
-pnpm --filter murakebe-desktop dist:linux # AppImage + .deb: apps/desktop/release/
+pnpm --filter murakebe-desktop tools     # Linux yt-dlp ve ffmpeg'i vendor/ içine al
+pnpm --filter murakebe-desktop tools:win # Windows ikililerini vendor/win32/ içine al
+pnpm --filter murakebe-desktop runtime   # sunucuyu paketle, web derlemesini kopyala
+pnpm --filter murakebe-desktop start     # paketlemeden çalıştır
+pnpm --filter murakebe-desktop dist:linux # AppImage + .deb, apps/desktop/release/
 pnpm --filter murakebe-desktop dist:win   # taşınabilir .exe
 ```
 
-`yt-dlp` kendini güncellediği için paketteki kopya salt-okunur AppImage'den çalıştırılmaz;
-ilk açılışta yazılabilir kullanıcı verisi klasörüne kopyalanır.
+`yt-dlp` kendini güncellediği için paketteki kopya salt-okunur AppImage'den değil,
+ilk açılışta kullanıcı veri dizinine kopyalanarak çalıştırılır.
 
 ## Geliştirme
 
@@ -165,6 +278,9 @@ pnpm dev
 
 - Web: http://127.0.0.1:5173
 - API: http://127.0.0.1:8787
+
+Faydalı kontroller: `pnpm typecheck`, `pnpm test`, `pnpm build`,
+`bash scripts/smoke.sh`, `npx biome check .`.
 
 ## Android
 
@@ -190,17 +306,17 @@ MURAKABE_KIDS_API_URL=https://murakebe-kids.<subdomain>.workers.dev \
 
 `MURAKABE_KIDS_API_URL` (veya `-PmurakebeKidsApiUrl=...`) dağıtılmış Kids Worker
 adresine ayarlanır; ayarlanmazsa Kids uygulaması derlenir ama "aile sunucusu
-yapılandırılmadı" kilidiyle açılmaz. Kids APK'sı yalnızca katılım içindir:
-ebeveyn web panelinden cihazı eşleştirir, uygulama her açılışta aile kurallarını
-sunucudan alır.
+yapılandırılmadı" kilidiyle açılmaz. Kids APK'sı yalnızca katılım içindir: ebeveyn
+web panelinden cihazı eşleştirir, uygulama her açılışta aile kurallarını sunucudan
+alır.
 
-İndirmeler cihazda da çalışır: NewPipeExtractor akışları verir, OkHttp indirir ve FFmpegKit
-(`libmp3lame` içeren `audio` paketi) videoyu sesle birleştirir veya MP3'e dönüştürür.
-Tamamlanan dosyalar Android 10+ üzerinde `Downloads/Murakebe` klasörüne düşer; eski sürümler
-uygulamanın harici İndirilenler klasörünü kullanır. FFmpeg kütüphaneleri paketlendiği için
-APK daha büyüktür (yaklaşık 51 MB).
+İndirmeler cihazda da çalışır: NewPipeExtractor akışları verir, OkHttp indirir ve
+FFmpegKit (`libmp3lame` içeren `audio` paketi) videoyu sesle birleştirir veya MP3'e
+dönüştürür. Tamamlanan dosyalar Android 10+ üzerinde `Downloads/Murakebe` klasörüne
+düşer; eski sürümler uygulamanın harici İndirilenler klasörünü kullanır. FFmpeg
+kütüphaneleri paketlendiği için APK daha büyüktür (yaklaşık 51 MB).
 
-Sürüm derlemesi için Gradle'ı ortam değişkenleriyle bir keystore'a yönlendirin:
+Sürüm derlemesi için Gradle'ı ortam değişkenleriyle bir keystore'a yönlendir:
 
 ```sh
 export MURAKABE_KEYSTORE=/absolute/path/to/murakebe.jks
@@ -210,36 +326,60 @@ export MURAKABE_KEY_PASSWORD=...
 cd apps/android/android && ./gradlew assembleRelease
 ```
 
-Bu değişkenler olmadan sürüm APK'sı kurulabilir kalması için debug anahtarıyla imzalanır.
-GitHub Actions iş akışı [`docs/ci/android.yml`](./docs/ci/android.yml) konumunda hazır;
-her `v*` etiketinde APK'yı derleyip eklemek için `.github/workflows/android.yml` olarak
-kopyalayın. Bu dosyayı oluşturmak `workflow` yetkisi olan bir jeton gerektirir
-(`gh auth refresh -s workflow`). CI derlemelerini imzalamak için dört değeri depo sırları
-olarak ekleyin (`MURAKABE_KEYSTORE_BASE64`, `MURAKABE_KEYSTORE_PASSWORD`, `MURAKABE_KEY_ALIAS`,
-`MURAKABE_KEY_PASSWORD`).
+Bu değişkenler olmadan sürüm APK'sı kurulabilir kalması için debug anahtarıyla
+imzalanır. `v*` etiketlerinde APK'yı derleyip eklemek için hazır bir GitHub Actions iş
+akışı [`docs/ci/android.yml`](./docs/ci/android.yml) konumunda; `.github/workflows/android.yml`
+olarak kopyala. Bu dosyayı oluşturmak `workflow` yetkisi olan bir jeton gerektirir
+(`gh auth refresh -s workflow`). CI derlemelerini imzalamak için dört değeri depo
+sırları olarak ekle (`MURAKABE_KEYSTORE_BASE64`, `MURAKABE_KEYSTORE_PASSWORD`,
+`MURAKABE_KEY_ALIAS`, `MURAKABE_KEY_PASSWORD`).
+
+## Mimari
+
+| Yol               | Nedir                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`        | Vite + React arayüzü (web, masaüstü ve Android ortak)                                                                   |
+| `apps/server`     | `/api/*` sözleşmesini uygulayan Fastify sunucusu                                                                        |
+| `apps/desktop`    | Gömülü `yt-dlp`/`ffmpeg` ile Electron kabuğu                                                                            |
+| `apps/android`    | Capacitor uygulaması; `MurakebeServer.kt` içinde cihaz üstü sunucu (NanoHTTPD + NewPipeExtractor), ayrıca Kids flavor'ı |
+| `apps/kids`       | Murakebe Kids ebeveyn paneli + Cloudflare Worker/D1 arka ucu                                                            |
+| `apps/telemetry`  | Anonim sayaç için Cloudflare Worker                                                                                     |
+| `packages/shared` | Zod şemaları, filtre motoru, tema şeması ve maneviyat kataloğu                                                          |
+
+Android'in yerel sunucusu `apps/server` ile aynı `/api` sözleşmesini konuşur.
+Filtre kuralları istek başlıklarında gider (`x-murakebe-blocked`,
+`x-murakebe-blocked-channels`); sunucu durumsuzdur ve bunları asla saklamaz ya da
+loglamaz. Kids flavor'ında yerel sunucu otoritedir: bu başlıkları yok sayar ve
+ancak aile yapılandırması alındıktan sonra içerik sunar.
 
 ## Gizlilik
 
-murakebe'de hesap yok, akış yok ve kim olduğunuzu bilen bir sunucu yok. Aramalar, videolar,
-kanallar, indirmeler ve izleme geçmişi yalnızca cihazda saklanır.
+murakebe'de hesap yok, akış yok ve kim olduğunu bilen bir sunucu yok. Aramalar,
+videolar, kanallar, indirmeler ve izleme geçmişi yalnızca cihazda saklanır.
 
-Tek istisna anonim kullanım sayacıdır: **günde bir istek**; rastgele kurulum kimliği,
-platform, sürüm ve dil gönderilir. Ülke Cloudflare'in kenarında çözülür ve iki harfli kod
-olarak saklanır; IP adresi hiçbir zaman okunmaz, saklanmaz veya günlüğe yazılmaz, kurulum
-kimliği veritabanına ulaşmadan özetlenir. Sayaç varsayılan olarak açıktır ve Ayarlar →
-Gizlilik bölümünde, gönderilen verinin canlı önizlemesinin yanında kapatılabilir. Ham
-satırlar 90 gün sonra silinir.
+Ana uygulamadaki tek istisna anonim kullanım sayacıdır: **günde bir istek**;
+rastgele kurulum kimliği, platform, sürüm ve dil gönderilir. Ülke Cloudflare'in
+kenarında çözülür ve iki harfli kod olarak saklanır; IP adresi hiç okunmaz,
+saklanmaz veya loglanmaz ve kurulum kimliği veritabanına ulaşmadan önce hash'lenir.
+Varsayılan açıktır; Ayarlar → Gizlilik'te kapatma anahtarı ve tam yükün canlı
+önizlemesi vardır. Ham kayıtlar 90 gün sonra silinir.
 
-Tam metin, isteğin tam gövdesiyle birlikte [PRIVACY.md](./PRIVACY.md) dosyasında; worker
-kaynağı [`apps/telemetry`](./apps/telemetry) altında ve uç nokta derleme sırasında
+Tam metin, istek gövdesi dahil, [PRIVACY.md](./PRIVACY.md) içinde; worker kaynağı
+[`apps/telemetry`](./apps/telemetry) altında ve uç nokta derleme sırasında
 `VITE_TELEMETRY_ENDPOINT` ile değiştirilebilir.
+
+Murakebe Kids farklıdır ve bunu söyler: ebeveynin Google hesabı ve engellenen
+kelimeler kendi Cloudflare D1 veritabanında saklanır; eşleştirilen çocuk cihazı
+kuralları alır. Bkz. [docs/kids-privacy.md](./docs/kids-privacy.md). Ana uygulama
+o Worker'a asla bağlanmaz.
 
 Anahtar kelime filtresinin korumalı terim listesi
 [`packages/shared/blocking/protected.json`](./packages/shared/blocking/protected.json)
-dosyasında açıktır; ebeveynin engellediği kelimeler cihazdan çıkmaz. Filtreleme
-yalnızca üst veriye bakar: başlığı, kanalı ve açıklaması engellenen konudan söz
-etmeyen bir video yine de geçer.
+içinde herkese açıktır; ebeveynin engellediği kelimeler cihazdan çıkmaz. Filtreleme
+yalnızca metadata üzerindedir: başlığı, kanalı ve açıklaması engelli bir konudan
+bahsetmeyen video yine geçer.
 
 ## Lisans
 
-GPL-3.0. Bkz. [LICENSE](./LICENSE).
+GPL-3.0. Fontlar (Geist, Cormorant Garamond, Noto Naskh Arabic) ve gömülü QR
+kütüphanesi kendi açık lisanslarını korur.

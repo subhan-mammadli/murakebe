@@ -2,6 +2,24 @@
 
 ## Status
 
+- README rewritten 2026-12-20 (`d6ae0ed`): "Why murakebe" now covers deep
+  focus, boycott-supporting Muslims (reklamsız oynatma: no ad revenue goes to
+  YouTube), GApps-free/old phones, weak computers (Lite, external fork) and
+  parents (Kids); every feature has its own section; TR kept as a full
+  translation.
+- Background playback service landed 2026-12-20 (`4e48842`): a media
+  foreground service keeps the WebView playing with the screen off or the app
+  in the background, with a pause action in the notification; new permissions
+  are `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and
+  `POST_NOTIFICATIONS`. Swiping the task away still needs the native engine.
+- PiP now hides everything but the video; tasks gained optional times, manual
+  order and an always-visible home card; Notes and Words pages were added
+  (`5ee0f5a`).
+- Self-update landed 2026-12-20 (`a3924b6`): GitHub release check, Android APK
+  download + system installer (one confirmation), `REQUEST_INSTALL_PACKAGES`.
+
+## Status
+
 - v0.1.5 published 2026-12-20:
   <https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.5> with
   `murakebe.apk`, `Murakebe.AppImage`, `Murakebe.deb`, `Murakebe.exe` +

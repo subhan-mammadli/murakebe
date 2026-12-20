@@ -26,7 +26,13 @@ import { useTranslation } from 'react-i18next';
 import { MurakebeMark } from '@/components/MurakebeMark';
 import { StarLoader } from '@/components/StarLoader';
 import { resumePosition, saveProgress } from '@/lib/history';
-import { apiUrl, isNative, onNativePipChange, setNativePlaybackState } from '@/lib/native';
+import {
+  apiUrl,
+  isNative,
+  onNativeMediaCommand,
+  onNativePipChange,
+  setNativePlaybackState,
+} from '@/lib/native';
 import { useSettings } from '@/lib/settings';
 import { cn, formatClock, isEditableTarget } from '@/lib/utils';
 
@@ -240,6 +246,24 @@ export function Player({ video, stream }: PlayerProps) {
     let mounted = true;
     let handle: { remove: () => Promise<void> } | undefined;
     void onNativePipChange(({ inPip: value }) => setInPip(value)).then((listener) => {
+      if (mounted) handle = listener;
+      else void listener.remove();
+    });
+    return () => {
+      mounted = false;
+      void handle?.remove();
+    };
+  }, []);
+
+  // The playback notification's pause action is mirrored into the page.
+  useEffect(() => {
+    if (!isNative()) return;
+    let mounted = true;
+    let handle: { remove: () => Promise<void> } | undefined;
+    void onNativeMediaCommand(({ command }) => {
+      if (command !== 'pause') return;
+      videoRef.current?.pause();
+    }).then((listener) => {
       if (mounted) handle = listener;
       else void listener.remove();
     });

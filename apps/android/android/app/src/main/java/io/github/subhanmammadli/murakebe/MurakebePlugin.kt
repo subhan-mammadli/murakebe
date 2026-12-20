@@ -346,14 +346,22 @@ class MurakebePlugin : Plugin() {
         PlaybackState.playing = playing
         PlaybackState.title = call.getString("title")?.take(200) ?: ""
         PlaybackState.kind = call.getString("kind") ?: "video"
-        activity?.let { current ->
-            current.runOnUiThread {
-                if (playing) {
-                    current.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                } else {
-                    current.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
+        val current = activity
+        if (current == null) {
+            call.resolve()
+            return
+        }
+        current.runOnUiThread {
+            if (playing) {
+                current.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                current.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
+        }
+        if (playing) {
+            PlaybackService.start(context.applicationContext, PlaybackState.title)
+        } else {
+            PlaybackService.stop(context.applicationContext)
         }
         call.resolve()
     }
@@ -404,6 +412,22 @@ class MurakebePlugin : Plugin() {
                     plugin.notifyListeners("pipChanged", JSObject().put("inPip", inPip))
                 } catch (error: Exception) {
                     Log.w(TAG, "could not deliver PiP event", error)
+                }
+            }
+        }
+
+        /** Media notification actions (pause) arrive through the service. */
+        fun deliverMediaCommand(command: String) {
+            val plugin = active ?: return
+            val current = plugin.activity ?: return
+            current.runOnUiThread {
+                try {
+                    plugin.notifyListeners(
+                        "mediaCommand",
+                        JSObject().put("command", command),
+                    )
+                } catch (error: Exception) {
+                    Log.w(TAG, "could not deliver media command", error)
                 }
             }
         }

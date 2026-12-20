@@ -86,6 +86,10 @@ interface MurakebeBridge {
     eventName: 'pipChanged',
     listener: (event: { inPip: boolean }) => void,
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'mediaCommand',
+    listener: (event: { command: string }) => void,
+  ): Promise<PluginListenerHandle>;
   setPlaybackState(options: {
     playing: boolean;
     title?: string;
@@ -138,6 +142,13 @@ export function onNativePipChange(
   listener: (event: { inPip: boolean }) => void,
 ): Promise<PluginListenerHandle> {
   return Murakebe.addListener('pipChanged', listener);
+}
+
+/** Pause/play actions from the Android playback notification. */
+export function onNativeMediaCommand(
+  listener: (event: { command: string }) => void,
+): Promise<PluginListenerHandle> {
+  return Murakebe.addListener('mediaCommand', listener);
 }
 
 /** Hand a download to the on-device renderer (see AndroidDownloader.kt). */

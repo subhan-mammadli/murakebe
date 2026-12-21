@@ -10,13 +10,14 @@ const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 export const ThemeModeSchema = z.enum(['light', 'dark']);
 export type ThemeMode = z.infer<typeof ThemeModeSchema>;
 
-export const ThemeFontSchema = z.enum(['cormorant', 'geist']);
+// NISBET uses one type system: Inter for UI, JetBrains Mono for labels.
+export const ThemeFontSchema = z.enum(['nisbet']);
 export type ThemeFont = z.infer<typeof ThemeFontSchema>;
 
-export const ThemePatternSchema = z.enum(['girih', 'iznik', 'album', 'tezhip', 'none']);
+export const ThemePatternSchema = z.enum(['girih', 'none']);
 export type ThemePattern = z.infer<typeof ThemePatternSchema>;
 
-export const ThemeOrnamentSchema = z.enum(['none', 'hairline', 'tezhip', 'seal']);
+export const ThemeOrnamentSchema = z.enum(['none', 'hairline']);
 export type ThemeOrnament = z.infer<typeof ThemeOrnamentSchema>;
 
 const colour = z.string().regex(HEX_COLOUR, 'Use a #rrggbb colour');

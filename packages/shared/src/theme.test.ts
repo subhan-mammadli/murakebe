@@ -32,7 +32,7 @@ const theme: Theme = {
   name: 'Modern',
   mode: 'dark',
   colors: colours,
-  font: 'cormorant',
+  font: 'nisbet',
   pattern: 'girih',
   ornament: 'hairline',
 };

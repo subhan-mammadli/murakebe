@@ -60,7 +60,7 @@ export function ShareButton({ id, title, url, className }: ShareButtonProps) {
       aria-label={t('common.share')}
       title={t('common.share')}
       className={cn(
-        'flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright',
+        'flex items-center gap-1.5 rounded-none border border-line px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright',
         copied && 'border-gold/35 text-gold-bright',
         className,
       )}

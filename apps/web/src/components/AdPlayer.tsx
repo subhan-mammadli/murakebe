@@ -216,7 +216,7 @@ export function AdPlayer({ video, onFallback }: AdPlayerProps) {
       ) : null}
 
       {showResume && ready ? (
-        <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-full border border-gold/30 bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
+        <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-none border border-gold/30 bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
           <RotateCcw size={12} className="shrink-0 text-gold-bright" aria-hidden="true" />
           <span className="truncate">
             {t('player.resumeNotice', { time: formatClock(resumeFrom ?? 0) })}
@@ -224,7 +224,7 @@ export function AdPlayer({ video, onFallback }: AdPlayerProps) {
           <button
             type="button"
             onClick={restart}
-            className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-white/20"
+            className="shrink-0 rounded-none bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-white/20"
           >
             {t('player.restart')}
           </button>

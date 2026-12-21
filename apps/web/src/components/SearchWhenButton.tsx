@@ -62,7 +62,7 @@ export function SearchWhenButton({
         aria-expanded={open}
         title={t('search.whenLabel')}
         className={cn(
-          'flex h-10 items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors duration-200 disabled:opacity-50',
+          'flex h-10 items-center gap-1.5 rounded-none border px-3 text-[11.5px] font-medium transition-colors duration-200 disabled:opacity-50',
           active
             ? 'border-gold/45 bg-gold/10 text-gold-bright'
             : 'border-line bg-surface/55 text-muted hover:border-gold/30 hover:text-fg',
@@ -77,7 +77,7 @@ export function SearchWhenButton({
           onClick={() => onChange('any')}
           aria-label={t('search.whenClear')}
           title={t('search.whenClear')}
-          className="-ml-1 grid h-6 w-6 place-items-center rounded-full text-faint transition-colors hover:bg-surface-2 hover:text-fg"
+          className="-ml-1 grid h-6 w-6 place-items-center rounded-none text-faint transition-colors hover:bg-surface-2 hover:text-fg"
         >
           <X size={11} strokeWidth={2} aria-hidden="true" />
         </button>

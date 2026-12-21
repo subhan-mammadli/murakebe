@@ -214,7 +214,7 @@ function CleanPost({ info, url }: { info: ExternalInfo; url: string }) {
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+          className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
         >
           <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
           {t('external.openOriginal')}

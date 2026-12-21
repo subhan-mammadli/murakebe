@@ -374,3 +374,23 @@ AppImage 189 MB · deb 160 MB · portable exe 159 MB · APK 51 MB ·
 idle PSS ~361 MB (9 procs) · server up ~2.3 s · search 0.87 s ·
 fallback search ~3.2 s (one `yt-dlp` process, one page) · video resolve ~7.9 s ·
 `yt-dlp --version` ~1.1 s.
+
+## NISBET redesign (in progress, 2026-12-21)
+
+- Design system: NISBET v1.1 (4-corner chamfers 4/6/10/14, octagons, layered
+  hairline frames, no pills) from /home/sancakdar/nisbet-design-system.
+- Web app: tokens imported (apps/web/src/styles/nisbet.css), fonts switched to
+  Inter + JetBrains Mono + Amiri + IBM Plex Sans Arabic; built-in themes are now
+  Mürekkep (dark) and Aharî (light), old ids migrate by mode; ThemeSchema
+  narrowed to the NISBET vocabulary; all `rounded-full` became chamfers except
+  tiny status dots; home, header, bottom nav and playback choice rebuilt.
+- Contrast audit via Electron: all text pairs pass AA in both themes, except
+  decorative preview controls that are aria-hidden.
+- Site: docs/index.html rebuilt on docs/nisbet.css + docs/site.css (7 sections,
+  live release badge, 6-theme preview, posters, FAQ, TR/EN, theme toggle).
+  Overflow checked at 320/390/768/1440: none.
+- Posters regenerated in the NISBET palette (docs/og.png 1200x630,
+  docs/poster-tall.png 1080x1350) by rendering HTML at half size with
+  `--force-device-scale-factor=2` and a 0.5 zoom.
+- Remaining: Android colours/splash, desktop window colour, Kids parent panel,
+  the rest of the app screens, screenshots, MIZAN audit.

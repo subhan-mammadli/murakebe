@@ -430,7 +430,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               onClick={cancel}
               aria-label={t('download.cancel')}
               title={t('download.cancel')}
-              className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-fg"
+              className="grid h-5 w-5 place-items-center rounded-none text-faint transition-colors hover:bg-surface hover:text-fg"
             >
               <X size={12} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -444,7 +444,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               <button
                 type="button"
                 onClick={() => void start(selected)}
-                className="mt-2.5 w-full rounded-full border border-gold/35 px-3 py-1.5 text-[11px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+                className="mt-2.5 w-full rounded-none border border-gold/35 px-3 py-1.5 text-[11px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
               >
                 {t('download.again')}
               </button>
@@ -460,12 +460,12 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
             </>
           ) : (
             <>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div className="mt-2.5 h-1.5 overflow-hidden bg-surface-2">
                 {phase === 'preparing' || phase === 'saving' || percent == null ? (
-                  <div className="animate-progress-indeterminate h-full w-1/3 rounded-full bg-gold/80" />
+                  <div className="animate-progress-indeterminate h-full w-1/3 bg-gold/80" />
                 ) : (
                   <div
-                    className="h-full rounded-full bg-gold transition-[width] duration-200"
+                    className="h-full rounded-none bg-gold transition-[width] duration-200"
                     style={{ width: `${percent}%` }}
                   />
                 )}

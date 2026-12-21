@@ -24,7 +24,7 @@ export function Notice({ eyebrow, title, message, action, className }: NoticePro
       <div className="relative mb-8">
         <span
           aria-hidden="true"
-          className="absolute inset-0 -z-10 rounded-full bg-gold/10 blur-2xl"
+          className="absolute inset-0 -z-10 rounded-none bg-gold/10 blur-2xl"
         />
         <MurakebeMark size={76} className="opacity-90" />
       </div>

@@ -80,7 +80,7 @@ export function WordsPage() {
                       onClick={() => reviewWord(word.id)}
                       aria-label={t('words.markReviewed', { term: word.term })}
                       title={t('words.markReviewed', { term: word.term })}
-                      className="grid h-7 w-7 place-items-center rounded-full border border-gold/35 text-gold transition-colors hover:bg-gold/10"
+                      className="grid h-7 w-7 place-items-center rounded-none border border-gold/35 text-gold transition-colors hover:bg-gold/10"
                     >
                       <Check size={12} strokeWidth={2.2} aria-hidden="true" />
                     </button>
@@ -176,7 +176,7 @@ export function WordsPage() {
                       onClick={() => removeWord(word.id)}
                       aria-label={t('words.remove', { term: word.term })}
                       title={t('words.remove', { term: word.term })}
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-faint opacity-70 transition-colors hover:bg-surface-2 hover:text-danger group-hover:opacity-100"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-none text-faint opacity-70 transition-colors hover:bg-surface-2 hover:text-danger group-hover:opacity-100"
                     >
                       <Trash2 size={13} strokeWidth={1.8} aria-hidden="true" />
                     </button>

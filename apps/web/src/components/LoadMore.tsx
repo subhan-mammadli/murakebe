@@ -24,7 +24,7 @@ export function LoadMore({ loading, failed, onClick, className }: LoadMoreProps)
         type="button"
         onClick={onClick}
         disabled={loading}
-        className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[11.5px] font-medium tracking-wide text-muted transition-colors hover:border-gold/35 hover:text-gold-bright disabled:cursor-wait disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-none border border-line px-4 py-2 text-[11.5px] font-medium tracking-wide text-muted transition-colors hover:border-gold/35 hover:text-gold-bright disabled:cursor-wait disabled:opacity-60"
       >
         {failed ? (
           <RefreshCw size={12} strokeWidth={1.9} aria-hidden="true" />

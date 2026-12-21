@@ -36,7 +36,7 @@ export function LanguageMenu({ className }: { className?: string }) {
         aria-label={t('language.label')}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-9 items-center gap-1.5 rounded-full border border-transparent px-2 text-muted transition-colors duration-200 hover:border-line hover:bg-surface/70 hover:text-gold"
+        className="flex h-9 items-center gap-1.5 rounded-none border border-transparent px-2 text-muted transition-colors duration-200 hover:border-line hover:bg-surface/70 hover:text-gold"
       >
         <Languages size={16} strokeWidth={1.5} aria-hidden="true" />
         <span className="hidden text-[10.5px] font-medium uppercase tracking-[0.14em] sm:inline">

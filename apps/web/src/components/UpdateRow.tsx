@@ -81,7 +81,7 @@ export function UpdateRow() {
           type="button"
           onClick={() => void checkForUpdate(true)}
           disabled={status.kind === 'checking'}
-          className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-none border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
         >
           {status.kind === 'checking' ? (
             <Loader2 size={12} className="animate-spin" aria-hidden="true" />

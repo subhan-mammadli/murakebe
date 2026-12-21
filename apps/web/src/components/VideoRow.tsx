@@ -47,7 +47,7 @@ export function VideoRow({ result }: { result: SearchResult }) {
             {t('search.live')}
           </span>
         ) : result.durationText ? (
-          <span className="absolute bottom-1.5 right-1.5 rounded-[3px] bg-black/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums leading-none text-[#f2ead9]">
+          <span className="absolute bottom-1.5 right-1.5 rounded-[3px] bg-black/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums leading-none text-[var(--nb-text-primary)]">
             {result.durationText}
           </span>
         ) : null}
@@ -66,10 +66,10 @@ export function VideoRow({ result }: { result: SearchResult }) {
               loading="lazy"
               decoding="async"
               onError={() => setAvatarFailed(true)}
-              className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-gold/35 sm:h-6 sm:w-6"
+              className="h-5 w-5 shrink-0 rounded-none object-cover ring-1 ring-gold/35 sm:h-6 sm:w-6"
             />
           ) : (
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-gold/25 text-gold/60 sm:h-6 sm:w-6">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-none border border-gold/25 text-gold/60 sm:h-6 sm:w-6">
               <StarMark size={4} />
             </span>
           )}

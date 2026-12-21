@@ -184,7 +184,7 @@ export function ChannelPage() {
         ) : channelQuery.isPending ? (
           <div role="status" aria-busy="true" aria-label={t('channel.loading')} className="pt-8">
             <div className="flex items-center gap-4">
-              <div className="skeleton h-20 w-20 rounded-full" />
+              <div className="skeleton h-20 w-20 rounded-none" />
               <div className="space-y-2">
                 <div className="skeleton h-5 w-48 rounded-sm" />
                 <div className="skeleton h-3 w-32 rounded-sm" />
@@ -208,7 +208,7 @@ export function ChannelPage() {
               ) : null}
 
               <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-7">
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-gold/30 bg-surface-2 sm:h-24 sm:w-24">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-none border border-gold/30 bg-surface-2 sm:h-24 sm:w-24">
                   {channel.avatar ? (
                     <img src={channel.avatar} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -246,7 +246,7 @@ export function ChannelPage() {
                         <button
                           type="submit"
                           disabled={blockBusy}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-danger/40 px-3 py-1.5 text-[11.5px] font-medium text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-none border border-danger/40 px-3 py-1.5 text-[11.5px] font-medium text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
                         >
                           {blockBusy ? (
                             <Loader2 size={12} className="animate-spin" aria-hidden="true" />
@@ -260,7 +260,7 @@ export function ChannelPage() {
                             setBlockPassword('');
                             setBlockError(null);
                           }}
-                          className="rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                          className="rounded-none border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
                         >
                           {t('channel.blockCancel')}
                         </button>
@@ -269,7 +269,7 @@ export function ChannelPage() {
                       <button
                         type="button"
                         onClick={startChannelBlock}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+                        className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
                       >
                         <Lock size={11} strokeWidth={1.8} aria-hidden="true" />
                         {t('channel.blockChannel')}
@@ -304,7 +304,7 @@ export function ChannelPage() {
                 <div
                   role="tablist"
                   aria-label={t('channel.eyebrow')}
-                  className="inline-flex rounded-full border border-line bg-surface/55 p-0.5"
+                  className="inline-flex rounded-none border border-line bg-surface/55 p-0.5"
                 >
                   {tabs.map((item) => (
                     <button
@@ -314,9 +314,9 @@ export function ChannelPage() {
                       aria-selected={tab === item.value}
                       onClick={() => setTab(item.value)}
                       className={cn(
-                        'flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
+                        'flex items-center gap-1.5 rounded-none px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
                         tab === item.value
-                          ? 'bg-gold/90 text-[#0b0f14]'
+                          ? 'bg-gold text-[var(--nb-on-accent)]'
                           : 'text-muted hover:text-fg',
                       )}
                     >
@@ -324,7 +324,7 @@ export function ChannelPage() {
                       <span
                         className={cn(
                           'text-[10px] tabular-nums',
-                          tab === item.value ? 'text-[#0b0f14]/65' : 'text-faint',
+                          tab === item.value ? 'text-[var(--nb-on-accent)]/65' : 'text-faint',
                         )}
                       >
                         {item.count}
@@ -380,7 +380,7 @@ export function ChannelPage() {
                             <StarMark size={14} className="text-gold/40" />
                           </div>
                         )}
-                        <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-white/80">
+                        <span className="absolute bottom-2 left-2 rounded-none bg-black/65 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-white/80">
                           {t('channel.shorts')}
                         </span>
                       </div>

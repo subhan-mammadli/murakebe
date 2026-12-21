@@ -18,11 +18,11 @@ const INPUT =
   'w-full rounded-lg border border-line bg-surface/55 px-3.5 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40';
 
 const SMALL =
-  'inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
+  'inline-flex min-h-8 items-center gap-1.5 rounded-none border border-line px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
 
-const FONTS = ['cormorant', 'geist'] as const;
-const PATTERNS = ['girih', 'iznik', 'album', 'tezhip', 'none'] as const;
-const ORNAMENTS = ['none', 'hairline', 'tezhip', 'seal'] as const;
+const FONTS = ['nisbet'] as const;
+const PATTERNS = ['girih', 'none'] as const;
+const ORNAMENTS = ['none', 'hairline'] as const;
 
 const COLOR_FIELDS: Array<{ key: keyof Theme['colors']; label: string }> = [
   { key: 'bg', label: 'Zemin' },
@@ -51,22 +51,22 @@ function ThemePreview({ theme }: { theme: Theme }) {
       }}
     >
       <div className="flex items-center gap-1">
-        <span className="h-1.5 w-1.5 rounded-full" style={{ background: theme.colors.primary }} />
+        <span className="h-1.5 w-1.5 rounded-none" style={{ background: theme.colors.primary }} />
         <span
-          className="h-1 w-10 rounded-full"
+          className="h-1 w-10 rounded-none"
           style={{ background: theme.colors.fg, opacity: 0.75 }}
         />
         <span
-          className="ml-auto h-1 w-4 rounded-full"
+          className="ml-auto h-1 w-4 rounded-none"
           style={{ background: theme.colors.secondary }}
         />
       </div>
       <div className="space-y-1">
         <span
-          className="block h-1.5 w-16 rounded-full"
+          className="block h-1.5 w-16 rounded-none"
           style={{ background: theme.colors.primary }}
         />
-        <span className="block h-1 w-12 rounded-full" style={{ background: theme.colors.muted }} />
+        <span className="block h-1 w-12 rounded-none" style={{ background: theme.colors.muted }} />
       </div>
       <div
         className="h-3 rounded-[3px]"
@@ -308,7 +308,7 @@ function ThemeEditor({
             onClick={() => onChange({ ...theme, mode })}
             aria-pressed={theme.mode === mode}
             className={cn(
-              'rounded-full border px-3 py-1 text-[11px] transition-colors',
+              'rounded-none border px-3 py-1 text-[11px] transition-colors',
               theme.mode === mode
                 ? 'border-gold/60 bg-gold/10 text-gold-bright'
                 : 'border-line text-muted hover:text-fg',
@@ -406,7 +406,7 @@ function ThemeEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-fg"
+          className="rounded-none border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-fg"
         >
           {t('common.cancel')}
         </button>
@@ -414,7 +414,7 @@ function ThemeEditor({
           <button
             type="button"
             onClick={onDelete}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
           >
             <Trash2 size={11} strokeWidth={2} aria-hidden="true" />
             {t('themeEditor.delete')}
@@ -424,7 +424,7 @@ function ThemeEditor({
           <button
             type="button"
             onClick={() => download(theme)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+            className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
           >
             <Download size={11} strokeWidth={2} aria-hidden="true" />
             {t('themeEditor.export')}

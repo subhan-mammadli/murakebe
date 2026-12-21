@@ -87,9 +87,9 @@ function HistoryRow({
             ) : null}
           </div>
           {duration > 0 ? (
-            <div className="mt-2 h-[2px] w-full max-w-[220px] overflow-hidden rounded-full bg-line">
+            <div className="mt-2 h-[2px] w-full max-w-[220px] overflow-hidden rounded-none bg-line">
               <div
-                className="h-full rounded-full bg-gold/80"
+                className="h-full rounded-none bg-gold/80"
                 style={{ width: `${progress * 100}%` }}
               />
             </div>
@@ -102,7 +102,7 @@ function HistoryRow({
         onClick={onRemove}
         aria-label={t('history.remove')}
         title={t('history.remove')}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-none text-faint transition-colors hover:bg-surface hover:text-danger"
       >
         <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
       </button>
@@ -157,7 +157,7 @@ export function HistoryPage() {
             <button
               type="button"
               onClick={clear}
-              className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+              className="flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
             >
               <Trash2 size={13} strokeWidth={1.7} aria-hidden="true" />
               {t('history.clearAll')}

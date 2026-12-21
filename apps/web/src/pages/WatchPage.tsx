@@ -179,7 +179,7 @@ export function WatchPage() {
                     onClick={() => setAdFallback(false)}
                     aria-label={t('watch.dismiss')}
                     title={t('watch.dismiss')}
-                    className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-fg"
+                    className="grid h-5 w-5 shrink-0 place-items-center rounded-none text-faint transition-colors hover:bg-surface hover:text-fg"
                   >
                     <X size={12} strokeWidth={2} aria-hidden="true" />
                   </button>
@@ -229,7 +229,7 @@ export function WatchPage() {
                     <button
                       type="button"
                       onClick={() => navigate('/')}
-                      className="rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+                      className="rounded-none border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
                     >
                       {t('common.backToNiche')}
                     </button>
@@ -242,7 +242,7 @@ export function WatchPage() {
                         <button
                           type="button"
                           onClick={() => void streamQuery.refetch()}
-                          className="rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+                          className="rounded-none border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
                         >
                           {t('common.tryAgain')}
                         </button>
@@ -252,7 +252,7 @@ export function WatchPage() {
                             setAdFallback(false);
                             setMode('ads');
                           }}
-                          className="rounded-full border border-gold/45 bg-gold/90 px-4 py-2 text-[12px] font-semibold text-[#0b0f14] transition-colors hover:border-gold hover:bg-gold"
+                          className="rounded-none border border-gold/45 bg-gold/90 px-4 py-2 text-[12px] font-semibold text-[var(--nb-on-accent)] transition-colors hover:border-gold hover:bg-gold"
                         >
                           {t('watch.switchToAds')}
                         </button>
@@ -308,7 +308,7 @@ export function WatchPage() {
                       {(() => {
                         const channelBody = (
                           <>
-                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gold/30 bg-surface-2 transition-colors group-hover/channel:border-gold/55 sm:h-10 sm:w-10">
+                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-none border border-gold/30 bg-surface-2 transition-colors group-hover/channel:border-gold/55 sm:h-10 sm:w-10">
                               {video.channel.avatar ? (
                                 <img
                                   src={video.channel.avatar}
@@ -336,7 +336,7 @@ export function WatchPage() {
                         return video.channel.id ? (
                           <Link
                             to={`/channel/${encodeURIComponent(video.channel.id)}`}
-                            className="group/channel flex min-w-0 items-center gap-3 rounded-full pr-2 transition-opacity hover:opacity-95"
+                            className="group/channel flex min-w-0 items-center gap-3 rounded-none pr-2 transition-opacity hover:opacity-95"
                           >
                             {channelBody}
                           </Link>
@@ -485,7 +485,7 @@ function AudioTrackRow({
               aria-pressed={active}
               onClick={() => onSelect(track.original ? null : track.id)}
               className={cn(
-                'rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition-colors',
+                'rounded-none border px-2.5 py-1 text-[10.5px] font-medium transition-colors',
                 active
                   ? 'border-gold/50 bg-gold/10 text-gold-bright'
                   : 'border-line text-muted hover:border-gold/30 hover:text-fg',

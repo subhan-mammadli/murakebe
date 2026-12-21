@@ -41,8 +41,8 @@ function Pill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium transition-colors duration-200',
-        active ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
+        'inline-flex items-center gap-1.5 rounded-none px-3.5 py-1.5 text-[11.5px] font-medium transition-colors duration-200',
+        active ? 'bg-gold text-[var(--nb-on-accent)]' : 'text-muted hover:text-fg',
       )}
     >
       {children}
@@ -122,7 +122,7 @@ export function SettingsPage() {
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.languageSection')}</p>
             <Row label={t('language.rowLabel')} description={t('language.description')}>
-              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
+              <div className="flex rounded-none border border-line bg-surface/55 p-0.5">
                 {languages.map((code) => (
                   <Pill key={code} active={code === language} onClick={() => setLanguage(code)}>
                     {LOCALES[code].endonym}
@@ -143,7 +143,7 @@ export function SettingsPage() {
               label={t('settings.backgroundPlayLabel')}
               description={t('settings.backgroundPlayDescription')}
             >
-              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
+              <div className="flex rounded-none border border-line bg-surface/55 p-0.5">
                 <Pill
                   active={settings.backgroundPlay}
                   onClick={() => updateSettings({ backgroundPlay: true })}
@@ -162,7 +162,7 @@ export function SettingsPage() {
               label={t('settings.defaultQuality')}
               description={t('settings.defaultQualityDescription')}
             >
-              <div className="flex flex-wrap gap-1 rounded-full border border-line bg-surface/55 p-0.5">
+              <div className="flex flex-wrap gap-1 rounded-none border border-line bg-surface/55 p-0.5">
                 {QUALITY_OPTIONS.map((option) => (
                   <Pill
                     key={option}
@@ -194,7 +194,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => void refreshKids()}
                   disabled={kids.syncing}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-none border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
                 >
                   <RefreshCw
                     size={12}
@@ -222,7 +222,7 @@ export function SettingsPage() {
                 label={t('settings.telemetryLabel')}
                 description={t('settings.telemetryDescription')}
               >
-                <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
+                <div className="flex rounded-none border border-line bg-surface/55 p-0.5">
                   <Pill active={telemetry.enabled} onClick={() => setTelemetryEnabled(true)}>
                     {t('settings.telemetryOn')}
                   </Pill>
@@ -249,7 +249,7 @@ export function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => resetInstallId()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                    className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
                   >
                     {t('settings.telemetryReset')}
                   </button>
@@ -272,7 +272,7 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => updateTools.mutate()}
                   disabled={updateTools.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-none border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
                 >
                   {updateTools.isPending ? (
                     <Loader2
@@ -310,7 +310,7 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => void openLinkSettings()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+                  className="inline-flex items-center gap-1.5 rounded-none border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
                 >
                   {t('settings.linkHandlerButton')}
                 </button>

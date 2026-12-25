@@ -133,6 +133,7 @@ export const tr = {
     watched: 'İzlendi',
   },
   watch: {
+    eyebrow: 'Şimdi gösterimde',
     placeholder: 'Ara',
     loadingDetails: 'Video bilgileri yükleniyor',
     preparing: 'Ekran hazırlanıyor',

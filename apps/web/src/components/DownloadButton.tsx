@@ -320,28 +320,30 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
                 ? t('download.downloading', { quality: label(selected) })
                 : t('download.download')
         }
-        className="flex min-w-[92px] items-center justify-center gap-2 rounded-l-full border border-r-0 border-gold/35 px-3.5 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg sm:min-w-0 sm:px-4"
+        className="dl-split"
       >
-        <Download
-          size={14}
-          strokeWidth={1.8}
-          aria-hidden="true"
-          className={cn(active && 'animate-pulse')}
-        />
-        <span className="whitespace-nowrap">
-          {phase === 'preparing'
-            ? t('download.preparing', { quality: label(selected) })
-            : phase === 'downloading'
-              ? `${percent ?? 0}%`
-              : phase === 'done'
-                ? t('download.doneShort')
-                : t('download.download')}
-        </span>
-        {phase === 'idle' ? (
-          <span className="hidden text-[10.5px] text-gold/60 sm:inline">
-            {selected.kind === 'mp3' ? 'MP3' : externalUrl ? 'MP4' : `${selected.height}p`}
+        <span>
+          <Download
+            size={14}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className={cn(active && 'animate-pulse')}
+          />
+          <span className="whitespace-nowrap">
+            {phase === 'preparing'
+              ? t('download.preparing', { quality: label(selected) })
+              : phase === 'downloading'
+                ? `${percent ?? 0}%`
+                : phase === 'done'
+                  ? t('download.doneShort')
+                  : t('download.download')}
           </span>
-        ) : null}
+          {phase === 'idle' ? (
+            <span className="gold-text hidden sm:inline" style={{ fontSize: 10.5 }}>
+              {selected.kind === 'mp3' ? 'MP3' : externalUrl ? 'MP4' : `${selected.height}p`}
+            </span>
+          ) : null}
+        </span>
       </button>
 
       <button
@@ -350,23 +352,26 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
         aria-label={t('download.chooseQuality')}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="grid w-8 place-items-center rounded-r-full border border-gold/35 text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+        className="dl-split"
+        style={{ marginInlineStart: 1 }}
       >
-        <ChevronDown
-          size={14}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className={cn('transition-transform duration-200', open && 'rotate-180')}
-        />
+        <span style={{ padding: '0 7px' }}>
+          <ChevronDown
+            size={14}
+            strokeWidth={1.9}
+            aria-hidden="true"
+            className={cn('transition-transform duration-200', open && 'rotate-180')}
+          />
+        </span>
       </button>
 
       {open ? (
         <div
           role="menu"
           aria-label={t('download.chooseQuality')}
-          className="absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-xl border border-line-strong bg-bg/95 py-1 shadow-[var(--shadow)] backdrop-blur"
+          className="app-menu absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden py-1"
         >
-          <p className="px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.2em] text-faint">
+          <p className="nisbet-overline" style={{ display: 'block', padding: '6px 12px' }}>
             {t('download.videoGroup')}
           </p>
           {heights.map((height, index) => (
@@ -376,21 +381,19 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               role="menuitemradio"
               aria-checked={choice?.kind === 'mp4' && choice.height === height}
               onClick={() => void start({ kind: 'mp4', height })}
-              className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface/70 hover:text-fg"
+              className="dl-item"
             >
               <span>{height === 0 ? 'MP4' : `${height}p`}</span>
               {index === 0 ? (
-                <span className="text-[9.5px] uppercase tracking-wide text-gold/65">
-                  {t('download.best')}
-                </span>
+                <span className="nisbet-overline">{t('download.best')}</span>
               ) : choice?.kind === 'mp4' && choice.height === height && active ? (
-                <Check size={13} strokeWidth={2.2} className="text-gold" aria-hidden="true" />
+                <Check size={13} strokeWidth={2.2} className="accent-text" aria-hidden="true" />
               ) : null}
             </button>
           ))}
 
-          <div className="my-1 h-px bg-line" />
-          <p className="px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.2em] text-faint">
+          <div style={{ margin: '4px 0', height: 1, background: 'var(--nb-divider)' }} />
+          <p className="nisbet-overline" style={{ display: 'block', padding: '6px 12px' }}>
             {t('download.audioGroup')}
           </p>
           {AUDIO_BITRATES.map((bitrate) => (
@@ -400,11 +403,11 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               role="menuitemradio"
               aria-checked={choice?.kind === 'mp3' && choice.bitrate === bitrate}
               onClick={() => void start({ kind: 'mp3', bitrate })}
-              className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] text-muted transition-colors hover:bg-surface/70 hover:text-fg"
+              className="dl-item"
             >
               <span>{t('download.bitrate', { bitrate })}</span>
               {choice?.kind === 'mp3' && choice.bitrate === bitrate && active ? (
-                <Check size={13} strokeWidth={2.2} className="text-gold" aria-hidden="true" />
+                <Check size={13} strokeWidth={2.2} className="accent-text" aria-hidden="true" />
               ) : null}
             </button>
           ))}
@@ -415,10 +418,10 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
         <div
           role="status"
           aria-live="polite"
-          className="absolute right-0 top-full z-40 mt-2 w-64 rounded-xl border border-line-strong bg-bg/95 p-3 shadow-[var(--shadow)] backdrop-blur"
+          className="app-menu absolute right-0 top-full z-40 mt-2 w-64 p-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-fg">
+            <p style={{ margin: 0, fontSize: 11, color: 'var(--nb-text-primary)' }}>
               {phase === 'error'
                 ? t('download.failed')
                 : phase === 'done'
@@ -430,7 +433,8 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               onClick={cancel}
               aria-label={t('download.cancel')}
               title={t('download.cancel')}
-              className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-fg"
+              className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
+              style={{ width: 28, height: 28, minWidth: 28 }}
             >
               <X size={12} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -438,39 +442,80 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
 
           {phase === 'error' ? (
             <>
-              <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+              <p
+                style={{
+                  margin: '6px 0 0',
+                  fontSize: 10.5,
+                  lineHeight: 1.55,
+                  color: 'var(--nb-text-secondary)',
+                }}
+              >
                 {message ?? t('download.failed')}
               </p>
               <button
                 type="button"
                 onClick={() => void start(selected)}
-                className="mt-2.5 w-full rounded-full border border-gold/35 px-3 py-1.5 text-[11px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
+                className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+                style={{ marginTop: 10, width: '100%' }}
               >
-                {t('download.again')}
+                <span>{t('download.again')}</span>
               </button>
             </>
           ) : phase === 'done' ? (
             <>
-              <p className="mt-1.5 break-all text-[10.5px] leading-relaxed text-muted">{message}</p>
+              <p
+                style={{
+                  margin: '6px 0 0',
+                  overflowWrap: 'anywhere',
+                  fontSize: 10.5,
+                  lineHeight: 1.55,
+                  color: 'var(--nb-text-secondary)',
+                }}
+              >
+                {message}
+              </p>
               {location ? (
-                <p className="mt-1 break-all text-[10px] leading-relaxed text-faint">
+                <p
+                  style={{
+                    margin: '4px 0 0',
+                    overflowWrap: 'anywhere',
+                    fontSize: 10,
+                    lineHeight: 1.55,
+                    color: 'var(--nb-text-secondary)',
+                  }}
+                >
                   {t('download.savedTo', { location })}
                 </p>
               ) : null}
             </>
           ) : (
             <>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div
+                style={{
+                  marginTop: 10,
+                  height: 6,
+                  overflow: 'hidden',
+                  background: 'var(--nb-bg-recessed)',
+                }}
+              >
                 {phase === 'preparing' || phase === 'saving' || percent == null ? (
-                  <div className="animate-progress-indeterminate h-full w-1/3 rounded-full bg-gold/80" />
+                  <div className="animate-progress-indeterminate h-full w-1/3 bg-[var(--nb-turkuaz)]" />
                 ) : (
                   <div
-                    className="h-full rounded-full bg-gold transition-[width] duration-200"
+                    className="h-full bg-[var(--nb-turkuaz)] transition-[width] duration-200"
                     style={{ width: `${percent}%` }}
                   />
                 )}
               </div>
-              <p className="mt-1.5 text-[10px] tabular-nums leading-relaxed text-faint">
+              <p
+                className="nisbet-nums"
+                style={{
+                  margin: '6px 0 0',
+                  fontSize: 10,
+                  lineHeight: 1.55,
+                  color: 'var(--nb-text-secondary)',
+                }}
+              >
                 {phase === 'preparing'
                   ? t('download.preparing', { quality: label(selected) })
                   : phase === 'saving'

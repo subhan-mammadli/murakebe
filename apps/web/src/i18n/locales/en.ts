@@ -135,6 +135,7 @@ export const en = {
     watched: 'Watched',
   },
   watch: {
+    eyebrow: 'Now showing',
     placeholder: 'Search',
     loadingDetails: 'Loading video details',
     preparing: 'Preparing the screen',

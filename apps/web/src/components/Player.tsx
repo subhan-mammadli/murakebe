@@ -655,8 +655,8 @@ export function Player({ video, stream }: PlayerProps) {
       onPointerMove={revealControls}
       onPointerDown={revealControls}
       className={cn(
-        'group/player relative isolate aspect-video w-full overflow-hidden rounded-[14px] border border-gold/25 bg-black shadow-[var(--shadow)]',
-        'outline-none focus-visible:border-gold/60',
+        'group/player relative isolate aspect-video w-full overflow-hidden bg-black',
+        'outline-none focus-visible:border-[rgba(20,184,166,0.6)]',
       )}
     >
       {/* biome-ignore lint/a11y/useMediaCaption: videos are watched without captions */}
@@ -687,10 +687,10 @@ export function Player({ video, stream }: PlayerProps) {
       </video>
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <span className="absolute left-2.5 top-2.5 h-3.5 w-3.5 border-l border-t border-gold/45" />
-        <span className="absolute right-2.5 top-2.5 h-3.5 w-3.5 border-r border-t border-gold/45" />
-        <span className="absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b border-l border-gold/45" />
-        <span className="absolute bottom-2.5 right-2.5 h-3.5 w-3.5 border-b border-r border-gold/45" />
+        <span className="absolute left-2.5 top-2.5 h-3.5 w-3.5 border-l border-t border-[rgba(197,168,98,0.45)]" />
+        <span className="absolute right-2.5 top-2.5 h-3.5 w-3.5 border-r border-t border-[rgba(197,168,98,0.45)]" />
+        <span className="absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b border-l border-[rgba(197,168,98,0.45)]" />
+        <span className="absolute bottom-2.5 right-2.5 h-3.5 w-3.5 border-b border-r border-[rgba(197,168,98,0.45)]" />
       </div>
 
       {waiting && !error ? (
@@ -704,25 +704,25 @@ export function Player({ video, stream }: PlayerProps) {
           type="button"
           onClick={togglePlay}
           aria-label={playLabel}
-          className="group/play absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
+          className="group/play player-play absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
         >
           <MurakebeMark
             size={78}
-            className="drop-shadow-[0_12px_44px_rgb(0_0_0/0.65)] transition-[filter] duration-300 group-hover/play:drop-shadow-[0_0_36px_rgb(201_164_92/0.35)] sm:h-[86px] sm:w-[86px]"
+            className="drop-shadow-[0_12px_44px_rgb(0_0_0/0.65)] transition-[filter] duration-300 group-hover/play:drop-shadow-[0_0_36px_rgba(20,184,166,0.35)] sm:h-[86px] sm:w-[86px]"
           />
         </button>
       ) : null}
 
       {showResume && !error ? (
-        <div className="absolute left-2.5 top-2.5 z-20 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-full border border-gold/30 bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
-          <RotateCcw size={12} className="shrink-0 text-gold-bright" aria-hidden="true" />
+        <div className="absolute left-2.5 top-2.5 z-20 flex max-w-[calc(100%-1.25rem)] items-center gap-2 player-ctl border border-[rgba(197,168,98,0.35)] bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
+          <RotateCcw size={12} className="shrink-0 text-[#C5A862]" aria-hidden="true" />
           <span className="truncate">
             {t('player.resumeNotice', { time: formatClock(resumeFrom ?? 0) })}
           </span>
           <button
             type="button"
             onClick={restart}
-            className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-white/20"
+            className="player-ctl shrink-0 bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-[#C5A862] transition-colors hover:bg-white/20"
           >
             {t('player.restart')}
           </button>
@@ -732,7 +732,7 @@ export function Player({ video, stream }: PlayerProps) {
       {subtitleFailed ? (
         <div
           role="status"
-          className="absolute bottom-16 right-2.5 z-20 max-w-[min(80%,320px)] rounded-lg border border-white/15 bg-black/85 px-3 py-1.5 text-[11px] leading-snug text-white/75 backdrop-blur sm:bottom-20 sm:right-3.5"
+          className="absolute bottom-16 right-2.5 z-20 max-w-[min(80%,320px)] player-menu px-3 py-1.5 px-3 py-1.5 text-[11px] leading-snug text-white/75 backdrop-blur sm:bottom-20 sm:right-3.5"
         >
           {t('player.subtitleError')}
         </div>
@@ -741,7 +741,16 @@ export function Player({ video, stream }: PlayerProps) {
       {error ? (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center">
           <MurakebeMark size={40} variant="compact" />
-          <p className="font-serif text-[24px] leading-tight text-[#f2ead9]">
+          <p
+            style={{
+              fontFamily: "'Plus Jakarta Sans Variable', var(--nb-font-sans)",
+              fontSize: 24,
+              fontWeight: 600,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.25,
+              color: '#EFEBDB',
+            }}
+          >
             {t('player.errorTitle')}
           </p>
           <p className="max-w-md text-[12.5px] leading-relaxed text-white/55">{error}</p>
@@ -751,7 +760,7 @@ export function Player({ video, stream }: PlayerProps) {
               setError(null);
               setAttempt((value) => value + 1);
             }}
-            className="mt-2 rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-[#e0bf7a] transition-colors hover:bg-gold/10 hover:text-white"
+            className="mt-2 nisbet-btn nisbet-btn--primary"
           >
             {t('player.errorReload')}
           </button>
@@ -800,18 +809,18 @@ export function Player({ video, stream }: PlayerProps) {
             }}
             className="group/seek relative flex h-4 w-full cursor-pointer touch-none items-center"
           >
-            <div className="relative h-[3px] w-full overflow-visible rounded-full bg-white/20">
+            <div className="relative h-[3px] w-full overflow-visible bg-white/20">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-white/30"
+                className="absolute inset-y-0 left-0 bg-white/30"
                 style={{ width: `${bufferedRatio * 100}%` }}
               />
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-gold"
+                className="absolute inset-y-0 left-0 bg-[#14B8A6]"
                 style={{ width: `${progress * 100}%` }}
               />
               <div
                 className={cn(
-                  'absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold shadow-[0_0_0_3px_rgb(0_0_0/0.25)] transition-opacity',
+                  'absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 player-knob bg-[#14B8A6] shadow-[0_0_0_3px_rgb(0_0_0/0.25)] transition-opacity',
                   dragging ? 'opacity-100' : 'opacity-0 group-hover/seek:opacity-100',
                 )}
                 style={{ left: `${progress * 100}%` }}
@@ -824,7 +833,7 @@ export function Player({ video, stream }: PlayerProps) {
               type="button"
               onClick={togglePlay}
               aria-label={playing ? t('player.pause') : playLabel}
-              className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              className="grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
             >
               {playing ? (
                 <Pause size={17} fill="currentColor" aria-hidden="true" />
@@ -846,7 +855,7 @@ export function Player({ video, stream }: PlayerProps) {
                   if (element) element.muted = !element.muted;
                 }}
                 aria-label={volumeLabel}
-                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                className="grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {muted || volume === 0 ? (
                   <VolumeX size={17} aria-hidden="true" />
@@ -885,8 +894,8 @@ export function Player({ video, stream }: PlayerProps) {
                     aria-haspopup="menu"
                     aria-expanded={subtitleMenuOpen}
                     className={cn(
-                      'flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums transition-colors hover:bg-white/10 hover:text-white',
-                      subtitle ? 'text-gold-bright' : 'text-white/85',
+                      'flex h-8 items-center gap-1 player-ctl px-2 text-[11px] font-medium tabular-nums transition-colors hover:bg-white/10 hover:text-white',
+                      subtitle ? 'text-[#C5A862]' : 'text-white/85',
                     )}
                   >
                     <Captions size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -896,7 +905,7 @@ export function Player({ video, stream }: PlayerProps) {
                     <div
                       role="menu"
                       aria-label={t('player.subtitles')}
-                      className="absolute bottom-full right-0 z-40 mb-2 max-h-[min(60vh,320px)] w-48 overflow-y-auto rounded-xl border border-white/15 bg-black/95 py-1 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur"
+                      className="absolute bottom-full right-0 z-40 mb-2 max-h-[min(60vh,320px)] w-48 overflow-y-auto player-menu py-1"
                     >
                       <button
                         type="button"
@@ -914,7 +923,7 @@ export function Player({ video, stream }: PlayerProps) {
                           <Check
                             size={13}
                             strokeWidth={2.2}
-                            className="text-gold"
+                            className="text-[#C5A862]"
                             aria-hidden="true"
                           />
                         ) : null}
@@ -938,7 +947,7 @@ export function Player({ video, stream }: PlayerProps) {
                             <Check
                               size={13}
                               strokeWidth={2.2}
-                              className="shrink-0 text-gold"
+                              className="shrink-0 text-[#C5A862]"
                               aria-hidden="true"
                             />
                           ) : null}
@@ -961,7 +970,7 @@ export function Player({ video, stream }: PlayerProps) {
                     aria-label={t('player.quality')}
                     aria-haspopup="menu"
                     aria-expanded={qualityMenuOpen}
-                    className="flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                    className="flex h-8 items-center gap-1 player-ctl px-2 text-[11px] font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                   >
                     <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
                     <span>{quality === 'auto' ? t('player.auto') : `${quality}p`}</span>
@@ -971,7 +980,7 @@ export function Player({ video, stream }: PlayerProps) {
                     <div
                       role="menu"
                       aria-label={t('player.quality')}
-                      className="absolute bottom-full right-0 z-40 mb-2 w-32 overflow-hidden rounded-xl border border-white/15 bg-black/95 py-1 shadow-[0_12px_40px_rgb(0_0_0/0.6)] backdrop-blur"
+                      className="absolute bottom-full right-0 z-40 mb-2 w-32 overflow-hidden player-menu py-1"
                     >
                       {[
                         { label: t('player.auto'), value: 'auto' as const },
@@ -988,7 +997,7 @@ export function Player({ video, stream }: PlayerProps) {
                           onClick={() => applyQuality(option.value)}
                           className={cn(
                             'flex w-full items-center justify-between px-3 py-2 text-left text-[12px] transition-colors hover:bg-white/10',
-                            quality === option.value ? 'text-gold-bright' : 'text-white/80',
+                            quality === option.value ? 'text-[#C5A862]' : 'text-white/80',
                           )}
                         >
                           <span>{option.label}</span>
@@ -1006,7 +1015,7 @@ export function Player({ video, stream }: PlayerProps) {
                 type="button"
                 onClick={() => void toggleFullscreen()}
                 aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
-                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                className="grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {fullscreen ? (
                   <Minimize size={17} aria-hidden="true" />

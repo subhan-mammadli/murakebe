@@ -59,11 +59,7 @@ export function ShareButton({ id, title, url, className }: ShareButtonProps) {
       onClick={() => void share()}
       aria-label={t('common.share')}
       title={t('common.share')}
-      className={cn(
-        'flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright',
-        copied && 'border-gold/35 text-gold-bright',
-        className,
-      )}
+      className={cn('nisbet-btn nisbet-btn--ghost', copied && 'accent-text', className)}
     >
       {copied ? (
         <Check size={14} strokeWidth={2} aria-hidden="true" />

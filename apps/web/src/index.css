@@ -284,3 +284,173 @@
   background: rgba(139, 155, 180, 0.16);
   color: var(--nb-text-primary);
 }
+
+/* Player chrome (always on ink-dark video): chamfered controls, no radius. */
+.player-ctl {
+  border-radius: 0;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.player-menu {
+  border-radius: 0;
+  border: 1px solid rgba(197, 168, 98, 0.35);
+  background: #0f192b;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.player-play {
+  border-radius: 0;
+  clip-path: polygon(
+    29.29% 0,
+    70.71% 0,
+    100% 29.29%,
+    100% 70.71%,
+    70.71% 100%,
+    29.29% 100%,
+    0 70.71%,
+    0 29.29%
+  );
+}
+
+.player-knob {
+  border-radius: 0;
+  clip-path: polygon(
+    29.29% 0,
+    70.71% 0,
+    100% 29.29%,
+    100% 70.71%,
+    70.71% 100%,
+    29.29% 100%,
+    0 70.71%,
+    0 29.29%
+  );
+}
+
+.volume-range {
+  appearance: none;
+  height: 3px;
+  border-radius: 0;
+  background: rgba(239, 235, 219, 0.25);
+  accent-color: #14b8a6;
+}
+
+.volume-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: #14b8a6;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.volume-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 0;
+  background: #14b8a6;
+}
+
+/* App menus (download picker/status): themed surface, chamfer-sm. */
+.app-menu {
+  border-radius: 0;
+  border: 1px solid var(--nb-hairline);
+  background: var(--nb-bg-elevated);
+  color: var(--nb-text-primary);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.dl-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: start;
+  font-size: 12px;
+  color: var(--nb-text-secondary);
+}
+
+.dl-item:hover {
+  background: var(--nb-bg-recessed);
+  color: var(--nb-text-primary);
+}
+
+/* Split download button: layered gold frame, chamfer-sm, inner label span. */
+.dl-split {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--nb-hairline);
+  color: var(--nb-text-primary);
+  border: 0;
+  padding: 1px;
+  cursor: pointer;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    0 calc(100% - 6px),
+    0 6px
+  );
+}
+
+.dl-split > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 15px;
+  background: var(--nb-bg-canvas);
+  clip-path: polygon(
+    5.41px 0,
+    calc(100% - 5.41px) 0,
+    100% 5.41px,
+    100% calc(100% - 5.41px),
+    calc(100% - 5.41px) 100%,
+    5.41px 100%,
+    0 calc(100% - 5.41px),
+    0 5.41px
+  );
+  transition: background-color var(--nb-dur-instant, 120ms)
+    var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.dl-split:hover > span {
+  background: var(--nb-bg-surface);
+}

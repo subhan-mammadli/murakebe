@@ -9,20 +9,18 @@ import { AdPlayer } from '@/components/AdPlayer';
 import { DownloadButton } from '@/components/DownloadButton';
 import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
+import { Chamfer, MurakebeLogo, Octagon } from '@/components/nisbet';
 import { PlaybackChoice } from '@/components/PlaybackChoice';
 import { Player } from '@/components/Player';
 import { SearchBar } from '@/components/SearchBar';
 import { ShareButton } from '@/components/ShareButton';
 import { SiteHeader } from '@/components/SiteHeader';
-import { StarLoader } from '@/components/StarLoader';
-import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError, api, shouldRetry } from '@/lib/api';
 import { translateError } from '@/lib/errors';
 import { recordWatch } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
 import { isNative, onNativePipChange } from '@/lib/native';
-import { cn } from '@/lib/utils';
 
 type PlaybackMode = 'ask' | 'clean' | 'ads';
 
@@ -111,8 +109,102 @@ export function WatchPage() {
   const streamFiltered =
     streamQuery.error instanceof ApiError && streamQuery.error.code === 'filtered';
 
+  const theater =
+    mode === 'ask' ? (
+      video ? (
+        <PlaybackChoice
+          thumbnail={video.thumbnail}
+          title={video.title}
+          onClean={() => setMode('clean')}
+          onAds={() => setMode('ads')}
+        />
+      ) : (
+        <TheaterLoading label={t('watch.preparing')} />
+      )
+    ) : mode === 'ads' && video ? (
+      <AdPlayer
+        key={`ads-${video.id}`}
+        video={video}
+        onFallback={() => {
+          setAdFallback(true);
+          setMode('clean');
+        }}
+      />
+    ) : video && streamQuery.data ? (
+      <>
+        <Player key={video.id} video={video} stream={streamQuery.data} />
+        {inPip ? null : (
+          <AudioTrackRow stream={streamQuery.data} selected={audio} onSelect={setAudio} />
+        )}
+      </>
+    ) : streamQuery.isError ? (
+      <div
+        style={{
+          position: 'relative',
+          display: 'flex',
+          aspectRatio: '16 / 9',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 16,
+          padding: '0 24px',
+          textAlign: 'center',
+          background: '#090E17',
+        }}
+      >
+        <MurakebeLogo size={48} />
+        <p style={{ margin: 0, maxWidth: '36ch', fontSize: 13, lineHeight: 1.6, color: '#A6B4C9' }}>
+          {translateError(t, streamQuery.error)}
+        </p>
+        {streamFiltered ? (
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="nisbet-btn nisbet-btn--secondary"
+          >
+            <span>{t('common.backToNiche')}</span>
+          </button>
+        ) : (
+          <>
+            <p
+              style={{
+                margin: 0,
+                maxWidth: '34ch',
+                fontSize: 11.5,
+                lineHeight: 1.6,
+                color: '#8B9BB4',
+              }}
+            >
+              {t('watch.adsFallbackHint')}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => void streamQuery.refetch()}
+                className="nisbet-btn nisbet-btn--secondary"
+              >
+                <span>{t('common.tryAgain')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdFallback(false);
+                  setMode('ads');
+                }}
+                className="nisbet-btn nisbet-btn--primary"
+              >
+                {t('watch.switchToAds')}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    ) : (
+      <TheaterLoading label={t('watch.preparing')} thumbnail={video?.thumbnail ?? null} />
+    );
+
   return (
-    <div className="relative flex min-h-svh flex-col">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip">
       {inPip ? null : <GirihPattern />}
       {inPip ? null : (
         <SiteHeader back>
@@ -126,17 +218,34 @@ export function WatchPage() {
       )}
 
       <main
-        className={cn(
-          'relative mx-auto w-full max-w-[1080px] flex-1',
-          inPip ? 'flex items-center justify-center p-0' : 'px-3 pb-6 pt-5 sm:px-6 sm:pt-8',
-        )}
+        style={
+          inPip
+            ? {
+                position: 'relative',
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }
+            : {
+                position: 'relative',
+                width: 'min(1120px, 100% - 32px)',
+                marginInline: 'auto',
+                flex: 1,
+                padding: '24px 0 48px',
+              }
+        }
       >
         {filtered ? (
           <Notice
             eyebrow={t('watch.unavailableEyebrow')}
             title={t('errors.filtered')}
             action={
-              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => navigate('/')}
+              >
                 {t('common.backToNiche')}
               </button>
             }
@@ -147,31 +256,43 @@ export function WatchPage() {
             title={t('watch.goneTitle')}
             message={t('watch.goneMessage')}
             action={
-              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => navigate('/')}
+              >
                 {t('common.backToNiche')}
               </button>
             }
           />
         ) : (
           <>
-            <div className="relative">
-              {video?.thumbnail ? (
+            {adFallback && mode === 'clean' ? (
+              <div className="nisbet-frame nisbet-frame-single" style={{ marginBottom: 12 }}>
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-8 top-4 -z-10 h-[60%] rounded-[48px] bg-cover bg-center opacity-25 blur-3xl sm:inset-x-24"
-                  style={{ backgroundImage: `url(${video.thumbnail})` }}
-                />
-              ) : null}
-
-              {adFallback && mode === 'clean' ? (
-                <div className="mb-3 flex items-start gap-2 rounded-[10px] border border-gold/25 bg-gold/[0.06] px-3 py-2.5">
+                  className="nisbet-frame-inner"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    padding: '10px 12px',
+                  }}
+                >
                   <Info
                     size={14}
                     strokeWidth={1.8}
-                    className="mt-0.5 shrink-0 text-gold/80"
                     aria-hidden="true"
+                    style={{ marginTop: 2, flexShrink: 0, color: 'var(--nb-turkuaz)' }}
                   />
-                  <p className="flex-1 text-[11.5px] leading-relaxed text-muted">
+                  <p
+                    style={{
+                      margin: 0,
+                      flex: 1,
+                      fontSize: 12,
+                      lineHeight: 1.55,
+                      color: 'var(--nb-text-secondary)',
+                    }}
+                  >
                     {t('watch.adFallback')}
                   </p>
                   <button
@@ -179,175 +300,174 @@ export function WatchPage() {
                     onClick={() => setAdFallback(false)}
                     aria-label={t('watch.dismiss')}
                     title={t('watch.dismiss')}
-                    className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-fg"
+                    className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
+                    style={{ width: 28, height: 28, minWidth: 28 }}
                   >
                     <X size={12} strokeWidth={2} aria-hidden="true" />
                   </button>
                 </div>
-              ) : null}
+              </div>
+            ) : null}
 
-              {mode === 'ask' ? (
-                video ? (
-                  <PlaybackChoice
-                    thumbnail={video.thumbnail}
-                    title={video.title}
-                    onClean={() => setMode('clean')}
-                    onAds={() => setMode('ads')}
-                  />
-                ) : (
-                  <div className="relative aspect-video w-full overflow-hidden rounded-[14px] border border-gold/25 bg-black">
-                    <StarLoader
-                      label={t('watch.preparing')}
-                      size={34}
-                      className="absolute inset-0 m-auto h-fit"
-                    />
-                  </div>
-                )
-              ) : mode === 'ads' && video ? (
-                <AdPlayer
-                  key={`ads-${video.id}`}
-                  video={video}
-                  onFallback={() => {
-                    setAdFallback(true);
-                    setMode('clean');
+            {inPip ? (
+              theater
+            ) : (
+              <Chamfer c={14} line="var(--nb-hairline)" surface="#090E17">
+                {theater}
+              </Chamfer>
+            )}
+
+            {mode !== 'ask' && video ? (
+              <div
+                className="nisbet-mono"
+                style={{
+                  marginTop: 10,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 8,
+                  fontSize: 10,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: 'var(--nb-text-secondary)',
+                }}
+              >
+                <span>{mode === 'clean' ? t('watch.cleanMode') : t('watch.adMode')}</span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdFallback(false);
+                    setMode(mode === 'clean' ? 'ads' : 'clean');
                   }}
-                />
-              ) : video && streamQuery.data ? (
-                <>
-                  <Player key={video.id} video={video} stream={streamQuery.data} />
-                  {inPip ? null : (
-                    <AudioTrackRow stream={streamQuery.data} selected={audio} onSelect={setAudio} />
-                  )}
-                </>
-              ) : streamQuery.isError ? (
-                <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-4 rounded-[14px] border border-gold/25 bg-black px-6 text-center">
-                  <StarMark size={16} className="text-gold/60" />
-                  <p className="max-w-sm text-[13px] leading-relaxed text-white/60">
-                    {translateError(t, streamQuery.error)}
-                  </p>
-                  {streamFiltered ? (
-                    <button
-                      type="button"
-                      onClick={() => navigate('/')}
-                      className="rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
-                    >
-                      {t('common.backToNiche')}
-                    </button>
-                  ) : (
-                    <>
-                      <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
-                        {t('watch.adsFallbackHint')}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void streamQuery.refetch()}
-                          className="rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
-                        >
-                          {t('common.tryAgain')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAdFallback(false);
-                            setMode('ads');
-                          }}
-                          className="rounded-full border border-gold/45 bg-gold/90 px-4 py-2 text-[12px] font-semibold text-[#0b0f14] transition-colors hover:border-gold hover:bg-gold"
-                        >
-                          {t('watch.switchToAds')}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="relative aspect-video w-full overflow-hidden rounded-[14px] border border-gold/25 bg-black">
-                  {video?.thumbnail ? (
-                    <img
-                      src={video.thumbnail}
-                      alt=""
-                      className="absolute inset-0 h-full w-full scale-[1.01] object-cover opacity-45"
-                    />
-                  ) : null}
-                  <div className="absolute inset-0 bg-black/45" />
-                  <StarLoader
-                    label={t('watch.preparing')}
-                    size={34}
-                    className="absolute inset-0 m-auto h-fit"
-                  />
-                </div>
-              )}
-
-              {mode !== 'ask' && video ? (
-                <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 text-[10.5px] tracking-wide text-faint">
-                  <span>{mode === 'clean' ? t('watch.cleanMode') : t('watch.adMode')}</span>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAdFallback(false);
-                      setMode(mode === 'clean' ? 'ads' : 'clean');
-                    }}
-                    className="font-medium text-gold/80 underline decoration-gold/30 underline-offset-2 transition-colors hover:text-gold-bright"
-                  >
-                    {mode === 'clean' ? t('watch.switchToAds') : t('watch.switchToClean')}
-                  </button>
-                </div>
-              ) : null}
-            </div>
+                  className="accent-text"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minHeight: 32,
+                    background: 'transparent',
+                    border: 0,
+                    cursor: 'pointer',
+                    font: 'inherit',
+                    textDecoration: 'underline',
+                    textUnderlineOffset: 3,
+                  }}
+                >
+                  {mode === 'clean' ? t('watch.switchToAds') : t('watch.switchToClean')}
+                </button>
+              </div>
+            ) : null}
 
             {inPip ? null : (
-              <section className="mt-6 sm:mt-8">
+              <section style={{ marginTop: 28 }}>
                 {video ? (
                   <>
-                    <h1 className="max-w-4xl text-[19px] font-semibold leading-[1.35] tracking-[-0.01em] text-fg sm:text-[24px] sm:leading-[1.3]">
+                    <p className="nisbet-overline" style={{ margin: 0 }}>
+                      {t('watch.eyebrow')}
+                    </p>
+                    <h1
+                      style={{
+                        margin: '10px 0 0',
+                        maxWidth: '44ch',
+                        fontFamily: "'Plus Jakarta Sans Variable', var(--nb-font-sans)",
+                        fontSize: 'clamp(24px, 4vw, 34px)',
+                        fontWeight: 600,
+                        letterSpacing: '-0.02em',
+                        lineHeight: 1.25,
+                        color: 'var(--nb-text-primary)',
+                      }}
+                    >
                       {video.title}
                     </h1>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+                    <div
+                      style={{
+                        marginTop: 20,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 12,
+                      }}
+                    >
                       {(() => {
                         const channelBody = (
                           <>
-                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gold/30 bg-surface-2 transition-colors group-hover/channel:border-gold/55 sm:h-10 sm:w-10">
+                            <Octagon
+                              size={40}
+                              fill="var(--nb-bg-recessed)"
+                              stroke="var(--nb-hairline)"
+                            >
                               {video.channel.avatar ? (
                                 <img
                                   src={video.channel.avatar}
                                   alt=""
                                   loading="lazy"
-                                  className="h-full w-full object-cover"
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
                               ) : (
-                                <div className="grid h-full w-full place-items-center">
-                                  <StarMark size={8} className="text-gold/50" />
-                                </div>
+                                <MurakebeLogo size={20} />
                               )}
-                            </div>
-                            <div className="min-w-0 text-left">
-                              <p className="truncate text-[13.5px] font-medium text-fg transition-colors group-hover/channel:text-gold-bright sm:text-[14px]">
+                            </Octagon>
+                            <span style={{ minWidth: 0, textAlign: 'start' }}>
+                              <span
+                                style={{
+                                  display: 'block',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  fontSize: 14,
+                                  fontWeight: 600,
+                                  color: 'var(--nb-text-primary)',
+                                }}
+                              >
                                 {video.channel.name}
-                              </p>
-                              <p className="mt-0.5 text-[11.5px] text-muted sm:text-[12px]">
+                              </span>
+                              <span
+                                className="nisbet-nums"
+                                style={{
+                                  display: 'block',
+                                  marginTop: 2,
+                                  fontSize: 11.5,
+                                  color: 'var(--nb-text-secondary)',
+                                }}
+                              >
                                 {[video.viewsText, video.publishedText].filter(Boolean).join(' · ')}
-                              </p>
-                            </div>
+                              </span>
+                            </span>
                           </>
                         );
 
                         return video.channel.id ? (
                           <Link
                             to={`/channel/${encodeURIComponent(video.channel.id)}`}
-                            className="group/channel flex min-w-0 items-center gap-3 rounded-full pr-2 transition-opacity hover:opacity-95"
+                            style={{
+                              display: 'flex',
+                              minWidth: 0,
+                              alignItems: 'center',
+                              gap: 12,
+                              textDecoration: 'none',
+                            }}
                           >
                             {channelBody}
                           </Link>
                         ) : (
-                          <div className="group/channel flex min-w-0 items-center gap-3">
+                          <div
+                            style={{ display: 'flex', minWidth: 0, alignItems: 'center', gap: 12 }}
+                          >
                             {channelBody}
                           </div>
                         );
                       })()}
 
-                      <div className="ml-auto flex items-center gap-2">
+                      <div
+                        style={{
+                          marginInlineStart: 'auto',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                        }}
+                      >
                         <ShareButton id={video.id} title={video.title} />
                         {mode === 'clean' ? (
                           <DownloadButton
@@ -364,32 +484,74 @@ export function WatchPage() {
                     </div>
 
                     {video.description ? (
-                      <div className="mt-6 border-t border-line-strong sm:mt-7">
+                      <div
+                        style={{
+                          marginTop: 24,
+                          borderTop: '1px solid var(--nb-divider)',
+                        }}
+                      >
                         <button
                           type="button"
                           onClick={() => setDescriptionOpen((value) => !value)}
                           aria-expanded={descriptionOpen}
-                          className="flex w-full items-center gap-2 py-3.5 text-left"
+                          style={{
+                            display: 'flex',
+                            width: '100%',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '14px 0',
+                            background: 'transparent',
+                            border: 0,
+                            cursor: 'pointer',
+                            textAlign: 'start',
+                          }}
                         >
-                          <StarMark size={5} className="text-gold/60" />
-                          <span className="eyebrow">{t('watch.description')}</span>
+                          <span
+                            className="nisbet-status-dot nisbet-status-dot--gold"
+                            aria-hidden="true"
+                          />
+                          <span className="nisbet-overline">{t('watch.description')}</span>
                           <ChevronDown
                             size={15}
                             strokeWidth={1.6}
-                            className={cn(
-                              'ml-auto text-muted transition-transform duration-300',
-                              descriptionOpen && 'rotate-180',
-                            )}
                             aria-hidden="true"
+                            style={{
+                              marginInlineStart: 'auto',
+                              color: 'var(--nb-text-secondary)',
+                              transition:
+                                'transform var(--nb-dur-base, 220ms) var(--nb-ease-kamish, cubic-bezier(0.22,1,0.36,1))',
+                              transform: descriptionOpen ? 'rotate(180deg)' : undefined,
+                            }}
                           />
                         </button>
 
                         {descriptionOpen ? (
-                          <div className="max-w-3xl whitespace-pre-wrap pb-7 text-[13px] leading-relaxed text-muted">
+                          <div
+                            style={{
+                              maxWidth: '68ch',
+                              paddingBottom: 28,
+                              whiteSpace: 'pre-wrap',
+                              fontSize: 13.5,
+                              lineHeight: 1.65,
+                              color: 'var(--nb-text-secondary)',
+                            }}
+                          >
                             {video.description}
                           </div>
                         ) : (
-                          <p className="line-clamp-2 mb-4 max-w-3xl text-[12.5px] leading-relaxed text-muted/75">
+                          <p
+                            style={{
+                              margin: '0 0 16px',
+                              maxWidth: '68ch',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              fontSize: 13,
+                              lineHeight: 1.6,
+                              color: 'var(--nb-text-secondary)',
+                            }}
+                          >
                             {video.description}
                           </p>
                         )}
@@ -404,7 +566,7 @@ export function WatchPage() {
                     action={
                       <button
                         type="button"
-                        className="btn-gold"
+                        className="nisbet-btn nisbet-btn--primary"
                         onClick={() => videoQuery.refetch()}
                       >
                         {t('common.tryAgain')}
@@ -413,22 +575,49 @@ export function WatchPage() {
                   />
                 ) : (
                   <div
-                    className="mt-7 space-y-3"
                     role="status"
                     aria-busy="true"
                     aria-label={t('watch.loadingDetails')}
+                    style={{ marginTop: 28 }}
                   >
-                    <div className="skeleton h-6 w-3/4 rounded-sm" />
-                    <div className="skeleton h-4 w-40 rounded-sm" />
+                    <div
+                      style={{ height: 24, width: '75%', background: 'var(--nb-bg-recessed)' }}
+                    />
+                    <div
+                      style={{
+                        height: 16,
+                        width: 160,
+                        marginTop: 12,
+                        background: 'var(--nb-bg-recessed)',
+                      }}
+                    />
                   </div>
                 )}
               </section>
             )}
 
             {inPip ? null : (
-              <div className="flex flex-col items-center gap-3 pb-10 pt-20 opacity-80 sm:pt-28">
-                <StarMark size={6} className="text-gold/35" />
-                <p className="text-[9px] font-medium uppercase tracking-[0.28em] text-faint/70">
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 12,
+                  paddingTop: 80,
+                  paddingBottom: 40,
+                }}
+              >
+                <div style={{ height: 1, width: 160, background: 'var(--nb-divider)' }} />
+                <p
+                  className="nisbet-mono"
+                  style={{
+                    margin: 0,
+                    fontSize: 9,
+                    letterSpacing: '0.28em',
+                    textTransform: 'uppercase',
+                    color: 'var(--nb-text-secondary)',
+                  }}
+                >
                   {t('watch.endOfPage')}
                 </p>
               </div>
@@ -436,6 +625,60 @@ export function WatchPage() {
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+function TheaterLoading({ label, thumbnail }: { label: string; thumbnail?: string | null }) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      style={{
+        position: 'relative',
+        display: 'flex',
+        aspectRatio: '16 / 9',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        overflow: 'hidden',
+        background: '#090E17',
+      }}
+    >
+      {thumbnail ? (
+        <img
+          src={thumbnail}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            opacity: 0.4,
+          }}
+        />
+      ) : null}
+      <div
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, background: 'rgba(9,14,23,0.55)' }}
+      />
+      <div
+        style={{
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 14,
+        }}
+      >
+        <MurakebeLogo size={52} />
+        <p className="nisbet-overline" style={{ margin: 0, color: '#8B9BB4' }}>
+          {label}
+        </p>
+      </div>
     </div>
   );
 }
@@ -472,10 +715,30 @@ function AudioTrackRow({
   const current = selected ?? stream.selectedAudio;
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-surface/35 px-3.5 py-2.5">
-      <Languages size={14} strokeWidth={1.7} className="text-gold/70" aria-hidden="true" />
-      <span className="text-[11.5px] font-medium text-muted">{t('watch.audioLabel')}</span>
-      <div className="ml-auto flex flex-wrap gap-1.5">
+    <div
+      style={{
+        marginTop: 12,
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 8,
+        padding: '10px 14px',
+        background: 'var(--nb-bg-elevated)',
+        boxShadow: 'inset 0 0 0 1px var(--nb-divider)',
+        clipPath:
+          'polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px)',
+      }}
+    >
+      <Languages
+        size={14}
+        strokeWidth={1.7}
+        aria-hidden="true"
+        style={{ color: 'var(--nb-turkuaz)' }}
+      />
+      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--nb-text-secondary)' }}>
+        {t('watch.audioLabel')}
+      </span>
+      <div style={{ marginInlineStart: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {tracks.map((track) => {
           const active = current === track.id;
           return (
@@ -484,12 +747,7 @@ function AudioTrackRow({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(track.original ? null : track.id)}
-              className={cn(
-                'rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition-colors',
-                active
-                  ? 'border-gold/50 bg-gold/10 text-gold-bright'
-                  : 'border-line text-muted hover:border-gold/30 hover:text-fg',
-              )}
+              className={active ? 'nisbet-chip nisbet-chip--active' : 'nisbet-chip'}
             >
               {label(track)}
             </button>

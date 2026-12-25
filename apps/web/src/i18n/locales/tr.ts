@@ -85,8 +85,6 @@ export const tr = {
     tryVideos: 'Video ara',
     tryChannels: 'Kanal ara',
     tryPlaylists: 'Oynatma listesi ara',
-    recentLabel: 'Son aramalar',
-    clearRecent: 'Son aramaları temizle',
     openPlaylist: 'Oynatma listesini aç',
     filtersVideosOnly: 'Yalnızca video sonuçlarına uygulanır',
     endOfResults: 'Sonuçların sonu',

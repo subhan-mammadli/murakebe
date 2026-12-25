@@ -87,8 +87,6 @@ export const en = {
     tryVideos: 'Search videos',
     tryChannels: 'Search channels',
     tryPlaylists: 'Search playlists',
-    recentLabel: 'Recent searches',
-    clearRecent: 'Clear recent searches',
     openPlaylist: 'Open playlist',
     filtersVideosOnly: 'Applies to video results only',
     endOfResults: 'End of results',

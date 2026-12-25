@@ -1401,7 +1401,7 @@
   color: var(--nb-text-secondary);
 }
 
-/* Empty state suggestions + recent searches */
+/* Empty state suggestions */
 .search-empty-actions {
   display: flex;
   flex-direction: column;
@@ -1433,12 +1433,6 @@
   gap: 8px;
 }
 
-.search-recent-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 /* Search-local controls settle in 160ms kamish, a touch slower than the
    canonical 120ms so filter, tab and suggestion changes read as one motion. */
 .search-tabs .nisbet-tab,
@@ -1446,8 +1440,7 @@
 .search-toolbar .nisbet-chip:not(:disabled)::before,
 .search-suggestion-chip,
 .search-suggestion-chip::before,
-.search-clear,
-.search-recent-clear {
+.search-clear {
   transition:
     color var(--nb-dur-fast, 160ms) var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1)),
     background-color var(--nb-dur-fast, 160ms) var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1));
@@ -1457,28 +1450,6 @@
   transition:
     background-color var(--nb-dur-fast, 160ms) var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1)),
     color var(--nb-dur-fast, 160ms) var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1));
-}
-
-.search-recent-clear {
-  padding: 4px 2px;
-  border: 0;
-  background: transparent;
-  font-family: var(--nb-font-sans);
-  font-size: 11px;
-  color: var(--nb-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.search-recent-clear:hover {
-  color: var(--nb-text-primary);
-}
-
-.search-recent-clear:focus-visible {
-  outline: 1px solid var(--nb-turkuaz);
-  outline-offset: 2px;
-  color: var(--nb-text-primary);
 }
 
 /* Touch targets: 44px on phones and coarse pointers. */
@@ -1503,11 +1474,6 @@
 
   .search-menu-item {
     min-height: 44px;
-  }
-
-  .search-recent-clear {
-    min-height: 44px;
-    padding: 10px 6px;
   }
 }
 

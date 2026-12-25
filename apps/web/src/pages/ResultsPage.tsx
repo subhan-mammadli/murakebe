@@ -30,7 +30,6 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api, shouldRetry } from '@/lib/api';
 import { translateError } from '@/lib/errors';
 import { parseContentLink, searchTarget } from '@/lib/links';
-import { addRecentSearch, clearRecentSearches, useRecentSearches } from '@/lib/recent-searches';
 import { uniqueById } from '@/lib/utils';
 
 /** The server returns up to 20 rows per page; the skeleton mirrors that. */
@@ -58,7 +57,6 @@ export function ResultsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
-  const recentSearches = useRecentSearches();
 
   const query = (params.get('q') ?? '').trim();
   const typeParam = params.get('type');
@@ -105,7 +103,8 @@ export function ResultsPage() {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.continuation,
     enabled: query.length > 0,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
     retry: shouldRetry,
   });
 
@@ -179,12 +178,6 @@ export function ResultsPage() {
       cancelAnimationFrame(second);
     };
   }, [search.isPending, location.key]);
-
-  // Remember the query once its first page has loaded; stored locally.
-  useEffect(() => {
-    if (!query || !search.isSuccess) return;
-    addRecentSearch(query);
-  }, [query, search.isSuccess]);
 
   // A pasted link should never become a YouTube search query.
   if (parseContentLink(query)) {
@@ -309,10 +302,6 @@ export function ResultsPage() {
       querySuggestions.push(firstWord);
     }
   }
-  const recent = recentSearches
-    .filter((entry) => entry.toLocaleLowerCase() !== query.toLocaleLowerCase())
-    .slice(0, 5);
-
   const emptyAction = (
     <div className="search-empty-actions">
       {filteredEmpty ? (
@@ -360,33 +349,6 @@ export function ResultsPage() {
           ))}
         </div>
       </div>
-
-      {recent.length > 0 ? (
-        <div className="search-suggestions">
-          <div className="search-recent-head">
-            <p className="search-suggestion-label">{t('search.recentLabel')}</p>
-            <button
-              type="button"
-              className="search-recent-clear"
-              onClick={() => clearRecentSearches()}
-            >
-              {t('search.clearRecent')}
-            </button>
-          </div>
-          <div className="search-suggestion-group">
-            {recent.map((term) => (
-              <button
-                key={term}
-                type="button"
-                className="nisbet-chip search-suggestion-chip"
-                onClick={() => runSearch(term)}
-              >
-                {term}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 

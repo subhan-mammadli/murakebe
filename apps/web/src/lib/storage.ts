@@ -21,3 +21,18 @@ export function readStored(key: string): string | null {
     return null;
   }
 }
+
+/**
+ * Search history is not kept. Earlier builds stored recent queries under
+ * `murakebe-recent-searches`; erase any copy so upgrades leave no residue.
+ * Only watch history remains.
+ */
+export function purgeRetiredSearchHistory(): void {
+  try {
+    localStorage.removeItem('murakebe-recent-searches');
+    localStorage.removeItem('mihrab-recent-searches');
+    sessionStorage.removeItem('murakebe-recent-searches');
+  } catch {
+    // Storage can be unavailable; there is nothing to clear in that case.
+  }
+}

@@ -406,8 +406,7 @@ export function HomePage() {
  * nothing crossing the text.
  */
 function HeroGirih() {
-  const mask =
-    'radial-gradient(ellipse 65% 55% at 50% 34%, black 0%, transparent 72%)';
+  const mask = 'radial-gradient(ellipse 65% 55% at 50% 34%, black 0%, transparent 72%)';
   return (
     <div
       aria-hidden="true"

@@ -254,7 +254,7 @@
   background: rgba(197, 168, 98, 0.28);
 }
 
-[data-theme='ahari'] .nisbet-search--hero {
+[data-theme="ahari"] .nisbet-search--hero {
   background: rgba(143, 116, 54, 0.35);
 }
 
@@ -262,7 +262,7 @@
   background: var(--nb-turkuaz);
 }
 
-[data-theme='ahari'] .nisbet-search--hero:focus-within {
+[data-theme="ahari"] .nisbet-search--hero:focus-within {
   background: #086055;
 }
 

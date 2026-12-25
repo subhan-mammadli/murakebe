@@ -7,6 +7,7 @@ import {
   dateKey,
   isValidDateKey,
   normalizeClock,
+  normalizeInterval,
   pruneOldTasks,
   type Routine,
   type RoutineSchedule,
@@ -233,18 +234,55 @@ export function setTaskTime(id: string, time?: string): void {
   });
 }
 
-/** Move a task one place up or down inside today's manual order. */
+/** Edit a task's title, note and optional time in place. */
+export function updateTask(
+  id: string,
+  patch: { title: string; note?: string; time?: string },
+): void {
+  const cleanTitle = cleanText(patch.title, MAX_TITLE);
+  if (!cleanTitle) return;
+  const cleanNote = cleanText(patch.note, MAX_NOTE);
+  const clock = normalizeClock(patch.time);
+  const state = snapshot();
+  persist({
+    ...state,
+    tasks: state.tasks.map((task) => {
+      if (task.id !== id) return task;
+      const { note: _note, time: _time, ...rest } = task;
+      return {
+        ...rest,
+        title: cleanTitle,
+        ...(cleanNote ? { note: cleanNote } : {}),
+        ...(clock ? { time: clock } : {}),
+      };
+    }),
+  });
+}
+
+/**
+ * Move a task one place up or down inside its visible manual group:
+ * open untimed tasks of today (carried tasks move within the carried group,
+ * plain tasks within the open group). Timed tasks follow the clock instead.
+ */
 export function moveTask(id: string, direction: 'up' | 'down'): void {
   const state = snapshot();
   const today = dateKey();
-  const ordered = sortTasks(state.tasks.filter((task) => task.date === today));
-  const index = ordered.findIndex((task) => task.id === id);
-  const target = direction === 'up' ? index - 1 : index + 1;
-  if (index < 0 || target < 0 || target >= ordered.length) return;
-  const [moved] = ordered.splice(index, 1);
+  const target = state.tasks.find((task) => task.id === id);
+  if (!target || target.date !== today || target.done || target.time) return;
+  const carried = Boolean(target.carriedFrom);
+  const group = sortTasks(
+    state.tasks.filter(
+      (task) =>
+        task.date === today && !task.done && !task.time && Boolean(task.carriedFrom) === carried,
+    ),
+  );
+  const index = group.findIndex((task) => task.id === id);
+  const next = direction === 'up' ? index - 1 : index + 1;
+  if (index < 0 || next < 0 || next >= group.length) return;
+  const [moved] = group.splice(index, 1);
   if (!moved) return;
-  ordered.splice(target, 0, moved);
-  const orderById = new Map(ordered.map((task, position) => [task.id, position + 1]));
+  group.splice(next, 0, moved);
+  const orderById = new Map(group.map((task, position) => [task.id, position + 1]));
   persist({
     ...state,
     tasks: state.tasks.map((task) => {
@@ -268,9 +306,20 @@ export function toggleTask(id: string, done?: boolean): void {
   });
 }
 
-export function removeTask(id: string): void {
+/** Remove a task and return it so the page can offer a quiet undo. */
+export function removeTask(id: string): Task | null {
   const state = snapshot();
+  const removed = state.tasks.find((task) => task.id === id) ?? null;
+  if (!removed) return null;
   persist({ ...state, tasks: state.tasks.filter((task) => task.id !== id) });
+  return removed;
+}
+
+/** Put a removed task back in place (undo). */
+export function restoreTask(task: Task): void {
+  const state = snapshot();
+  if (state.tasks.some((item) => item.id === task.id)) return;
+  persist({ ...state, tasks: [...state.tasks, task].slice(-MAX_TASKS) });
 }
 
 export interface RoutineInput {
@@ -283,6 +332,10 @@ export function addRoutine(input: RoutineInput): void {
   const title = cleanText(input.title, MAX_TITLE);
   if (!title) return;
   const note = cleanText(input.note, MAX_NOTE);
+  const schedule: RoutineSchedule =
+    input.schedule.kind === 'interval'
+      ? { ...input.schedule, every: normalizeInterval(input.schedule.every) }
+      : input.schedule;
   const state = snapshot();
   persist({
     ...state,
@@ -292,7 +345,7 @@ export function addRoutine(input: RoutineInput): void {
         id: newId(),
         title,
         ...(note ? { note } : {}),
-        schedule: input.schedule,
+        schedule,
         startDate: dateKey(),
         active: true,
         createdAt: Date.now(),
@@ -312,9 +365,21 @@ export function toggleRoutine(id: string): void {
   });
 }
 
-export function removeRoutine(id: string): void {
+/** Remove a routine and return it so the page can offer a quiet undo. */
+export function removeRoutine(id: string): Routine | null {
   const state = snapshot();
+  const removed = state.routines.find((routine) => routine.id === id) ?? null;
+  if (!removed) return null;
   persist({ ...state, routines: state.routines.filter((routine) => routine.id !== id) });
+  return removed;
+}
+
+/** Put a removed routine back and generate today's instance again if due. */
+export function restoreRoutine(routine: Routine): void {
+  const state = snapshot();
+  if (state.routines.some((item) => item.id === routine.id)) return;
+  persist({ ...state, routines: [...state.routines, routine].slice(-MAX_ROUTINES) });
+  ensureToday();
 }
 
 if (typeof window !== 'undefined') {
@@ -326,7 +391,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function tasksFor(date: string): Task[] {
-  return snapshot().tasks.filter((task) => task.date === date);
+  return sortTasks(snapshot().tasks.filter((task) => task.date === date));
 }
 
 export function pastTaskDates(today = dateKey()): string[] {

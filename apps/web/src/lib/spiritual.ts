@@ -41,7 +41,7 @@ const FALLBACK: Stored = {
 };
 
 let cache: Stored | null = null;
-let inflight: Promise<void> | null = null;
+let inflight: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 
 function read(): Stored {
@@ -107,12 +107,15 @@ export function needsRefresh(now: number, fetchedAt: number): boolean {
   return fetchedAt < lastRefreshBoundary(now);
 }
 
-/** One conditional request per day; failures keep the current catalogue. */
-export async function refreshCatalog(force = false): Promise<void> {
+/**
+ * One conditional request per day; failures keep the current catalogue and
+ * report `false` so a manual refresh can tell the user.
+ */
+export async function refreshCatalog(force = false): Promise<boolean> {
   if (inflight) return inflight;
   const current = snapshot();
   const now = Date.now();
-  if (!force && !needsRefresh(now, current.fetchedAt)) return;
+  if (!force && !needsRefresh(now, current.fetchedAt)) return true;
 
   inflight = (async () => {
     const controller = new AbortController();
@@ -128,19 +131,21 @@ export async function refreshCatalog(force = false): Promise<void> {
       });
       if (response.status === 304) {
         persist({ ...current, fetchedAt: Date.now() });
-        return;
+        return true;
       }
-      if (!response.ok) return;
+      if (!response.ok) return false;
       const parsed = SpiritualCatalogSchema.safeParse(await response.json());
-      if (!parsed.success) return;
+      if (!parsed.success) return false;
       persist({
         version: 1,
         fetchedAt: Date.now(),
         etag: response.headers.get('etag'),
         catalog: parsed.data,
       });
+      return true;
     } catch {
       // Offline or invalid: keep the last good catalogue.
+      return false;
     } finally {
       clearTimeout(timer);
       inflight = null;

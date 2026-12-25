@@ -6,7 +6,9 @@ import {
   clockMinutes,
   dateKey,
   daysBetween,
+  MAX_ROUTINE_INTERVAL,
   normalizeClock,
+  normalizeInterval,
   pruneOldTasks,
   type Routine,
   reconcileTasks,
@@ -183,4 +185,15 @@ test('a summary keeps timed tasks in clock order', () => {
     summary.today.map((entry) => entry.id),
     ['early', 'late', 'free'],
   );
+});
+
+test('routine interval is clamped to a sane range', () => {
+  assert.equal(normalizeInterval(Number.NaN), 1);
+  assert.equal(normalizeInterval(0), 1);
+  assert.equal(normalizeInterval(-5), 1);
+  assert.equal(normalizeInterval(2.9), 2);
+  assert.equal(normalizeInterval(999), MAX_ROUTINE_INTERVAL);
+
+  const interval = routine({ schedule: { kind: 'interval', every: 0, startDate: '2026-12-01' } });
+  assert.equal(routineDueOn(interval, '2026-12-02'), true);
 });

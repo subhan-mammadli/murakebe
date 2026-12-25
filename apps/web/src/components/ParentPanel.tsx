@@ -1,6 +1,6 @@
 import { checkBlockRule, parseBlockRules } from '@murakebe/shared';
-import { Eye, Loader2, Lock, LockOpen, Plus, RotateCcw, X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { Eye, EyeOff, Loader2, Lock, LockOpen, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/lib/api';
@@ -21,16 +21,73 @@ import {
 import { translateError } from '@/lib/errors';
 import { formatClock } from '@/lib/utils';
 
-const INPUT =
-  'w-full rounded-lg border border-line bg-surface/55 px-3.5 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40';
-
-const SECONDARY =
-  'inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
-
 interface Preview {
   hidden: number;
   total: number;
   query: string;
+}
+
+function ErrorLine({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p role="alert" className="warm-text" style={{ margin: 0, fontSize: 11.5, lineHeight: 1.6 }}>
+      {children}
+    </p>
+  );
+}
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  visible,
+  onToggle,
+  toggleLabel,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  visible: boolean;
+  onToggle: () => void;
+  toggleLabel: string;
+}) {
+  return (
+    <div className="nisbet-field">
+      <label className="nisbet-field-label" htmlFor={id}>
+        {label}
+      </label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span className="nisbet-input" style={{ flex: 1 }}>
+          <Lock size={14} strokeWidth={1.8} aria-hidden="true" />
+          <input
+            id={id}
+            type={visible ? 'text' : 'password'}
+            autoComplete={autoComplete}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </span>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-pressed={visible}
+          className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost page-icon-btn"
+        >
+          {visible ? (
+            <EyeOff size={16} strokeWidth={1.8} aria-hidden="true" />
+          ) : (
+            <Eye size={16} strokeWidth={1.8} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -46,11 +103,14 @@ export function ParentPanel() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [unlockPassword, setUnlockPassword] = useState('');
+  const [showSetup, setShowSetup] = useState(false);
+  const [showUnlock, setShowUnlock] = useState(false);
   const [input, setInput] = useState('');
   const [previewQuery, setPreviewQuery] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const rules = state.rules;
@@ -72,6 +132,7 @@ export function ParentPanel() {
       await setBlockPassword(password);
       setPassword('');
       setConfirm('');
+      setShowSetup(false);
     } catch {
       setError(t('parent.cryptoError'));
     } finally {
@@ -86,7 +147,10 @@ export function ParentPanel() {
     try {
       const ok = await unlockBlockPanel(unlockPassword);
       if (!ok) setError(t('parent.wrongPassword'));
-      else setUnlockPassword('');
+      else {
+        setUnlockPassword('');
+        setShowUnlock(false);
+      }
     } catch {
       setError(t('parent.cryptoError'));
     } finally {
@@ -96,73 +160,126 @@ export function ParentPanel() {
 
   if (!hasPassword(state)) {
     return (
-      <form onSubmit={(event) => void setup(event)} className="max-w-md space-y-3">
-        <p className="text-[13px] font-medium text-fg">{t('parent.setupTitle')}</p>
-        <p className="text-[12px] leading-relaxed text-muted">{t('parent.setupIntro')}</p>
-        <input
-          type="password"
-          autoComplete="new-password"
+      <form
+        onSubmit={(event) => void setup(event)}
+        style={{ display: 'grid', gap: 12, maxWidth: 460 }}
+      >
+        <p
+          style={{
+            margin: 0,
+            fontSize: 13.5,
+            fontWeight: 500,
+            lineHeight: 1.45,
+            color: 'var(--nb-text-primary)',
+          }}
+        >
+          {t('parent.setupTitle')}
+        </p>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 12,
+            lineHeight: 1.65,
+            color: 'var(--nb-text-secondary)',
+          }}
+        >
+          {t('parent.setupIntro')}
+        </p>
+        <PasswordField
+          id="parent-password"
+          label={t('parent.password')}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder={t('parent.password')}
-          aria-label={t('parent.password')}
-          className={INPUT}
-        />
-        <input
-          type="password"
+          onChange={setPassword}
           autoComplete="new-password"
-          value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
-          placeholder={t('parent.confirm')}
-          aria-label={t('parent.confirm')}
-          className={INPUT}
+          visible={showSetup}
+          onToggle={() => setShowSetup((value) => !value)}
+          toggleLabel={showSetup ? t('parent.hidePassword') : t('parent.showPassword')}
         />
-        {error ? (
-          <p role="alert" className="text-[11.5px] leading-relaxed text-danger">
-            {error}
-          </p>
-        ) : null}
-        <button type="submit" disabled={busy} className="btn-gold disabled:opacity-60">
-          {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : null}
-          {t('parent.setPassword')}
-        </button>
+        <PasswordField
+          id="parent-confirm"
+          label={t('parent.confirm')}
+          value={confirm}
+          onChange={setConfirm}
+          autoComplete="new-password"
+          visible={showSetup}
+          onToggle={() => setShowSetup((value) => !value)}
+          toggleLabel={showSetup ? t('parent.hidePassword') : t('parent.showPassword')}
+        />
+        <ErrorLine>{error}</ErrorLine>
+        <div>
+          <button type="submit" disabled={busy} className="nisbet-btn nisbet-btn--primary">
+            {busy ? (
+              <Loader2 size={14} strokeWidth={2} aria-hidden="true" className="page-spin" />
+            ) : (
+              <Lock size={14} strokeWidth={1.8} aria-hidden="true" />
+            )}
+            {t('parent.setPassword')}
+          </button>
+        </div>
       </form>
     );
   }
 
   if (locked) {
+    const activeSummary = [
+      rules.length > 0 ? t('parent.activeCount', { count: rules.length }) : null,
+      channels.length > 0 ? t('parent.activeChannelCount', { count: channels.length }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     return (
-      <form onSubmit={(event) => void unlock(event)} className="max-w-md space-y-3">
-        <p className="flex items-center gap-2 text-[13px] font-medium text-fg">
-          <Lock size={13} strokeWidth={1.8} className="text-gold/80" aria-hidden="true" />
+      <form
+        onSubmit={(event) => void unlock(event)}
+        style={{ display: 'grid', gap: 12, maxWidth: 460 }}
+      >
+        <p
+          style={{
+            margin: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 13.5,
+            fontWeight: 500,
+            lineHeight: 1.45,
+            color: 'var(--nb-text-primary)',
+          }}
+        >
+          <Lock size={14} strokeWidth={1.8} className="gold-text" aria-hidden="true" />
           {t('parent.unlockTitle')}
         </p>
-        <p className="text-[12px] leading-relaxed text-muted">
-          {t('parent.unlockIntro')}{' '}
-          {rules.length > 0 ? t('parent.activeCount', { count: rules.length }) : null}
-          {rules.length > 0 && channels.length > 0 ? ' · ' : null}
-          {channels.length > 0 ? t('parent.activeChannelCount', { count: channels.length }) : null}
+        <p
+          style={{
+            margin: 0,
+            fontSize: 12,
+            lineHeight: 1.65,
+            color: 'var(--nb-text-secondary)',
+          }}
+        >
+          {t('parent.unlockIntro')}
+          {activeSummary ? ` ${activeSummary}` : null}
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={unlockPassword}
-            onChange={(event) => setUnlockPassword(event.target.value)}
-            placeholder={t('parent.password')}
-            aria-label={t('parent.password')}
-            className={INPUT}
-          />
-          <button type="submit" disabled={busy} className="btn-gold shrink-0 disabled:opacity-60">
-            {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : null}
+        <PasswordField
+          id="parent-unlock"
+          label={t('parent.password')}
+          value={unlockPassword}
+          onChange={setUnlockPassword}
+          autoComplete="current-password"
+          visible={showUnlock}
+          onToggle={() => setShowUnlock((value) => !value)}
+          toggleLabel={showUnlock ? t('parent.hidePassword') : t('parent.showPassword')}
+        />
+        <ErrorLine>{error}</ErrorLine>
+        <div>
+          <button type="submit" disabled={busy} className="nisbet-btn nisbet-btn--primary">
+            {busy ? (
+              <Loader2 size={14} strokeWidth={2} aria-hidden="true" className="page-spin" />
+            ) : (
+              <LockOpen size={14} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t('parent.unlock')}
           </button>
         </div>
-        {error ? (
-          <p role="alert" className="text-[11.5px] leading-relaxed text-danger">
-            {error}
-          </p>
-        ) : null}
       </form>
     );
   }
@@ -203,7 +320,7 @@ export function ParentPanel() {
     event.preventDefault();
     const query = previewQuery.trim();
     if (query.length === 0) return;
-    setError(null);
+    setPreviewError(null);
     setPreviewing(true);
     try {
       // Fetch unfiltered on purpose: the panel counts what the rules hide.
@@ -214,8 +331,8 @@ export function ParentPanel() {
         channels,
       );
       setPreview({ hidden, total: response.results.length, query });
-    } catch (previewError) {
-      setError(translateError(t, previewError) || t('parent.previewError'));
+    } catch (previewFailure) {
+      setPreviewError(translateError(t, previewFailure) || t('parent.previewError'));
     } finally {
       setPreviewing(false);
     }
@@ -226,102 +343,190 @@ export function ParentPanel() {
     resetBlocking();
     setPassword('');
     setConfirm('');
+    setUnlockPassword('');
     setInput('');
+    setPreviewQuery('');
     setPreview(null);
     setError(null);
+    setPreviewError(null);
   };
+
+  const labelStyle = {
+    display: 'block',
+    marginBottom: 6,
+  } as const;
 
   return (
     <fieldset
       aria-label={t('parent.section')}
-      className="m-0 min-w-0 max-w-lg space-y-4 border-0 p-0"
+      style={{ margin: 0, padding: 0, border: 0, minWidth: 0, display: 'grid', gap: 16 }}
       onPointerDown={touchBlockPanel}
       onKeyDown={touchBlockPanel}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-[12.5px] font-medium text-fg">
-          <LockOpen size={13} strokeWidth={1.8} className="text-gold/80" aria-hidden="true" />
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        <p
+          style={{
+            margin: 0,
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 12.5,
+            fontWeight: 500,
+            lineHeight: 1.5,
+            color: 'var(--nb-text-primary)',
+          }}
+        >
+          <LockOpen size={14} strokeWidth={1.8} className="gold-text" aria-hidden="true" />
           {t('parent.activeCount', { count: rules.length })}
           {channels.length > 0 ? (
-            <span className="text-[11.5px] font-normal text-muted">
+            <span style={{ fontWeight: 400, color: 'var(--nb-text-secondary)' }}>
               · {t('parent.activeChannelCount', { count: channels.length })}
             </span>
           ) : null}
         </p>
-        <div className="flex items-center gap-3 text-[11px] text-faint">
-          <span className="tabular-nums">
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <span
+            className="nisbet-mono nisbet-nums"
+            style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
+          >
             {t('parent.locksIn', { time: formatClock(secondsLeft) })}
           </span>
-          <button type="button" onClick={lockBlockPanel} className={SECONDARY}>
-            {t('parent.lockNow')}
+          <button
+            type="button"
+            onClick={lockBlockPanel}
+            className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+          >
+            <span>{t('parent.lockNow')}</span>
           </button>
         </div>
       </div>
 
-      {rules.length === 0 ? (
-        <p className="text-[12px] leading-relaxed text-muted">{t('parent.noRules')}</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {rules.map((rule) => (
-            <li
-              key={rule}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
-            >
-              <span>{rule}</span>
-              <button
-                type="button"
-                onClick={() => removeRule(rule)}
-                aria-label={t('parent.remove', { rule })}
-                title={t('parent.remove', { rule })}
-                className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
-              >
-                <X size={11} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div>
+        <p className="nisbet-overline" style={{ margin: 0 }}>
+          {t('parent.rulesTitle')}
+        </p>
+        {rules.length === 0 ? (
+          <p
+            style={{
+              margin: '8px 0 0',
+              fontSize: 12.5,
+              lineHeight: 1.6,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
+            {t('parent.noRules')}
+          </p>
+        ) : (
+          <ul
+            className="page-list page-list--tight"
+            aria-label={t('parent.rulesTitle')}
+            style={{ marginTop: 2 }}
+          >
+            {rules.map((rule) => (
+              <li key={rule} style={{ alignItems: 'center', gap: 8 }}>
+                <span
+                  style={{
+                    minWidth: 0,
+                    flex: 1,
+                    fontSize: 12.5,
+                    lineHeight: 1.55,
+                    color: 'var(--nb-text-primary)',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {rule}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeRule(rule)}
+                  aria-label={t('parent.remove', { rule })}
+                  title={t('parent.remove', { rule })}
+                  className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost page-icon-btn"
+                  style={{ color: 'var(--nb-text-secondary)' }}
+                >
+                  <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-      <form onSubmit={addRule} className="space-y-2">
-        <label className="block text-[11.5px] font-medium text-muted" htmlFor="parent-rule">
+      <form onSubmit={addRule} style={{ display: 'grid', gap: 8 }}>
+        <label className="nisbet-field-label" htmlFor="parent-rule" style={labelStyle}>
           {t('parent.addLabel')}
         </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="parent-rule"
-            value={input}
-            onChange={(event) => {
-              setInput(event.target.value);
-              setError(null);
-              setPreview(null);
-            }}
-            placeholder={t('parent.addPlaceholder')}
-            className={INPUT}
-          />
-          <button type="submit" className="btn-gold shrink-0">
-            <Plus size={13} strokeWidth={2} aria-hidden="true" />
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span className="nisbet-input" style={{ flex: '1 1 220px' }}>
+            <input
+              id="parent-rule"
+              value={input}
+              onChange={(event) => {
+                setInput(event.target.value);
+                setError(null);
+                setPreview(null);
+              }}
+              placeholder={t('parent.addPlaceholder')}
+              autoComplete="off"
+              dir="auto"
+            />
+          </span>
+          <button
+            type="submit"
+            className="nisbet-btn nisbet-btn--primary"
+            style={{ flexShrink: 0 }}
+          >
+            <Plus size={14} strokeWidth={2} aria-hidden="true" />
             {t('parent.add')}
           </button>
         </div>
-        {error ? (
-          <p role="alert" className="text-[11.5px] leading-relaxed text-danger">
-            {error}
-          </p>
-        ) : null}
+        <ErrorLine>{error}</ErrorLine>
       </form>
 
-      <div className="space-y-2">
-        <p className="text-[11.5px] font-medium text-muted">{t('parent.channelsTitle')}</p>
+      <div>
+        <p className="nisbet-overline" style={{ margin: 0 }}>
+          {t('parent.channelsTitle')}
+        </p>
         {channels.length === 0 ? (
-          <p className="text-[12px] leading-relaxed text-muted">{t('parent.noChannels')}</p>
+          <p
+            style={{
+              margin: '8px 0 0',
+              fontSize: 12.5,
+              lineHeight: 1.6,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
+            {t('parent.noChannels')}
+          </p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
+          <ul
+            className="page-list page-list--tight"
+            aria-label={t('parent.channelsTitle')}
+            style={{ marginTop: 2 }}
+          >
             {channels.map((channel) => (
-              <li
-                key={channel.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
-              >
-                <span>{channel.name}</span>
+              <li key={channel.id} style={{ alignItems: 'center', gap: 8 }}>
+                <span
+                  style={{
+                    minWidth: 0,
+                    flex: 1,
+                    fontSize: 12.5,
+                    lineHeight: 1.55,
+                    color: 'var(--nb-text-primary)',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {channel.name}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -330,51 +535,75 @@ export function ParentPanel() {
                   }}
                   aria-label={t('parent.removeChannel', { channel: channel.name })}
                   title={t('parent.removeChannel', { channel: channel.name })}
-                  className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
+                  className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost page-icon-btn"
+                  style={{ color: 'var(--nb-text-secondary)' }}
                 >
-                  <X size={11} strokeWidth={2} aria-hidden="true" />
+                  <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-[11px] leading-relaxed text-muted/85">{t('parent.channelsNote')}</p>
+        <p className="settings-note">{t('parent.channelsNote')}</p>
       </div>
 
       <form
         onSubmit={(event) => void runPreview(event)}
-        className="space-y-2 border-t border-line pt-4"
+        className="settings-divider-top"
+        style={{ display: 'grid', gap: 8 }}
       >
-        <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted">
-          <Eye size={12} strokeWidth={1.8} aria-hidden="true" />
+        <p
+          style={{
+            margin: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 12,
+            fontWeight: 500,
+            lineHeight: 1.5,
+            color: 'var(--nb-text-primary)',
+          }}
+        >
+          <Eye size={14} strokeWidth={1.8} className="gold-text" aria-hidden="true" />
           {t('parent.previewTitle')}
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            value={previewQuery}
-            onChange={(event) => {
-              setPreviewQuery(event.target.value);
-              setPreview(null);
-            }}
-            placeholder={t('parent.previewPlaceholder')}
-            aria-label={t('parent.previewPlaceholder')}
-            className={INPUT}
-          />
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span className="nisbet-input" style={{ flex: '1 1 220px' }}>
+            <input
+              value={previewQuery}
+              onChange={(event) => {
+                setPreviewQuery(event.target.value);
+                setPreview(null);
+                setPreviewError(null);
+              }}
+              placeholder={t('parent.previewPlaceholder')}
+              aria-label={t('parent.previewPlaceholder')}
+              autoComplete="off"
+              type="search"
+            />
+          </span>
           <button
             type="submit"
             disabled={previewing}
-            className={`${SECONDARY} shrink-0 justify-center`}
+            className="nisbet-btn nisbet-btn--secondary"
+            style={{ flexShrink: 0 }}
           >
-            {previewing ? (
-              <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <Eye size={12} strokeWidth={1.8} aria-hidden="true" />
-            )}
-            {t('parent.preview')}
+            <span>
+              {previewing ? (
+                <Loader2 size={13} strokeWidth={2} aria-hidden="true" className="page-spin" />
+              ) : (
+                <Eye size={13} strokeWidth={1.8} aria-hidden="true" />
+              )}
+              {t('parent.preview')}
+            </span>
           </button>
         </div>
         {preview ? (
-          <p role="status" className="text-[11.5px] leading-relaxed text-gold-bright">
+          <p
+            role="status"
+            className="gold-text"
+            style={{ margin: 0, fontSize: 11.5, lineHeight: 1.6, overflowWrap: 'anywhere' }}
+          >
             {t('parent.previewResult', {
               count: preview.hidden,
               hidden: preview.hidden,
@@ -383,18 +612,28 @@ export function ParentPanel() {
             })}
           </p>
         ) : null}
+        <ErrorLine>{previewError}</ErrorLine>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="max-w-sm text-[11px] leading-relaxed text-muted/85">
+      <div
+        className="settings-divider-top"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <p className="settings-note" style={{ margin: 0, maxWidth: '28rem' }}>
           {t('parent.storageNote')}
         </p>
         <button
           type="button"
           onClick={reset}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+          className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
         >
-          <RotateCcw size={12} strokeWidth={1.8} aria-hidden="true" />
+          <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
           {t('parent.reset')}
         </button>
       </div>

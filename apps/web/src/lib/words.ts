@@ -22,6 +22,33 @@ export interface Word {
 export const WORD_LIMIT = 2000;
 export const REVIEW_LIMIT = 8;
 
+/** Arabic script blocks: basic, supplement, extended, presentation forms. */
+export const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+export function isArabicText(value: string): boolean {
+  return ARABIC_SCRIPT.test(value);
+}
+
+/**
+ * Fold text for search and duplicate checks: Turkish case folding, Arabic
+ * harakat/tatweel removal, alef/yeh/teh-marbuta variants and whitespace.
+ */
+export function normalizeWordText(value: string): string {
+  return value
+    .replace(/[\u0640]/g, '')
+    .toLocaleLowerCase('tr')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export type AddWordResult =
+  { ok: true; word: Word } | { ok: false; reason: 'invalid' | 'duplicate' | 'full' };
+
 const STORAGE_KEY = 'murakebe-words';
 let cache: Word[] | null = null;
 const listeners = new Set<() => void>();
@@ -91,45 +118,65 @@ export function useWords(): Word[] {
   return useSyncExternalStore(subscribe, snapshot, () => []);
 }
 
-/** Unreviewed words, newest first, capped so the list stays inviting. */
+/** Unreviewed words, oldest first so nothing sits in review forever. */
 export function useWordReview(): Word[] {
   const words = useWords();
   return words
     .filter((word) => !word.reviewedAt)
-    .sort((a, b) => b.addedAt - a.addedAt)
-    .slice(0, REVIEW_LIMIT);
+    .sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
 }
 
-export function addWord(term: string, meaning: string, example?: string): void {
+export function addWord(term: string, meaning: string, example?: string): AddWordResult {
   const cleanTerm = term.trim().slice(0, 120);
   const cleanMeaning = meaning.trim().slice(0, 240);
-  if (!cleanTerm || !cleanMeaning) return;
+  const folded = normalizeWordText(cleanTerm);
+  if (!cleanTerm || !cleanMeaning || !folded) return { ok: false, reason: 'invalid' };
   const cleanExample = example?.trim().slice(0, 400);
   const existing = snapshot();
-  if (
-    existing.some((word) => word.term.toLocaleLowerCase('tr') === cleanTerm.toLocaleLowerCase('tr'))
-  ) {
-    return;
+  if (existing.some((word) => normalizeWordText(word.term) === folded)) {
+    return { ok: false, reason: 'duplicate' };
   }
-  persist(
-    [
-      ...existing,
-      {
-        id: newId(),
-        term: cleanTerm,
-        meaning: cleanMeaning,
-        ...(cleanExample ? { example: cleanExample } : {}),
-        addedOn: dateKey(),
-        addedAt: Date.now(),
-      },
-    ].slice(-WORD_LIMIT),
-  );
+  if (existing.length >= WORD_LIMIT) return { ok: false, reason: 'full' };
+  const word: Word = {
+    id: newId(),
+    term: cleanTerm,
+    meaning: cleanMeaning,
+    ...(cleanExample ? { example: cleanExample } : {}),
+    addedOn: dateKey(),
+    addedAt: Date.now(),
+  };
+  persist([...existing, word]);
+  return { ok: true, word };
 }
 
 export function reviewWord(id: string): void {
   persist(snapshot().map((word) => (word.id === id ? { ...word, reviewedAt: Date.now() } : word)));
 }
 
-export function removeWord(id: string): void {
-  persist(snapshot().filter((word) => word.id !== id));
+/** Take a word out of the reviewed state again (undo). */
+export function unreviewWord(id: string): void {
+  persist(
+    snapshot().map((word) => {
+      if (word.id !== id) return word;
+      const { reviewedAt: _reviewedAt, ...rest } = word;
+      return rest;
+    }),
+  );
+}
+
+/** Remove a word and return it so the page can offer a quiet undo. */
+export function removeWord(id: string): Word | null {
+  const state = snapshot();
+  const removed = state.find((word) => word.id === id) ?? null;
+  if (!removed) return null;
+  persist(state.filter((word) => word.id !== id));
+  return removed;
+}
+
+/** Restore a removed word with its original review state. */
+export function restoreWord(word: Word): void {
+  const state = snapshot();
+  if (state.some((item) => item.id === word.id)) return;
+  if (state.length >= WORD_LIMIT) return;
+  persist([...state, word]);
 }

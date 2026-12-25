@@ -1,20 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, RefreshCw } from 'lucide-react';
-import type { ReactNode } from 'react';
+import {
+  ChevronDown,
+  Download,
+  Info,
+  Languages,
+  Link2,
+  Loader2,
+  Lock,
+  Palette,
+  Play,
+  RefreshCw,
+  ShieldCheck,
+  Wrench,
+} from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { GirihPattern } from '@/components/GirihPattern';
-import { MurakebeMark } from '@/components/MurakebeMark';
+import { PageShell, Panel, SectionTitle } from '@/components/PageShell';
 import { ParentPanel } from '@/components/ParentPanel';
 import { SettingsHero } from '@/components/SettingsHero';
-import { SiteHeader } from '@/components/SiteHeader';
 import { UpdateRow } from '@/components/UpdateRow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { LOCALES } from '@/i18n/registry';
 import { useLanguage } from '@/i18n/useLanguage';
 import { api } from '@/lib/api';
 import { translateError } from '@/lib/errors';
-import { refreshKids, useKids } from '@/lib/kids';
+import { formatStoredDay, localeFor } from '@/lib/format';
+import { useKids } from '@/lib/kids';
 import { isNative, openLinkSettings } from '@/lib/native';
 import { type DefaultQuality, QUALITY_OPTIONS, updateSettings, useSettings } from '@/lib/settings';
 import {
@@ -26,27 +38,28 @@ import {
 import { setTheme, type ThemeId, useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-function Pill({
-  active,
+const SOURCE_URL = 'https://github.com/subhan-mammadli/murakebe';
+
+function Section({
+  id,
+  title,
+  icon,
   children,
-  onClick,
 }: {
-  active: boolean;
+  id: string;
+  title: string;
+  icon: ReactNode;
   children: ReactNode;
-  onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium transition-colors duration-200',
-        active ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
-      )}
-    >
-      {children}
-    </button>
+    <section aria-labelledby={id}>
+      <Panel innerClassName="p-5">
+        <SectionTitle id={id} icon={icon}>
+          {title}
+        </SectionTitle>
+        <div className="settings-rows">{children}</div>
+      </Panel>
+    </section>
   );
 }
 
@@ -60,27 +73,71 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-      <div className="min-w-0">
-        <p className="text-[13.5px] font-medium text-fg">{label}</p>
-        {description ? (
-          <p className="mt-1 max-w-md text-[12px] leading-relaxed text-muted">{description}</p>
-        ) : null}
+    <div className="settings-row">
+      <div style={{ minWidth: 0 }}>
+        <p className="settings-row-label">{label}</p>
+        {description ? <p className="settings-row-description">{description}</p> : null}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="settings-row-control">{children}</div>
     </div>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn('nisbet-chip', active && 'nisbet-chip--active')}
+      style={{ paddingInline: 14 }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** NISBET has exactly two themes; the row is a two-state switch. */
+function AppearanceRow() {
+  const { t } = useTranslation();
+  const { id } = useTheme();
+  const options: Array<{ id: ThemeId; label: string }> = [
+    { id: 'murekkep', label: 'MÜREKKEP' },
+    { id: 'ahari', label: 'AHARÎ' },
+  ];
+  return (
+    <Row label={t('settings.appearanceRow')} description={t('settings.appearanceDescription')}>
+      <fieldset aria-label={t('settings.appearanceRow')} className="settings-chips">
+        {options.map((option) => (
+          <Chip key={option.id} active={id === option.id} onClick={() => setTheme(option.id)}>
+            {option.label}
+          </Chip>
+        ))}
+      </fieldset>
+    </Row>
   );
 }
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const { language, languages, setLanguage } = useLanguage();
+  const locale = localeFor(language);
   const settings = useSettings();
   const telemetry = useTelemetry();
   const kids = useKids();
   const kidsMode = kids.active;
   const queryClient = useQueryClient();
   const desktop = !isNative();
+  const [resetArmed, setResetArmed] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
 
   useDocumentTitle(`${t('settings.title')} — murakebe`);
 
@@ -100,7 +157,7 @@ export function SettingsPage() {
   const setQuality = (quality: DefaultQuality) => updateSettings({ defaultQuality: quality });
 
   const tools = toolsQuery.data;
-  const updateStatus = updateTools.isPending
+  const toolsStatus = updateTools.isPending
     ? t('settings.updating')
     : updateTools.error
       ? translateError(t, updateTools.error)
@@ -111,274 +168,361 @@ export function SettingsPage() {
         : null;
 
   return (
-    <div className="relative flex min-h-svh flex-col">
-      <GirihPattern />
-      <SiteHeader back />
+    <PageShell
+      eyebrow={t('settings.eyebrow')}
+      title={t('settings.title')}
+      intro={t('settings.intro')}
+      width={860}
+    >
+      <Section
+        id="settings-language"
+        title={t('settings.languageSection')}
+        icon={<Languages size={16} strokeWidth={1.7} />}
+      >
+        <Row label={t('language.rowLabel')} description={t('language.description')}>
+          <fieldset aria-label={t('language.rowLabel')} className="settings-chips">
+            {languages.map((code) => (
+              <Chip key={code} active={code === language} onClick={() => setLanguage(code)}>
+                {LOCALES[code].endonym}
+              </Chip>
+            ))}
+          </fieldset>
+        </Row>
+      </Section>
 
-      <main className="relative mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <SettingsHero />
+      <Section
+        id="settings-appearance"
+        title={t('settings.appearanceSection')}
+        icon={<Palette size={16} strokeWidth={1.7} />}
+      >
+        <AppearanceRow />
+      </Section>
 
-        <div className="mt-8">
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.languageSection')}</p>
-            <Row label={t('language.rowLabel')} description={t('language.description')}>
-              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
-                {languages.map((code) => (
-                  <Pill key={code} active={code === language} onClick={() => setLanguage(code)}>
-                    {LOCALES[code].endonym}
-                  </Pill>
-                ))}
-              </div>
-            </Row>
-          </section>
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.appearanceSection')}</p>
-            <AppearanceRow />
-          </section>
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.playbackSection')}</p>
-            <Row
-              label={t('settings.backgroundPlayLabel')}
-              description={t('settings.backgroundPlayDescription')}
+      <Section
+        id="settings-playback"
+        title={t('settings.playbackSection')}
+        icon={<Play size={16} strokeWidth={1.7} />}
+      >
+        <Row
+          label={t('settings.backgroundPlayLabel')}
+          description={t('settings.backgroundPlayDescription')}
+        >
+          <fieldset aria-label={t('settings.backgroundPlayLabel')} className="settings-chips">
+            <Chip
+              active={settings.backgroundPlay}
+              onClick={() => updateSettings({ backgroundPlay: true })}
             >
-              <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
-                <Pill
-                  active={settings.backgroundPlay}
-                  onClick={() => updateSettings({ backgroundPlay: true })}
-                >
-                  {t('settings.telemetryOn')}
-                </Pill>
-                <Pill
-                  active={!settings.backgroundPlay}
-                  onClick={() => updateSettings({ backgroundPlay: false })}
-                >
-                  {t('settings.telemetryOff')}
-                </Pill>
-              </div>
-            </Row>
-            <Row
-              label={t('settings.defaultQuality')}
-              description={t('settings.defaultQualityDescription')}
+              {t('settings.stateOn')}
+            </Chip>
+            <Chip
+              active={!settings.backgroundPlay}
+              onClick={() => updateSettings({ backgroundPlay: false })}
             >
-              <div className="flex flex-wrap gap-1 rounded-full border border-line bg-surface/55 p-0.5">
-                {QUALITY_OPTIONS.map((option) => (
-                  <Pill
-                    key={option}
-                    active={settings.defaultQuality === option}
-                    onClick={() => setQuality(option)}
-                  >
-                    {option === 'auto' ? t('settings.qualityAuto') : `${option}p`}
-                  </Pill>
-                ))}
-              </div>
-            </Row>
-          </section>
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">
-              {kidsMode ? t('kids.familySection') : t('parent.section')}
-            </p>
-            {kidsMode ? (
-              <div className="max-w-md space-y-3">
-                <p className="text-[13px] font-medium text-fg">
-                  {kids.familyName ?? t('kids.title')}
-                </p>
-                <p className="text-[12px] text-muted">
-                  {t('kids.rulesCount', { count: kids.ruleCount })} ·{' '}
-                  {t('kids.channelsCount', { count: kids.channelCount })}
-                </p>
-                <p className="text-[12px] leading-relaxed text-muted">{t('kids.managedNote')}</p>
-                <button
-                  type="button"
-                  onClick={() => void refreshKids()}
-                  disabled={kids.syncing}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
-                >
-                  <RefreshCw
-                    size={12}
-                    strokeWidth={2}
-                    className={kids.syncing ? 'animate-spin' : undefined}
-                    aria-hidden="true"
-                  />
-                  {kids.syncing ? t('kids.syncing') : t('kids.sync')}
-                </button>
-              </div>
-            ) : (
-              <>
-                <p className="mb-4 max-w-md text-[12px] leading-relaxed text-muted">
-                  {t('parent.intro')}
-                </p>
-                <ParentPanel />
-              </>
-            )}
-          </section>
-
-          {kidsMode ? null : (
-            <section className="border-t border-line py-5">
-              <p className="eyebrow mb-3">{t('settings.privacySection')}</p>
-              <Row
-                label={t('settings.telemetryLabel')}
-                description={t('settings.telemetryDescription')}
+              {t('settings.stateOff')}
+            </Chip>
+          </fieldset>
+        </Row>
+        <Row
+          label={t('settings.defaultQuality')}
+          description={t('settings.defaultQualityDescription')}
+        >
+          <fieldset aria-label={t('settings.defaultQuality')} className="settings-chips">
+            {QUALITY_OPTIONS.map((option) => (
+              <Chip
+                key={option}
+                active={settings.defaultQuality === option}
+                onClick={() => setQuality(option)}
               >
-                <div className="flex rounded-full border border-line bg-surface/55 p-0.5">
-                  <Pill active={telemetry.enabled} onClick={() => setTelemetryEnabled(true)}>
-                    {t('settings.telemetryOn')}
-                  </Pill>
-                  <Pill active={!telemetry.enabled} onClick={() => setTelemetryEnabled(false)}>
-                    {t('settings.telemetryOff')}
-                  </Pill>
-                </div>
-              </Row>
-              <details className="pt-1">
-                <summary className="cursor-pointer list-none text-[12px] font-medium text-gold-bright transition-colors hover:text-fg">
-                  {t('settings.telemetryPayload')}
-                </summary>
-                <pre className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface/55 p-3 text-[11.5px] leading-relaxed text-fg/90">
-                  {JSON.stringify(telemetryPayload(telemetry), null, 2)}
-                </pre>
-                <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-muted">
-                  {t('settings.telemetryPayloadNote')}
+                {option === 'auto' ? t('settings.qualityAuto') : `${option}p`}
+              </Chip>
+            ))}
+          </fieldset>
+        </Row>
+      </Section>
+
+      {kidsMode ? (
+        <SettingsHero />
+      ) : (
+        <Section
+          id="settings-parent"
+          title={t('parent.section')}
+          icon={<Lock size={16} strokeWidth={1.7} />}
+        >
+          <p className="settings-lead">{t('parent.intro')}</p>
+          <ParentPanel />
+        </Section>
+      )}
+
+      {kidsMode ? null : (
+        <Section
+          id="settings-privacy"
+          title={t('settings.privacySection')}
+          icon={<ShieldCheck size={16} strokeWidth={1.7} />}
+        >
+          <Row
+            label={t('settings.telemetryLabel')}
+            description={t('settings.telemetryDescription')}
+          >
+            <fieldset aria-label={t('settings.telemetryLabel')} className="settings-chips">
+              <Chip active={telemetry.enabled} onClick={() => setTelemetryEnabled(true)}>
+                {t('settings.telemetryOn')}
+              </Chip>
+              <Chip active={!telemetry.enabled} onClick={() => setTelemetryEnabled(false)}>
+                {t('settings.telemetryOff')}
+              </Chip>
+            </fieldset>
+          </Row>
+
+          <details className="settings-details">
+            <summary>
+              <span>{t('settings.telemetryPayload')}</span>
+              <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />
+            </summary>
+            <pre className="settings-pre">
+              {JSON.stringify(telemetryPayload(telemetry), null, 2)}
+            </pre>
+            <p className="settings-note">{t('settings.telemetryPayloadNote')}</p>
+            <div
+              style={{
+                marginTop: 10,
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '8px 12px',
+              }}
+            >
+              <span
+                className="nisbet-mono nisbet-nums"
+                style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
+              >
+                {t('settings.telemetryLastSent')}:{' '}
+                {telemetry.lastPing
+                  ? formatStoredDay(telemetry.lastPing, locale)
+                  : t('settings.telemetryNever')}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetArmed(true);
+                  setResetDone(false);
+                }}
+                className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+              >
+                <span>{t('settings.telemetryReset')}</span>
+              </button>
+            </div>
+            {resetArmed ? (
+              <fieldset
+                aria-label={t('settings.telemetryResetConfirm')}
+                style={{ margin: '10px 0 0', display: 'grid', gap: 8, border: 0, padding: 0 }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 12,
+                    lineHeight: 1.5,
+                    color: 'var(--nb-text-primary)',
+                  }}
+                >
+                  {t('settings.telemetryResetConfirm')}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-[11.5px] tabular-nums text-muted">
-                    {t('settings.telemetryLastSent')}:{' '}
-                    {telemetry.lastPing ?? t('settings.telemetryNever')}
-                  </span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   <button
                     type="button"
-                    onClick={() => resetInstallId()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                    onClick={() => {
+                      resetInstallId();
+                      setResetArmed(false);
+                      setResetDone(true);
+                    }}
+                    className="nisbet-btn nisbet-btn--warm nisbet-btn--sm"
                   >
-                    {t('settings.telemetryReset')}
+                    {t('settings.telemetryResetConfirmAction')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResetArmed(false)}
+                    className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
+                  >
+                    {t('common.cancel')}
                   </button>
                 </div>
-                <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-muted/80">
-                  {t('settings.telemetryResetNote')}
-                </p>
-              </details>
-            </section>
-          )}
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.toolsSection')}</p>
-            <Row label={t('settings.ytDlpVersion')} description={t('settings.toolsDescription')}>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <span className="text-[12.5px] tabular-nums text-muted">
-                  {tools?.ytDlp ?? (toolsQuery.isLoading ? '…' : t('settings.ytDlpMissing'))}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateTools.mutate()}
-                  disabled={updateTools.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
-                >
-                  {updateTools.isPending ? (
-                    <Loader2
-                      size={12}
-                      strokeWidth={2}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <RefreshCw size={12} strokeWidth={2} aria-hidden="true" />
-                  )}
-                  {updateTools.isPending ? t('settings.updating') : t('settings.update')}
-                </button>
-              </div>
-            </Row>
-            <Row label={t('settings.ffmpeg')}>
-              <span className="text-[12.5px] text-muted">
-                {tools?.ffmpeg ? t('settings.ffmpegReady') : t('settings.ffmpegMissing')}
-              </span>
-            </Row>
-            {updateStatus ? (
-              <p role="status" className="text-right text-[11px] leading-relaxed text-muted">
-                {updateStatus}
+              </fieldset>
+            ) : null}
+            {resetDone ? (
+              <p
+                role="status"
+                className="gold-text"
+                style={{ margin: '8px 0 0', fontSize: 11.5, lineHeight: 1.6 }}
+              >
+                {t('settings.telemetryResetDone')}
               </p>
             ) : null}
-          </section>
+            <p className="settings-note">{t('settings.telemetryResetNote')}</p>
+          </details>
+        </Section>
+      )}
 
-          {desktop ? null : (
-            <section className="border-t border-line py-5">
-              <p className="eyebrow mb-3">{t('settings.linksSection')}</p>
-              <Row
-                label={t('settings.linkHandlerLabel')}
-                description={t('settings.linkHandlerDescription')}
-              >
-                <button
-                  type="button"
-                  onClick={() => void openLinkSettings()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg"
-                >
-                  {t('settings.linkHandlerButton')}
-                </button>
-              </Row>
-              <p className="max-w-md text-[11.5px] leading-relaxed text-muted/80">
-                {t('settings.linkHandlerNote')}
-              </p>
-            </section>
-          )}
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.updateSection')}</p>
-            <UpdateRow />
-          </section>
-
-          <section className="border-t border-line py-5">
-            <p className="eyebrow mb-3">{t('settings.aboutSection')}</p>
-            <dl className="space-y-3 pt-1 text-[12.5px]">
-              <div className="flex items-baseline justify-between gap-6">
-                <dt className="text-muted">{t('settings.version')}</dt>
-                <dd className="tabular-nums text-fg">{__APP_VERSION__}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-6">
-                <dt className="text-muted">{t('settings.license')}</dt>
-                <dd className="text-fg">GPL-3.0</dd>
-              </div>
-            </dl>
-            <p className="mt-5 max-w-md text-[12px] leading-relaxed text-muted/85">
-              {kidsMode ? t('kids.localOnly') : t('settings.localOnly')}
+      {desktop ? (
+        <Section
+          id="settings-tools"
+          title={t('settings.toolsSection')}
+          icon={<Wrench size={16} strokeWidth={1.7} />}
+        >
+          <Row label={t('settings.ytDlpVersion')} description={t('settings.toolsDescription')}>
+            <span
+              className="nisbet-mono nisbet-nums"
+              style={{ fontSize: 12, color: 'var(--nb-text-secondary)' }}
+            >
+              {tools?.ytDlp ??
+                (toolsQuery.isLoading
+                  ? '…'
+                  : toolsQuery.isError
+                    ? '—'
+                    : t('settings.ytDlpMissing'))}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateTools.mutate()}
+              disabled={updateTools.isPending}
+              className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+            >
+              <span>
+                {updateTools.isPending ? (
+                  <Loader2 size={13} strokeWidth={2} aria-hidden="true" className="page-spin" />
+                ) : (
+                  <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+                )}
+                {updateTools.isPending ? t('settings.updating') : t('settings.update')}
+              </span>
+            </button>
+          </Row>
+          <Row label={t('settings.ffmpeg')}>
+            <span style={{ fontSize: 12.5, color: 'var(--nb-text-secondary)' }}>
+              {toolsQuery.isError
+                ? '—'
+                : tools?.ffmpeg
+                  ? t('settings.ffmpegReady')
+                  : t('settings.ffmpegMissing')}
+            </span>
+          </Row>
+          {toolsQuery.isError ? (
+            <p
+              role="alert"
+              className="warm-text"
+              style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.6 }}
+            >
+              {translateError(t, toolsQuery.error)}
             </p>
-          </section>
+          ) : null}
+          {toolsStatus ? (
+            <p
+              role="status"
+              style={{
+                margin: '10px 0 0',
+                fontSize: 11.5,
+                lineHeight: 1.6,
+                color: updateTools.error ? undefined : 'var(--nb-text-secondary)',
+              }}
+              className={updateTools.error ? 'warm-text' : undefined}
+            >
+              {toolsStatus}
+            </p>
+          ) : null}
+        </Section>
+      ) : null}
 
-          <div className="border-t border-line pt-10">
-            <MurakebeMark size={64} className="mx-auto opacity-70" />
-          </div>
-        </div>
-      </main>
-    </div>
-  );
-}
-
-/** NISBET has exactly two themes; the row is a two-state switch. */
-function AppearanceRow() {
-  const { t } = useTranslation();
-  const { id } = useTheme();
-  const options: Array<{ id: ThemeId; label: string }> = [
-    { id: 'murekkep', label: 'MÜREKKEP' },
-    { id: 'ahari', label: 'AHARÎ' },
-  ];
-  return (
-    <Row label={t('settings.appearanceSection')} description={t('settings.appearanceDescription')}>
-      <fieldset className="flex border-0 p-0 m-0" aria-label={t('settings.appearanceSection')}>
-        {options.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={id === option.id}
-            onClick={() => setTheme(option.id)}
-            className={
-              id === option.id
-                ? 'nisbet-btn nisbet-btn--primary nisbet-btn--sm'
-                : 'nisbet-btn nisbet-btn--ghost nisbet-btn--sm'
-            }
+      {desktop ? null : (
+        <Section
+          id="settings-links"
+          title={t('settings.linksSection')}
+          icon={<Link2 size={16} strokeWidth={1.7} />}
+        >
+          <Row
+            label={t('settings.linkHandlerLabel')}
+            description={t('settings.linkHandlerDescription')}
           >
-            {option.label}
-          </button>
-        ))}
-      </fieldset>
-    </Row>
+            <button
+              type="button"
+              onClick={() => void openLinkSettings()}
+              className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+            >
+              <span>{t('settings.linkHandlerButton')}</span>
+            </button>
+          </Row>
+          <p className="settings-note">{t('settings.linkHandlerNote')}</p>
+        </Section>
+      )}
+
+      <Section
+        id="settings-updates"
+        title={t('settings.updateSection')}
+        icon={<Download size={16} strokeWidth={1.7} />}
+      >
+        <div style={{ paddingTop: 12 }}>
+          <UpdateRow />
+        </div>
+      </Section>
+
+      <Section
+        id="settings-about"
+        title={t('settings.aboutSection')}
+        icon={<Info size={16} strokeWidth={1.7} />}
+      >
+        <dl style={{ margin: 0 }}>
+          <div className="settings-row" style={{ paddingBlock: 10 }}>
+            <dt
+              className="settings-row-label"
+              style={{ fontWeight: 400, color: 'var(--nb-text-secondary)' }}
+            >
+              {t('settings.version')}
+            </dt>
+            <dd
+              className="nisbet-mono nisbet-nums"
+              style={{
+                margin: 0,
+                fontSize: 12,
+                color: 'var(--nb-text-primary)',
+              }}
+            >
+              {__APP_VERSION__}
+            </dd>
+          </div>
+          <div className="settings-row" style={{ paddingBlock: 10 }}>
+            <dt
+              className="settings-row-label"
+              style={{ fontWeight: 400, color: 'var(--nb-text-secondary)' }}
+            >
+              {t('settings.license')}
+            </dt>
+            <dd
+              className="nisbet-mono"
+              style={{ margin: 0, fontSize: 12, color: 'var(--nb-text-primary)' }}
+            >
+              GPL-3.0
+            </dd>
+          </div>
+          <div className="settings-row" style={{ paddingBlock: 10 }}>
+            <dt
+              className="settings-row-label"
+              style={{ fontWeight: 400, color: 'var(--nb-text-secondary)' }}
+            >
+              {t('settings.source')}
+            </dt>
+            <dd style={{ margin: 0, fontSize: 12 }}>
+              <a
+                href={SOURCE_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="page-link settings-source-link"
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                github.com/subhan-mammadli/murakebe
+              </a>
+            </dd>
+          </div>
+        </dl>
+        <p className="settings-note">{kidsMode ? t('kids.localOnly') : t('settings.localOnly')}</p>
+      </Section>
+    </PageShell>
   );
 }

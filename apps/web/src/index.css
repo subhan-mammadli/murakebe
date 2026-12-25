@@ -64,13 +64,6 @@
     outline-offset: 3px;
   }
 
-  /* An outer outline is clipped away on chamfered elements, so focus there
-     is an internal state change instead (NISBET section 8.11). */
-  :where(.nisbet-btn, .nisbet-chip, .nisbet-tab, .nisbet-input):focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--nb-turkuaz);
-  }
-
   button {
     cursor: pointer;
   }
@@ -175,6 +168,34 @@
 
 [data-theme="ahari"] .accent-text {
   color: #086055;
+}
+
+/* Error/warning text that still clears 4.5:1 on both canvases. */
+.warm-text {
+  color: #d9734e;
+}
+
+[data-theme="ahari"] .warm-text {
+  color: #9e3f1c;
+}
+
+.page-link {
+  color: var(--nb-altin);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.page-link:hover {
+  color: var(--nb-text-primary);
+}
+
+[data-theme="ahari"] .page-link {
+  color: #6e5727;
+}
+
+.page-link:focus-visible {
+  outline: 1px solid var(--nb-turkuaz);
+  outline-offset: 2px;
 }
 
 /* Official logo gradient stops: bright on Mürekkep, deep on Aharî. */
@@ -1539,4 +1560,500 @@
 .dl-btn svg {
   transition: transform var(--nb-dur-fast, 160ms)
     var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* --------------------------------------------------------------------------
+   Local pages (Tasks, Notes, Words, Spiritual, Settings) — NISBET controls
+   -------------------------------------------------------------------------- */
+
+/* Textarea / select inside the canonical .nisbet-input wrapper. */
+.nisbet-input > textarea,
+.nisbet-input > select {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--nb-text-primary);
+  font-family: var(--nb-font-sans);
+  font-size: var(--nb-fs-body-sm);
+}
+
+.nisbet-input > textarea {
+  padding-block: 10px;
+  line-height: var(--nb-lh-relaxed);
+  resize: vertical;
+}
+
+.nisbet-input > textarea::placeholder {
+  color: var(--nb-text-secondary);
+  opacity: 0.8;
+}
+
+.nisbet-input > select {
+  cursor: pointer;
+}
+
+.nisbet-input > select option {
+  background: var(--nb-bg-elevated);
+  color: var(--nb-text-primary);
+}
+
+.nisbet-input > input:disabled,
+.nisbet-input > select:disabled,
+.nisbet-input > textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nisbet-input--area {
+  height: auto;
+  min-height: 140px;
+  align-items: stretch;
+  padding: 1px 13px;
+}
+
+.nisbet-input--select {
+  padding: 0 10px 0 13px;
+}
+
+.nisbet-input input[type="time"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 44px hit target for icon-only controls. */
+.page-icon-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+/* Plain list rows with hairline dividers. */
+.page-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.page-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.page-list--tight > li {
+  padding: 9px 0;
+}
+
+.page-list > li + li {
+  border-top: 1px solid var(--nb-divider);
+}
+
+/* Task checklist control: 44px hit area, layered chamfer box. */
+.page-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin: -10px 0 -10px -11px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.page-check-box {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--nb-hairline-slate);
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    0 calc(100% - 4px),
+    0 4px
+  );
+}
+
+.page-check-box > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--nb-bg-recessed);
+  color: transparent;
+  clip-path: polygon(
+    3.41px 0,
+    calc(100% - 3.41px) 0,
+    100% 3.41px,
+    100% calc(100% - 3.41px),
+    calc(100% - 3.41px) 100%,
+    3.41px 100%,
+    0 calc(100% - 3.41px),
+    0 3.41px
+  );
+  transition:
+    background-color var(--nb-dur-instant) var(--nb-ease-kamish),
+    color var(--nb-dur-instant) var(--nb-ease-kamish);
+}
+
+.page-check:hover .page-check-box,
+.page-check:focus-visible .page-check-box,
+.page-check[aria-pressed="true"] .page-check-box {
+  background: var(--nb-turkuaz);
+}
+
+.page-check:hover .page-check-box > span,
+.page-check:focus-visible .page-check-box > span {
+  background: var(--nb-bg-elevated);
+  color: var(--nb-turkuaz);
+}
+
+.page-check[aria-pressed="true"] .page-check-box > span {
+  background: var(--nb-turkuaz);
+  color: #090e17;
+}
+
+.page-check:focus-visible {
+  outline: 1px solid var(--nb-turkuaz);
+  outline-offset: -2px;
+}
+
+/* Tabs row used by the local pages: 36px visual, 44px on touch. */
+.page-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.page-tabs .nisbet-tab {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Disclosure (<details>) in Settings. */
+.settings-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nb-altin);
+  transition: color var(--nb-dur-instant) var(--nb-ease-kamish);
+}
+
+.settings-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-details summary:hover {
+  color: var(--nb-text-primary);
+}
+
+.settings-details summary:focus-visible {
+  outline: 1px solid var(--nb-turkuaz);
+  outline-offset: 3px;
+}
+
+.settings-details summary svg {
+  transition: transform var(--nb-dur-instant) var(--nb-ease-kamish);
+}
+
+.settings-details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+[data-theme="ahari"] .settings-details summary {
+  color: #6e5727;
+}
+
+/* Arabic text helpers (joined script: no tracking, expanded line height). */
+.arabic-reading {
+  font-family: var(--nb-font-arabic-reading);
+  letter-spacing: 0;
+  line-height: var(--nb-lh-ar-relaxed);
+}
+
+.arabic-ui {
+  font-family: var(--nb-font-arabic-sans);
+  letter-spacing: 0;
+  line-height: var(--nb-lh-ar-normal);
+}
+
+/* Touch targets on phones and coarse pointers. */
+@media (pointer: coarse), (max-width: 767px) {
+  .nisbet-btn,
+  .nisbet-btn--sm {
+    min-height: 44px;
+  }
+
+  .nisbet-btn--icon {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .nisbet-chip,
+  .nisbet-tab {
+    height: 44px;
+  }
+
+  .nisbet-input {
+    min-height: 44px;
+  }
+
+  .page-tabs .nisbet-tab {
+    height: 44px;
+  }
+
+  .page-check {
+    margin: -14px 0 -14px -11px;
+  }
+
+  .settings-details summary {
+    min-height: 44px;
+  }
+}
+
+/* Compact move buttons inside task rows; 44px on touch. */
+.page-move-btn {
+  width: 30px;
+  height: 30px;
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .page-move-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Notes: one-line preview in earlier notes, full text in recessed body. */
+.note-preview {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-body {
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--nb-text-primary);
+  background: var(--nb-bg-recessed);
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+
+/* Settings rows: stacked on narrow screens, label left / control right. */
+.settings-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid var(--nb-divider);
+}
+
+.settings-row-label {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--nb-text-primary);
+}
+
+.settings-row-description {
+  margin: 4px 0 0;
+  max-width: 34rem;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--nb-text-secondary);
+}
+
+.settings-row-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .settings-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .settings-row-control {
+    flex-shrink: 0;
+    justify-content: flex-end;
+  }
+}
+
+.settings-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-pre {
+  margin: 12px 0 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 12px 14px;
+  font-family: var(--nb-font-mono);
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--nb-text-primary);
+  background: var(--nb-bg-recessed);
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+
+.settings-note {
+  margin: 8px 0 0;
+  max-width: 34rem;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--nb-text-secondary);
+}
+
+.settings-divider-top {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nb-divider);
+}
+
+.words-pair {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .words-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.spiritual-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 760px) {
+  .spiritual-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Functional loading spin; off under reduced motion. */
+.page-spin {
+  animation: page-spin 0.9s linear infinite;
+}
+
+@keyframes page-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-spin {
+    animation: none;
+  }
+}
+
+.settings-rows {
+  margin-top: 6px;
+}
+
+.settings-lead {
+  margin: 12px 0 10px;
+  max-width: 34rem;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--nb-text-secondary);
+}
+
+.settings-details {
+  margin-top: 10px;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--nb-divider);
+}
+
+fieldset.settings-chips {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+/* Dark-theme AA contrast for shared NISBET badge/chip text on tinted fills. */
+[data-theme="murekkep"] .nisbet-badge--gold {
+  color: #ead9ab;
+}
+
+[data-theme="murekkep"] .nisbet-chip:not(.nisbet-chip--active) {
+  color: #a7b5ca;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .settings-source-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .nisbet-chip {
+    min-width: 44px;
+    justify-content: center;
+  }
 }

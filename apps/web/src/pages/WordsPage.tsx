@@ -1,196 +1,485 @@
-import { Check, Languages, Plus, Search, Trash2 } from 'lucide-react';
-import { type FormEvent, useMemo, useState } from 'react';
+import { BookMarked, Check, Languages, Plus, Search, Trash2, Undo2 } from 'lucide-react';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { GirihPattern } from '@/components/GirihPattern';
-import { StarDivider } from '@/components/Ornament';
-import { SiteHeader } from '@/components/SiteHeader';
+import { PageFooterNote, PageShell, Panel, SectionTitle, StatusBar } from '@/components/PageShell';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useLanguage } from '@/i18n/useLanguage';
+import { formatLongDate, formatShortDate, localeFor } from '@/lib/format';
 import { dateKey } from '@/lib/tasks-core';
-import { addWord, removeWord, reviewWord, useWordReview, useWords, WORD_LIMIT } from '@/lib/words';
+import {
+  addWord,
+  isArabicText,
+  normalizeWordText,
+  REVIEW_LIMIT,
+  removeWord,
+  restoreWord,
+  reviewWord,
+  unreviewWord,
+  useWordReview,
+  useWords,
+  WORD_LIMIT,
+  type Word,
+} from '@/lib/words';
 
-const INPUT =
-  'w-full rounded-lg border border-line bg-surface/55 px-3.5 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40';
+const LIST_INITIAL = 40;
 
-const CARD = 'plaque relative rounded-[16px] p-5 sm:p-6';
+function TermText({ text, size = 14 }: { text: string; size?: number }) {
+  if (isArabicText(text)) {
+    return (
+      <span
+        lang="ar"
+        dir="rtl"
+        className="arabic-reading"
+        style={{
+          display: 'inline-block',
+          maxWidth: '100%',
+          fontSize: size + 5,
+          fontWeight: 400,
+          lineHeight: 1.7,
+          color: 'var(--nb-text-primary)',
+          overflowWrap: 'anywhere',
+          unicodeBidi: 'isolate',
+        }}
+      >
+        {text}
+      </span>
+    );
+  }
+  return (
+    <span
+      style={{
+        fontSize: size,
+        fontWeight: 500,
+        lineHeight: 1.45,
+        color: 'var(--nb-text-primary)',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+function MeaningText({ text, size = 12.5 }: { text: string; size?: number }) {
+  if (isArabicText(text)) {
+    return (
+      <span
+        lang="ar"
+        dir="rtl"
+        className="arabic-reading"
+        style={{
+          display: 'block',
+          marginTop: 2,
+          fontSize: size + 4,
+          lineHeight: 1.75,
+          color: 'var(--nb-text-secondary)',
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {text}
+      </span>
+    );
+  }
+  return (
+    <span
+      style={{
+        display: 'block',
+        marginTop: 2,
+        fontSize: size,
+        lineHeight: 1.65,
+        color: 'var(--nb-text-secondary)',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+function ExampleText({ text }: { text: string }) {
+  if (isArabicText(text)) {
+    return (
+      <span
+        lang="ar"
+        dir="rtl"
+        className="arabic-reading"
+        style={{
+          display: 'block',
+          marginTop: 4,
+          fontSize: 16,
+          lineHeight: 1.8,
+          color: 'var(--nb-text-secondary)',
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {text}
+      </span>
+    );
+  }
+  return (
+    <span
+      style={{
+        display: 'block',
+        marginTop: 4,
+        fontSize: 11.5,
+        fontStyle: 'italic',
+        lineHeight: 1.6,
+        color: 'var(--nb-text-secondary)',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+type Notice = { text: string; tone?: 'error'; undo?: () => void };
 
 export function WordsPage() {
   const { t } = useTranslation();
+  const { language } = useLanguage();
+  const locale = localeFor(language);
   const words = useWords();
   const review = useWordReview();
   const [term, setTerm] = useState('');
   const [meaning, setMeaning] = useState('');
   const [example, setExample] = useState('');
   const [query, setQuery] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [showAllWords, setShowAllWords] = useState(false);
+  const [reviewExpanded, setReviewExpanded] = useState(false);
+  const termRef = useRef<HTMLInputElement>(null);
 
   useDocumentTitle(`${t('words.title')} — murakebe`);
 
+  const today = dateKey();
+  const atLimit = words.length >= WORD_LIMIT;
+
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('tr');
+    const needle = normalizeWordText(query);
     const sorted = words.slice().sort((a, b) => b.addedAt - a.addedAt);
     if (!needle) return sorted;
     return sorted.filter(
       (word) =>
-        word.term.toLocaleLowerCase('tr').includes(needle) ||
-        word.meaning.toLocaleLowerCase('tr').includes(needle),
+        normalizeWordText(word.term).includes(needle) ||
+        normalizeWordText(word.meaning).includes(needle),
     );
   }, [words, query]);
 
+  const shownWords = showAllWords ? filtered : filtered.slice(0, LIST_INITIAL);
+  const shownReview = reviewExpanded ? review : review.slice(0, REVIEW_LIMIT);
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!term.trim() || !meaning.trim()) return;
-    addWord(term, meaning, example);
+    const result = addWord(term, meaning, example);
+    if (!result.ok) {
+      setNotice({
+        tone: 'error',
+        text:
+          result.reason === 'duplicate'
+            ? t('words.duplicateError', { term: term.trim() })
+            : result.reason === 'full'
+              ? t('words.limitReached', { count: WORD_LIMIT })
+              : t('words.invalidError'),
+      });
+      return;
+    }
+    const added = result.word;
     setTerm('');
     setMeaning('');
     setExample('');
+    setNotice({
+      text: t('words.added', { term: added.term }),
+      undo: () => {
+        removeWord(added.id);
+        setNotice(null);
+      },
+    });
+    termRef.current?.focus();
+  };
+
+  const removeOne = (word: Word) => {
+    const removed = removeWord(word.id);
+    if (!removed) return;
+    setNotice({
+      text: t('words.removed', { term: removed.term }),
+      undo: () => {
+        restoreWord(removed);
+        setNotice(null);
+      },
+    });
+  };
+
+  const markReviewed = (word: Word) => {
+    reviewWord(word.id);
+    setNotice({
+      text: t('words.markedReviewed', { term: word.term }),
+      undo: () => {
+        unreviewWord(word.id);
+        setNotice(null);
+      },
+    });
+  };
+
+  const dateLabel = (word: Word) => {
+    const added =
+      word.addedOn === today
+        ? t('words.addedToday')
+        : t('words.addedOn', { date: formatLongDate(word.addedOn, locale) });
+    return word.reviewedAt
+      ? `${added} · ${t('words.reviewedOn', { date: formatShortDate(word.reviewedAt, locale) })}`
+      : added;
   };
 
   return (
-    <div className="relative flex min-h-svh flex-col overflow-x-clip">
-      <GirihPattern />
-      <SiteHeader back />
-
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <p className="eyebrow">{t('words.eyebrow')}</p>
-        <h1 className="mt-2 font-serif text-[34px] leading-none tracking-[-0.02em] text-fg sm:text-[40px]">
-          {t('words.title')}
-        </h1>
-        <p className="mt-3 max-w-md text-[12px] leading-relaxed text-muted">{t('words.intro')}</p>
-
-        <StarDivider className="mt-6" starSize={5} />
-
-        <div className="mt-6 grid gap-4">
-          {review.length > 0 ? (
-            <section className={CARD}>
-              <p className="eyebrow text-[9px] text-gold/75">{t('words.reviewTitle')}</p>
-              <ul className="mt-2 divide-y divide-line/70">
-                {review.map((word) => (
-                  <li key={word.id} className="flex items-center gap-3 py-2.5">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium text-fg">
-                        {word.term}
-                      </span>
-                      <span className="block truncate text-[11.5px] text-muted">
-                        {word.meaning}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => reviewWord(word.id)}
-                      aria-label={t('words.markReviewed', { term: word.term })}
-                      title={t('words.markReviewed', { term: word.term })}
-                      className="grid h-7 w-7 place-items-center rounded-full border border-gold/35 text-gold transition-colors hover:bg-gold/10"
-                    >
-                      <Check size={12} strokeWidth={2.2} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+    <PageShell eyebrow={t('words.eyebrow')} title={t('words.title')} intro={t('words.intro')}>
+      {notice ? (
+        <StatusBar tone={notice.tone ?? 'info'}>
+          <span>{notice.text}</span>
+          {notice.undo ? (
+            <button
+              type="button"
+              onClick={notice.undo}
+              className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
+              style={{ marginInlineStart: 'auto' }}
+            >
+              <Undo2 size={13} strokeWidth={1.9} aria-hidden="true" />
+              {t('common.undo')}
+            </button>
           ) : null}
+        </StatusBar>
+      ) : null}
 
-          <section className={CARD}>
-            <div className="flex items-center gap-2">
-              <Languages size={14} strokeWidth={1.7} className="text-gold/70" aria-hidden="true" />
-              <h2 className="text-[12px] font-medium text-fg">{t('words.addTitle')}</h2>
-              <span className="ml-auto text-[10.5px] tabular-nums text-faint">
-                {words.length}/{WORD_LIMIT}
+      {review.length > 0 ? (
+        <Panel>
+          <SectionTitle
+            icon={<Check size={16} strokeWidth={1.8} />}
+            meta={
+              <span className="nisbet-badge nisbet-badge--gold">
+                {t('words.reviewPending', { count: review.length })}
               </span>
+            }
+          >
+            {t('words.reviewTitle')}
+          </SectionTitle>
+
+          <ul className="page-list" style={{ marginTop: 6 }}>
+            {shownReview.map((word) => (
+              <li key={word.id} style={{ alignItems: 'flex-start', gap: 10 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <TermText text={word.term} />
+                  <MeaningText text={word.meaning} />
+                  {word.example ? <ExampleText text={word.example} /> : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => markReviewed(word)}
+                  aria-label={t('words.markReviewed', { term: word.term })}
+                  className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+                  style={{ flexShrink: 0 }}
+                >
+                  <span>
+                    <Check size={13} strokeWidth={2.2} aria-hidden="true" />
+                    {t('words.reviewAction')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {review.length > REVIEW_LIMIT ? (
+            <div style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                onClick={() => setReviewExpanded((value) => !value)}
+                aria-expanded={reviewExpanded}
+                className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
+              >
+                {reviewExpanded
+                  ? t('words.showLess')
+                  : t('words.showMore', { count: review.length })}
+              </button>
             </div>
-            <form onSubmit={submit} className="mt-3 space-y-2">
-              <div className="grid gap-2 sm:grid-cols-2">
+          ) : null}
+        </Panel>
+      ) : null}
+
+      <Panel>
+        <SectionTitle
+          icon={<Languages size={16} strokeWidth={1.7} />}
+          meta={
+            <span
+              className="nisbet-mono nisbet-nums"
+              style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
+            >
+              {words.length} / {WORD_LIMIT}
+            </span>
+          }
+        >
+          {t('words.addTitle')}
+        </SectionTitle>
+
+        {atLimit ? (
+          <div style={{ marginTop: 12 }}>
+            <StatusBar tone="error">{t('words.limitReached', { count: WORD_LIMIT })}</StatusBar>
+          </div>
+        ) : null}
+
+        <form onSubmit={submit} style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+          <div className="words-pair">
+            <label className="nisbet-field">
+              <span className="nisbet-field-label">{t('words.termPlaceholder')}</span>
+              <span className="nisbet-input">
                 <input
+                  ref={termRef}
                   value={term}
                   onChange={(event) => setTerm(event.target.value)}
-                  placeholder={t('words.termPlaceholder')}
-                  aria-label={t('words.termPlaceholder')}
                   maxLength={120}
-                  className={INPUT}
+                  dir="auto"
+                  autoComplete="off"
+                  spellCheck={false}
                 />
+              </span>
+            </label>
+            <label className="nisbet-field">
+              <span className="nisbet-field-label">{t('words.meaningPlaceholder')}</span>
+              <span className="nisbet-input">
                 <input
                   value={meaning}
                   onChange={(event) => setMeaning(event.target.value)}
-                  placeholder={t('words.meaningPlaceholder')}
-                  aria-label={t('words.meaningPlaceholder')}
                   maxLength={240}
-                  className={INPUT}
+                  dir="auto"
+                  autoComplete="off"
                 />
-              </div>
+              </span>
+            </label>
+          </div>
+          <label className="nisbet-field">
+            <span className="nisbet-field-label">{t('words.examplePlaceholder')}</span>
+            <span className="nisbet-input">
               <input
                 value={example}
                 onChange={(event) => setExample(event.target.value)}
-                placeholder={t('words.examplePlaceholder')}
-                aria-label={t('words.examplePlaceholder')}
                 maxLength={400}
-                className={INPUT}
+                dir="auto"
+                autoComplete="off"
               />
-              <button
-                type="submit"
-                disabled={!term.trim() || !meaning.trim() || words.length >= WORD_LIMIT}
-                className="btn-gold disabled:opacity-60"
-              >
-                <Plus size={13} strokeWidth={2} aria-hidden="true" />
-                {t('words.add')}
-              </button>
-            </form>
-          </section>
+            </span>
+          </label>
+          <div>
+            <button
+              type="submit"
+              disabled={!term.trim() || !meaning.trim() || atLimit}
+              className="nisbet-btn nisbet-btn--primary"
+            >
+              <Plus size={14} strokeWidth={2} aria-hidden="true" />
+              {t('words.add')}
+            </button>
+          </div>
+        </form>
+      </Panel>
 
-          <section className={CARD}>
-            <div className="flex items-center gap-2">
-              <Search size={13} strokeWidth={1.8} className="text-muted" aria-hidden="true" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('words.filterPlaceholder')}
-                aria-label={t('words.filterPlaceholder')}
-                className="min-w-0 flex-1 bg-transparent text-[12.5px] text-fg outline-none placeholder:text-faint"
-              />
-              <span className="text-[10.5px] tabular-nums text-faint">{filtered.length}</span>
-            </div>
+      <Panel>
+        <SectionTitle
+          icon={<BookMarked size={16} strokeWidth={1.7} />}
+          meta={
+            <span
+              className="nisbet-mono nisbet-nums"
+              style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
+            >
+              {filtered.length}
+            </span>
+          }
+        >
+          {t('words.listTitle')}
+        </SectionTitle>
 
-            {filtered.length === 0 ? (
-              <p className="mt-3 flex items-center gap-2 text-[12px] text-muted">
-                <StarMark size={5} className="text-gold/55" />
-                {t('words.empty')}
-              </p>
-            ) : (
-              <ul className="mt-2 divide-y divide-line/70">
-                {filtered.map((word) => (
-                  <li key={word.id} className="group flex items-start gap-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-[13px] font-medium text-fg">{word.term}</p>
-                      <p className="break-words text-[12px] text-muted">{word.meaning}</p>
-                      {word.example ? (
-                        <p className="mt-0.5 break-words text-[11px] italic leading-relaxed text-faint">
-                          {word.example}
-                        </p>
-                      ) : null}
-                      <p className="mt-0.5 text-[10px] tracking-wide text-faint/80">
-                        {word.addedOn === dateKey() ? t('words.addedToday') : word.addedOn}
-                        {word.reviewedAt ? ` · ${t('words.reviewed')}` : ''}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeWord(word.id)}
-                      aria-label={t('words.remove', { term: word.term })}
-                      title={t('words.remove', { term: word.term })}
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-faint opacity-70 transition-colors hover:bg-surface-2 hover:text-danger group-hover:opacity-100"
-                    >
-                      <Trash2 size={13} strokeWidth={1.8} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        <div style={{ marginTop: 12 }}>
+          <span className="nisbet-input">
+            <Search size={14} strokeWidth={1.8} aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('words.filterPlaceholder')}
+              aria-label={t('words.filterPlaceholder')}
+              type="search"
+              dir="auto"
+              autoComplete="off"
+            />
+          </span>
         </div>
 
-        <p className="mt-8 text-center text-[11px] leading-relaxed text-muted/80">
-          {t('words.localNote')}
-        </p>
-      </main>
-    </div>
+        {filtered.length === 0 ? (
+          <p
+            style={{
+              margin: '12px 0 0',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 12.5,
+              lineHeight: 1.6,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
+            <StarMark size={5} className="gold-text" />
+            {words.length === 0 ? t('words.empty') : t('words.noMatches', { query: query.trim() })}
+          </p>
+        ) : (
+          <>
+            <ul className="page-list" style={{ marginTop: 6 }}>
+              {shownWords.map((word) => (
+                <li key={word.id} style={{ alignItems: 'flex-start', gap: 10 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <TermText text={word.term} />
+                    <MeaningText text={word.meaning} />
+                    {word.example ? <ExampleText text={word.example} /> : null}
+                    <span
+                      style={{
+                        display: 'block',
+                        marginTop: 6,
+                        fontSize: 10.5,
+                        lineHeight: 1.5,
+                        letterSpacing: '0.02em',
+                        color: 'var(--nb-text-secondary)',
+                      }}
+                    >
+                      {dateLabel(word)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeOne(word)}
+                    aria-label={t('words.remove', { term: word.term })}
+                    title={t('words.remove', { term: word.term })}
+                    className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost page-icon-btn"
+                    style={{ color: 'var(--nb-text-secondary)' }}
+                  >
+                    <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {filtered.length > LIST_INITIAL ? (
+              <div style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAllWords((value) => !value)}
+                  aria-expanded={showAllWords}
+                  className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
+                >
+                  {showAllWords
+                    ? t('words.showLess')
+                    : t('words.showMore', { count: filtered.length })}
+                </button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </Panel>
+
+      <PageFooterNote>{t('words.localNote')}</PageFooterNote>
+    </PageShell>
   );
 }

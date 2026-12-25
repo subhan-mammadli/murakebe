@@ -2,6 +2,7 @@ import { Download, Loader2, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Chamfer } from '@/components/nisbet';
 import {
   canInstallUpdate,
   installUpdate,
@@ -60,11 +61,30 @@ export function UpdateRow() {
       ? Math.min(100, Math.round((progress.received / progress.total) * 100))
       : null;
 
+  const checking = status.kind === 'checking';
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] font-medium text-fg">
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <div style={{ minWidth: 0, maxWidth: '36rem' }}>
+          <p
+            className={status.kind === 'error' ? 'warm-text' : undefined}
+            style={{
+              margin: 0,
+              fontSize: 13.5,
+              fontWeight: 500,
+              lineHeight: 1.45,
+              color: status.kind === 'error' ? undefined : 'var(--nb-text-primary)',
+            }}
+          >
             {status.kind === 'available'
               ? t('update.available', { version: status.version })
               : status.kind === 'current'
@@ -73,39 +93,73 @@ export function UpdateRow() {
                   ? t('update.error')
                   : t('update.title')}
           </p>
-          <p className="mt-1 max-w-md text-[11.5px] leading-relaxed text-muted">
+          <p
+            style={{
+              margin: '4px 0 0',
+              fontSize: 11.5,
+              lineHeight: 1.65,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
             {native ? t('update.nativeNote') : t('update.desktopNote')}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void checkForUpdate(true)}
-          disabled={status.kind === 'checking'}
-          className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1.5 text-[11.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
+          disabled={checking}
+          className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
         >
-          {status.kind === 'checking' ? (
-            <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <RefreshCw size={12} strokeWidth={2} aria-hidden="true" />
-          )}
-          {status.kind === 'checking' ? t('update.checking') : t('update.check')}
+          <span>
+            {checking ? (
+              <Loader2 size={13} strokeWidth={2} aria-hidden="true" className="page-spin" />
+            ) : (
+              <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+            )}
+            {checking ? t('update.checking') : t('update.check')}
+          </span>
         </button>
       </div>
 
       {status.kind === 'available' ? (
-        <div className="rounded-lg border border-gold/25 bg-gold/[0.05] p-3">
+        <Chamfer
+          c={8}
+          double
+          line="var(--nb-hairline)"
+          surface="var(--nb-bg-recessed)"
+          innerClassName="p-3"
+        >
           {status.notes ? (
-            <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-muted">
+            <pre
+              style={{
+                margin: 0,
+                maxHeight: 160,
+                overflowY: 'auto',
+                whiteSpace: 'pre-wrap',
+                fontFamily: 'var(--nb-font-sans)',
+                fontSize: 11.5,
+                lineHeight: 1.65,
+                color: 'var(--nb-text-secondary)',
+              }}
+            >
               {status.notes}
             </pre>
           ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div
+            style={{
+              marginTop: status.notes ? 10 : 0,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
             {native ? (
               canInstall === false ? (
                 <button
                   type="button"
                   onClick={() => void openInstallSettings()}
-                  className="btn-gold"
+                  className="nisbet-btn nisbet-btn--primary nisbet-btn--sm"
                 >
                   {t('update.allowInstall')}
                 </button>
@@ -114,28 +168,39 @@ export function UpdateRow() {
                   type="button"
                   disabled={started}
                   onClick={() => void begin(status.url, status.version)}
-                  className="btn-gold disabled:opacity-60"
+                  className="nisbet-btn nisbet-btn--primary nisbet-btn--sm"
                 >
                   <Download size={13} strokeWidth={2} aria-hidden="true" />
                   {started ? t('update.downloading') : t('update.install')}
                 </button>
               )
             ) : (
-              <a href={status.url} className="btn-gold" target="_blank" rel="noreferrer">
+              <a
+                href={status.url}
+                className="nisbet-btn nisbet-btn--primary nisbet-btn--sm"
+                style={{ textDecoration: 'none' }}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <Download size={13} strokeWidth={2} aria-hidden="true" />
                 {t('update.download')}
               </a>
             )}
             {progress && progress.received >= 0 ? (
-              <span className="text-[11px] tabular-nums text-faint">
+              <span
+                className="nisbet-mono nisbet-nums"
+                style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
+              >
                 {percent != null ? `${percent}%` : t('update.downloading')}
               </span>
             ) : null}
           </div>
           {progress && progress.received < 0 ? (
-            <p className="mt-2 text-[11px] text-danger">{t('update.downloadFailed')}</p>
+            <p role="alert" className="warm-text" style={{ margin: '8px 0 0', fontSize: 11.5 }}>
+              {t('update.downloadFailed')}
+            </p>
           ) : null}
-        </div>
+        </Chamfer>
       ) : null}
     </div>
   );

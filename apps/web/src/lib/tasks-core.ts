@@ -46,6 +46,14 @@ export interface Routine {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Routine intervals stay within a sane, testable range. */
+export const MAX_ROUTINE_INTERVAL = 60;
+
+export function normalizeInterval(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(MAX_ROUTINE_INTERVAL, Math.max(1, Math.floor(value)));
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -94,7 +102,7 @@ export function routineDueOn(routine: Routine, date: string): boolean {
   const schedule = routine.schedule;
   if (schedule.kind === 'daily') return true;
   if (schedule.kind === 'weekdays') return schedule.days.includes(weekday(date));
-  const every = Math.max(1, Math.floor(schedule.every));
+  const every = normalizeInterval(schedule.every);
   const offset = daysBetween(schedule.startDate, date);
   return offset >= 0 && offset % every === 0;
 }

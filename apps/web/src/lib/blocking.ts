@@ -279,8 +279,18 @@ export function touchBlockPanel(): void {
   if (hasPassword() && Date.now() < unlockedUntil) unlockedUntil = Date.now() + AUTO_LOCK_MS;
 }
 
+/**
+ * Lock state is not part of the persisted state object, so a separate
+ * revision lets subscribers re-render immediately when the panel locks or
+ * unlocks instead of waiting for the next one-second tick.
+ */
+let lockRevision = 0;
+const getLockRevision = () => lockRevision;
+const getServerLockRevision = () => 0;
+
 export function lockBlockPanel(): void {
   unlockedUntil = 0;
+  lockRevision += 1;
   emit();
 }
 
@@ -291,6 +301,7 @@ export function lockSecondsLeft(): number {
 /** Re-render once a second while a password exists, so the lock can expire. */
 export function useBlockLock(): { locked: boolean; secondsLeft: number } {
   const state = useBlocking();
+  useSyncExternalStore(subscribe, getLockRevision, getServerLockRevision);
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -308,6 +319,7 @@ export async function setBlockPassword(password: string): Promise<void> {
   const salt = randomBytes(16);
   const verifier = await derive(password, salt, ITERATIONS);
   unlockedUntil = Date.now() + AUTO_LOCK_MS;
+  lockRevision += 1;
   persist({
     ...snapshot(),
     salt: toBase64(salt),
@@ -330,6 +342,7 @@ export async function unlockBlockPanel(password: string): Promise<boolean> {
   const ok = await verifyBlockPassword(password);
   if (!ok) return false;
   unlockedUntil = Date.now() + AUTO_LOCK_MS;
+  lockRevision += 1;
   emit();
   return true;
 }

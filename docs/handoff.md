@@ -56,9 +56,52 @@
     kamish, menu 0.22s kamish, tab/chip/menu-item/card hover 0.16s kamish,
     reduced motion disables all of these. Contrast checked at rest both
     themes (all ≥4.5; min 5.14 dark, 5.58 light).
-- Next: remaining screens (Channel/Playlist/External, Tasks/Notes/Words,
-  Spiritual/History/Why-clean, Settings + Kids lock, Kids parent panel,
-  Android/desktop shells), `docs/` site rebuild in NISBET, promo posters
+- Privacy pass (`a6eaa62`): recent-search UI/state/storage removed; legacy
+  `murakebe-recent-searches` and search result cache keys purged on startup via
+  `purgeRetiredSearchHistory()`; search results/queries are never kept in
+  memory or storage. Only watch history remains. Search state resets on reload
+  and the recent-searches section is gone.
+- Pages pass in NISBET (this commit): Tasks/Routines, Notes, Words, Spiritual
+  (defects only), Settings, SettingsHero, UpdateRow, ParentPanel and shared
+  `PageShell`/`format.ts`/`Ornament.StarDivider`.
+  - Tasks: add with optional time, edit title/note/time in place, done toggle
+    with undo notice, manual move within untimed groups (carried and plain
+    groups keep order), delete with undo, done and past-days accordions with
+    counts, routines with daily/weekday chips/interval (clamped 1–60), pause and
+    resume, delete with undo; chip hit targets widened to 44px on mobile/coarse.
+  - Notes: 1200ms debounce autosave (non-empty only), save on blur, explicit
+    save, `beforeunload` dirty guard, char counter, status live region, remove
+    with undo, earlier notes expand with persistent `aria-controls` region.
+  - Words: add/validate/duplicate (Turkish and Arabic folding in
+    `normalizeWordText`), limit notice, search filter with empty state, review
+    queue oldest-first with `REVIEW_LIMIT=8` + show all, meaning/example shown,
+    mark reviewed with undo, remove with undo, Arabic RTL/Amiri rendering.
+  - Spiritual: fixed 3-line clamp measurement/expand, ARIA tablist/tabpanel with
+    roving tabindex + arrows/Home/End, localised dates, refresh error/success
+    feedback with saved copy kept, repeat badge, source link with safe rel, full
+    Arabic RTL display; no new feature scope.
+  - Settings: NISBET PageShell + section Panels with fieldset chips for
+    language/theme/playback, password show/hide, preview search kept memory-only,
+    inline telemetry reset confirm + done notice, update row, Tools hidden on
+    Android, ParentPanel setup length/mismatch errors, add/duplicate/remove rules,
+    lock/unlock with immediate re-render (lock revision in `lib/blocking.ts`),
+    preview without writing search history.
+  - Shared: `PageShell`/`Panel`/`SectionTitle`/`StatusBar`/`PageFooterNote`,
+    date helpers, inline NISBET StarDivider; fixed dark-theme low contrast for
+    gold badges and inactive chips; standalone source link 44px on mobile;
+    fixed duplicate bad `aria-controls` references in Notes.
+  - Verified in Electron across 320/390/768/1024/1440 widths, both themes,
+    TR/EN: horizontal overflow 0, no rounded/clipped-border/inset issues, no
+    legacy classes, zero low-contrast text, mobile touch targets >=44px; state
+    audits cover Task accordions/weekday/interval, Notes expanded, Words
+    expanded/error, Spiritual expanded, Settings details/parent unlocked+locked.
+    `biome check .` clean (0 warnings after CSS ordering fix), web tests 23 pass,
+    typecheck/build pass; server 8787 rebuilt and returns 200.
+- Next: Home pass (11 audit fixes + accepted features excluding recent-search
+  memory; whole cards clickable, Words review shortcut, quick task add, mark
+  next task done, calm motto line, keyboard shortcuts help), then remaining
+  screens (Channel/Playlist/External, History/Why-clean, Android/desktop shells),
+  `docs/` site rebuild in NISBET, promo posters
   (og 1200×630, poster-tall 1080×1350, tagline "Reklamsız · Hesapsız · Akış yok"),
   full MIZAN audit, then approval/merge to `main`, release 0.1.6 + SHA256SUMS.
 

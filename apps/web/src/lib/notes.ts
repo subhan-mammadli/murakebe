@@ -17,6 +17,7 @@ export interface Note {
 const STORAGE_KEY = 'murakebe-notes';
 const MAX_NOTES = 400;
 const MAX_TEXT = 20_000;
+export const NOTE_MAX_CHARS = MAX_TEXT;
 
 let cache: Note[] | null = null;
 const listeners = new Set<() => void>();
@@ -77,17 +78,36 @@ export function noteFor(notes: readonly Note[], date: string): Note | null {
   return notes.find((note) => note.date === date) ?? null;
 }
 
-/** Save today's note; an empty text removes the entry. */
-export function saveNote(date: string, text: string): void {
+/**
+ * Save today's note; an empty text removes the entry and returns null.
+ * Otherwise returns the stored `updatedAt` so the page can tell its own
+ * autosave apart from a change made in another tab.
+ */
+export function saveNote(date: string, text: string): number | null {
   const clean = text.slice(0, MAX_TEXT);
   const rest = snapshot().filter((note) => note.date !== date);
   if (clean.trim().length === 0) {
     persist(rest);
-    return;
+    return null;
   }
-  persist([...rest, { date, text: clean, updatedAt: Date.now() }].slice(-MAX_NOTES));
+  const previous = noteFor(snapshot(), date);
+  const updatedAt = Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1);
+  persist([...rest, { date, text: clean, updatedAt }].slice(-MAX_NOTES));
+  return updatedAt;
 }
 
-export function removeNote(date: string): void {
-  persist(snapshot().filter((note) => note.date !== date));
+/** Remove a note and return it so the page can offer a quiet undo. */
+export function removeNote(date: string): Note | null {
+  const state = snapshot();
+  const removed = noteFor(state, date);
+  if (!removed) return null;
+  persist(state.filter((note) => note.date !== date));
+  return removed;
+}
+
+/** Restore a removed note under its original date. */
+export function restoreNote(note: Note): void {
+  const state = snapshot();
+  if (noteFor(state, note.date)) return;
+  persist([...state, note].slice(-MAX_NOTES));
 }

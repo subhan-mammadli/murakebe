@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/lib/tasks-core.test.ts src/lib/spiritual.test.ts src/lib/theme.test.ts src/lib/update.test.ts src/components/nisbet.test.ts",
+    "test": "tsx --test src/lib/tasks-core.test.ts src/lib/words.test.ts src/lib/spiritual.test.ts src/lib/theme.test.ts src/lib/update.test.ts src/components/nisbet.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

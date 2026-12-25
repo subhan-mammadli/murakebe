@@ -66,7 +66,7 @@ export function ShareButton({ id, title, url, className }: ShareButtonProps) {
       ) : (
         <Share2 size={14} strokeWidth={1.8} aria-hidden="true" />
       )}
-      <span className="hidden sm:inline">
+      <span aria-live="polite" className={copied ? 'inline' : 'hidden sm:inline'}>
         {copied ? t('common.linkCopied') : t('common.share')}
       </span>
     </button>

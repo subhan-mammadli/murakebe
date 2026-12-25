@@ -154,6 +154,7 @@ export const en = {
     switchToAds: 'Watch with ads instead',
     audioLabel: 'Audio language',
     audioOriginal: 'original',
+    modeLabel: 'Playback mode',
   },
   playback: {
     eyebrow: 'Before you watch',
@@ -190,6 +191,12 @@ export const en = {
     back: 'Back to the video',
   },
   player: {
+    settings: 'Settings',
+    back: 'Back',
+    speed: 'Playback speed',
+    loading: 'Loading the video',
+    pip: 'Picture in picture',
+    exitPip: 'Exit picture in picture',
     region: 'Video player',
     play: 'Play',
     pause: 'Pause',

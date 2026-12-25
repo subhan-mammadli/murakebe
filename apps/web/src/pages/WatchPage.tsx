@@ -1,6 +1,5 @@
-import type { StreamInfo } from '@murakebe/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Info, Languages, X } from 'lucide-react';
+import { ChevronDown, Info, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -131,12 +130,7 @@ export function WatchPage() {
         }}
       />
     ) : video && streamQuery.data ? (
-      <>
-        <Player key={video.id} video={video} stream={streamQuery.data} />
-        {inPip ? null : (
-          <AudioTrackRow stream={streamQuery.data} selected={audio} onSelect={setAudio} />
-        )}
-      </>
+      <Player key={video.id} video={video} stream={streamQuery.data} onAudioSelect={setAudio} />
     ) : streamQuery.isError ? (
       <div
         style={{
@@ -318,44 +312,34 @@ export function WatchPage() {
             )}
 
             {mode !== 'ask' && video ? (
-              <div
-                className="nisbet-mono"
-                style={{
-                  marginTop: 10,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  gap: 8,
-                  fontSize: 10,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  color: 'var(--nb-text-secondary)',
-                }}
-              >
-                <span>{mode === 'clean' ? t('watch.cleanMode') : t('watch.adMode')}</span>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAdFallback(false);
-                    setMode(mode === 'clean' ? 'ads' : 'clean');
-                  }}
-                  className="accent-text"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    minHeight: 32,
-                    background: 'transparent',
-                    border: 0,
-                    cursor: 'pointer',
-                    font: 'inherit',
-                    textDecoration: 'underline',
-                    textUnderlineOffset: 3,
-                  }}
-                >
-                  {mode === 'clean' ? t('watch.switchToAds') : t('watch.switchToClean')}
-                </button>
+              <div className="watch-mode">
+                <p className="watch-mode__label">{t('watch.modeLabel')}</p>
+                <fieldset className="watch-mode__switch" aria-label={t('watch.modeLabel')}>
+                  <button
+                    type="button"
+                    aria-pressed={mode === 'clean'}
+                    className="watch-mode__option"
+                    onClick={() => {
+                      if (mode === 'clean') return;
+                      setAdFallback(false);
+                      setMode('clean');
+                    }}
+                  >
+                    {t('watch.cleanMode')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mode === 'ads'}
+                    className="watch-mode__option"
+                    onClick={() => {
+                      if (mode === 'ads') return;
+                      setAdFallback(false);
+                      setMode('ads');
+                    }}
+                  >
+                    {t('watch.adMode')}
+                  </button>
+                </fieldset>
               </div>
             ) : null}
 
@@ -678,81 +662,7 @@ function TheaterLoading({ label, thumbnail }: { label: string; thumbnail?: strin
         <p className="nisbet-overline" style={{ margin: 0, color: '#8B9BB4' }}>
           {label}
         </p>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Only shown when the video really has more than one audio track. The original
- * language is the default and is never replaced by a dub automatically.
- */
-function AudioTrackRow({
-  stream,
-  selected,
-  onSelect,
-}: {
-  stream: StreamInfo;
-  selected: string | null;
-  onSelect: (id: string | null) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const tracks = stream.audioTracks ?? [];
-  if (tracks.length < 2) return null;
-
-  const label = (track: (typeof tracks)[number]): string => {
-    let name = track.label;
-    try {
-      name =
-        new Intl.DisplayNames([i18n.language], { type: 'language' }).of(track.language) ??
-        track.label;
-    } catch {
-      // Keep the server label.
-    }
-    return track.original ? `${name} · ${t('watch.audioOriginal')}` : name;
-  };
-
-  const current = selected ?? stream.selectedAudio;
-
-  return (
-    <div
-      style={{
-        marginTop: 12,
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 8,
-        padding: '10px 14px',
-        background: 'var(--nb-bg-elevated)',
-        boxShadow: 'inset 0 0 0 1px var(--nb-divider)',
-        clipPath:
-          'polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px)',
-      }}
-    >
-      <Languages
-        size={14}
-        strokeWidth={1.7}
-        aria-hidden="true"
-        style={{ color: 'var(--nb-turkuaz)' }}
-      />
-      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--nb-text-secondary)' }}>
-        {t('watch.audioLabel')}
-      </span>
-      <div style={{ marginInlineStart: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {tracks.map((track) => {
-          const active = current === track.id;
-          return (
-            <button
-              key={track.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onSelect(track.original ? null : track.id)}
-              className={active ? 'nisbet-chip nisbet-chip--active' : 'nisbet-chip'}
-            >
-              {label(track)}
-            </button>
-          );
-        })}
+        <span className="nisbet-loader-bar" aria-hidden="true" />
       </div>
     </div>
   );

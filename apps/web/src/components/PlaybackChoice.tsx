@@ -2,7 +2,7 @@ import { Megaphone, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { Chamfer, chamferPolygon, insetChamfer, MurakebeLogo } from '@/components/nisbet';
+import { Chamfer, MurakebeLogo } from '@/components/nisbet';
 
 interface PlaybackChoiceProps {
   thumbnail: string | null;
@@ -104,28 +104,14 @@ export function PlaybackChoice({ thumbnail, title, onClean, onAds }: PlaybackCho
             style={{
               marginTop: 28,
               display: 'grid',
+              alignItems: 'stretch',
               gap: 12,
               width: '100%',
               maxWidth: 560,
               gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))',
             }}
           >
-            <button
-              type="button"
-              onClick={onClean}
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 12,
-                padding: '14px 16px',
-                textAlign: 'start',
-                background: '#14B8A6',
-                color: '#090E17',
-                border: 0,
-                cursor: 'pointer',
-                clipPath: chamferPolygon(6),
-              }}
-            >
+            <button type="button" onClick={onClean} className="choice-card">
               <Play
                 size={17}
                 strokeWidth={2}
@@ -134,48 +120,15 @@ export function PlaybackChoice({ thumbnail, title, onClean, onAds }: PlaybackCho
                 style={{ marginTop: 2, flexShrink: 0 }}
               />
               <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, lineHeight: 1.3 }}>
-                  {t('playback.clean')}
-                </span>
-                <span
-                  style={{
-                    display: 'block',
-                    marginTop: 4,
-                    fontSize: 11.5,
-                    lineHeight: 1.45,
-                    color: 'rgba(9,14,23,0.72)',
-                  }}
-                >
+                <span className="choice-card__title">{t('playback.clean')}</span>
+                <span className="choice-card__hint" style={{ color: 'rgba(9,14,23,0.82)' }}>
                   {t('playback.cleanHint')}
                 </span>
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={onAds}
-              style={{
-                padding: 1,
-                background: 'rgba(197,168,98,0.45)',
-                border: 0,
-                cursor: 'pointer',
-                clipPath: chamferPolygon(6),
-                textAlign: 'start',
-              }}
-            >
-              <span
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 12,
-                  width: '100%',
-                  height: '100%',
-                  padding: '13px 15px',
-                  background: '#101E36',
-                  color: '#EFEBDB',
-                  clipPath: chamferPolygon(insetChamfer(6, 1)),
-                }}
-              >
+            <button type="button" onClick={onAds} className="choice-frame">
+              <span className="choice-frame__inner">
                 <Megaphone
                   size={17}
                   strokeWidth={1.8}
@@ -183,20 +136,8 @@ export function PlaybackChoice({ thumbnail, title, onClean, onAds }: PlaybackCho
                   style={{ marginTop: 2, flexShrink: 0, color: '#C5A862' }}
                 />
                 <span style={{ minWidth: 0 }}>
-                  <span
-                    style={{ display: 'block', fontSize: 14, fontWeight: 600, lineHeight: 1.3 }}
-                  >
-                    {t('playback.ads')}
-                  </span>
-                  <span
-                    style={{
-                      display: 'block',
-                      marginTop: 4,
-                      fontSize: 11.5,
-                      lineHeight: 1.45,
-                      color: '#A6B4C9',
-                    }}
-                  >
+                  <span className="choice-card__title">{t('playback.ads')}</span>
+                  <span className="choice-card__hint" style={{ color: '#A6B4C9' }}>
                     {t('playback.adsHint')}
                   </span>
                 </span>

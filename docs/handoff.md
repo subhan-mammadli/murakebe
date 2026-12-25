@@ -1,5 +1,40 @@
 # Handoff — start every new session here
 
+## NISBET rebuild — branch `feature/nisbet` (in progress, not merged)
+
+- Rebuilding web/desktop/Android UI, GitHub Pages site and promo posters in
+  NISBET v1.1 (Mürekkep dark default + Aharî light). `main` stays at the old
+  UI; never merge/push `main` without explicit approval.
+- Approved so far: foundation (theme tokens, Inter/Plus Jakarta/JetBrains Mono/
+  Amiri/IBM Plex Arabic fonts, official SVG logo, Chamfer/Octagon primitives),
+  shell, Home, Search/Results, Settings AppearanceRow, and the first Watch/Player
+  pass (`1b750e9`).
+- Watch/Player UX fix pass (this commit): two-level YouTube-style settings menu
+  (rows with current values → submenu with back header; selection returns to
+  main, panel stays open; Escape back/closes; arrows navigate; focus enters menu
+  and returns to gear), playback speed 0.5–2x, web PiP button, click/double-click
+  fixed (180ms single click, one fullscreen toggle), controls stay visible while
+  pointer hovers or menu is open, 20px seek hit area with clamped time tooltip,
+  custom 45°-diamond volume slider 88×32 with 4px track, mute memory and
+  `localStorage` `murakebe-volume` persistence, unified `.dl-group` download
+  control (frame 40px, menu-only start, cancel, up/down placement, selected check
+  always visible, status panel bounded, done state no longer restarts download),
+  playback choice cards equal height 84px with hover/focus, watch-mode segmented
+  switch (`.watch-mode__switch` fieldset, aria-pressed), thin loader bar in
+  loading states, ShareButton copied feedback visible on mobile + aria-live,
+  resume position/play state preserved across stream/audio/quality switches.
+- Audits (Electron, 1440×1000 and 390×844, both themes): horizontal overflow 0,
+  non-zero radii 0, choice cards 84px both, settings panel 296px wide inside
+  viewport, subtitles submenu scrolls 160 tracks, speed 1.5x applies, seek tip
+  works at 20px hit height, volume 88×32 stores 0.75 and mute restores it,
+  download menu 224×409 flips up at 390px and is in viewport, `k` toggles play.
+  Not verified on real Android hardware (emulator crashes on this machine).
+- Next: remaining screens (Channel/Playlist/External, Tasks/Notes/Words,
+  Spiritual/History/Why-clean, Settings + Kids lock, Kids parent panel,
+  Android/desktop shells), `docs/` site rebuild in NISBET, promo posters
+  (og 1200×630, poster-tall 1080×1350, tagline "Reklamsız · Hesapsız · Akış yok"),
+  full MIZAN audit, then approval/merge to `main`, release 0.1.6 + SHA256SUMS.
+
 ## Status
 
 - Reverted 2026-12-25 (`55995d9`, `d59d598`): the NISBET rebuild (`d510682`)

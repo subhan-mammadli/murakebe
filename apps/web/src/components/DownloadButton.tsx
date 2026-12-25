@@ -70,6 +70,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
   const { t } = useTranslation();
   const native = isNative();
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<'down' | 'up'>('down');
   const [phase, setPhase] = useState<Phase>('idle');
   const [choice, setChoice] = useState<Choice | null>(null);
   const [received, setReceived] = useState(0);
@@ -77,6 +78,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
   const [message, setMessage] = useState<string | null>(null);
   const [location, setLocation] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mainButtonRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const runRef = useRef(0);
 
@@ -106,8 +108,18 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
     const onPointerDown = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setOpen(false);
+      mainButtonRef.current?.focus();
+    };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -143,6 +155,14 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
     };
   }, [id, native]);
 
+  const choosePlacement = (needed: number): 'down' | 'up' => {
+    const anchor = menuRef.current;
+    if (!anchor) return 'down';
+    const rect = anchor.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom;
+    return below < needed && rect.top > below ? 'up' : 'down';
+  };
+
   const reset = () => {
     controllerRef.current = null;
     setPhase('idle');
@@ -161,6 +181,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
 
   const start = async (next: Choice) => {
     setOpen(false);
+    setPlacement(choosePlacement(190));
     const run = ++runRef.current;
 
     if (native) {
@@ -303,125 +324,157 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
       cancel();
       return;
     }
-    void start(selected);
+    const next = !open;
+    if (next) setPlacement(choosePlacement(430));
+    setOpen(next);
   };
+
+  const showStatus = phase !== 'idle' && !open;
+  const qualityTag = selected.kind === 'mp3' ? 'MP3' : externalUrl ? 'MP4' : `${selected.height}p`;
 
   return (
     <div ref={menuRef} className="relative flex items-stretch">
-      <button
-        type="button"
-        onClick={onMainClick}
-        aria-label={
-          phase === 'error'
-            ? t('download.again')
-            : phase === 'done'
-              ? t('download.done')
-              : phase === 'downloading'
-                ? t('download.downloading', { quality: label(selected) })
+      <div className="dl-group">
+        <button
+          ref={mainButtonRef}
+          type="button"
+          className="dl-btn"
+          onClick={onMainClick}
+          aria-label={
+            active
+              ? t('download.cancel')
+              : phase === 'done'
+                ? t('download.done')
                 : t('download.download')
-        }
-        className="dl-split"
-      >
-        <span>
-          <Download
-            size={14}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className={cn(active && 'animate-pulse')}
-          />
+          }
+          aria-haspopup={active ? undefined : 'menu'}
+          aria-expanded={active ? undefined : open}
+        >
+          {phase === 'done' && !active ? (
+            <Check size={14} strokeWidth={2} aria-hidden="true" className="accent-text" />
+          ) : (
+            <Download
+              size={14}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className={cn(active && 'animate-pulse')}
+            />
+          )}
           <span className="whitespace-nowrap">
             {phase === 'preparing'
               ? t('download.preparing', { quality: label(selected) })
               : phase === 'downloading'
                 ? `${percent ?? 0}%`
-                : phase === 'done'
-                  ? t('download.doneShort')
-                  : t('download.download')}
+                : phase === 'saving'
+                  ? t('download.saving')
+                  : phase === 'done'
+                    ? t('download.doneShort')
+                    : t('download.download')}
           </span>
-          {phase === 'idle' ? (
+          {!active && phase !== 'done' ? (
             <span className="gold-text hidden sm:inline" style={{ fontSize: 10.5 }}>
-              {selected.kind === 'mp3' ? 'MP3' : externalUrl ? 'MP4' : `${selected.height}p`}
+              {qualityTag}
             </span>
           ) : null}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={t('download.chooseQuality')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="dl-split"
-        style={{ marginInlineStart: 1 }}
-      >
-        <span style={{ padding: '0 7px' }}>
-          <ChevronDown
-            size={14}
-            strokeWidth={1.9}
-            aria-hidden="true"
-            className={cn('transition-transform duration-200', open && 'rotate-180')}
-          />
-        </span>
-      </button>
+          {active ? (
+            <X size={12} strokeWidth={2.2} aria-hidden="true" style={{ opacity: 0.75 }} />
+          ) : (
+            <ChevronDown
+              size={14}
+              strokeWidth={1.9}
+              aria-hidden="true"
+              style={{ transform: open ? 'rotate(180deg)' : undefined }}
+            />
+          )}
+        </button>
+      </div>
 
       {open ? (
         <div
           role="menu"
           aria-label={t('download.chooseQuality')}
-          className="app-menu absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden py-1"
+          className={cn(
+            'app-menu absolute right-0 z-40 max-h-[min(70vh,460px)] w-56 max-w-[calc(100vw-32px)] overflow-y-auto py-1',
+            placement === 'up' ? 'bottom-full mb-2' : 'top-full mt-2',
+          )}
         >
           <p className="nisbet-overline" style={{ display: 'block', padding: '6px 12px' }}>
             {t('download.videoGroup')}
           </p>
-          {heights.map((height, index) => (
-            <button
-              key={`v-${height}`}
-              type="button"
-              role="menuitemradio"
-              aria-checked={choice?.kind === 'mp4' && choice.height === height}
-              onClick={() => void start({ kind: 'mp4', height })}
-              className="dl-item"
-            >
-              <span>{height === 0 ? 'MP4' : `${height}p`}</span>
-              {index === 0 ? (
-                <span className="nisbet-overline">{t('download.best')}</span>
-              ) : choice?.kind === 'mp4' && choice.height === height && active ? (
-                <Check size={13} strokeWidth={2.2} className="accent-text" aria-hidden="true" />
-              ) : null}
-            </button>
-          ))}
+          {heights.map((height, index) => {
+            const checked = selected.kind === 'mp4' && selected.height === height;
+            return (
+              <button
+                key={`v-${height}`}
+                type="button"
+                role="menuitemradio"
+                aria-checked={checked}
+                onClick={() => void start({ kind: 'mp4', height })}
+                className="dl-item"
+              >
+                <span>{height === 0 ? 'MP4' : `${height}p`}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  {index === 0 ? (
+                    <span className="nisbet-overline">{t('download.best')}</span>
+                  ) : null}
+                  {checked ? (
+                    <Check size={14} strokeWidth={2.2} className="accent-text" aria-hidden="true" />
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
 
           <div style={{ margin: '4px 0', height: 1, background: 'var(--nb-divider)' }} />
           <p className="nisbet-overline" style={{ display: 'block', padding: '6px 12px' }}>
             {t('download.audioGroup')}
           </p>
-          {AUDIO_BITRATES.map((bitrate) => (
-            <button
-              key={`a-${bitrate}`}
-              type="button"
-              role="menuitemradio"
-              aria-checked={choice?.kind === 'mp3' && choice.bitrate === bitrate}
-              onClick={() => void start({ kind: 'mp3', bitrate })}
-              className="dl-item"
-            >
-              <span>{t('download.bitrate', { bitrate })}</span>
-              {choice?.kind === 'mp3' && choice.bitrate === bitrate && active ? (
-                <Check size={13} strokeWidth={2.2} className="accent-text" aria-hidden="true" />
-              ) : null}
-            </button>
-          ))}
+          {AUDIO_BITRATES.map((bitrate) => {
+            const checked = selected.kind === 'mp3' && selected.bitrate === bitrate;
+            return (
+              <button
+                key={`a-${bitrate}`}
+                type="button"
+                role="menuitemradio"
+                aria-checked={checked}
+                onClick={() => void start({ kind: 'mp3', bitrate })}
+                className="dl-item"
+              >
+                <span>{t('download.bitrate', { bitrate })}</span>
+                {checked ? (
+                  <Check size={14} strokeWidth={2.2} className="accent-text" aria-hidden="true" />
+                ) : null}
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
-      {phase !== 'idle' ? (
+      {showStatus ? (
         <div
           role="status"
           aria-live="polite"
-          className="app-menu absolute right-0 top-full z-40 mt-2 w-64 p-3"
+          className={cn(
+            'app-menu absolute right-0 z-40 w-64 max-w-[calc(100vw-32px)] p-3',
+            placement === 'up' ? 'bottom-full mb-2' : 'top-full mt-2',
+          )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <p style={{ margin: 0, fontSize: 11, color: 'var(--nb-text-primary)' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: 'var(--nb-text-primary)',
+              }}
+            >
               {phase === 'error'
                 ? t('download.failed')
                 : phase === 'done'
@@ -434,9 +487,9 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               aria-label={t('download.cancel')}
               title={t('download.cancel')}
               className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
-              style={{ width: 28, height: 28, minWidth: 28 }}
+              style={{ width: 32, height: 32, minWidth: 32, padding: 0 }}
             >
-              <X size={12} strokeWidth={2} aria-hidden="true" />
+              <X size={13} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
 
@@ -445,7 +498,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
               <p
                 style={{
                   margin: '6px 0 0',
-                  fontSize: 10.5,
+                  fontSize: 11,
                   lineHeight: 1.55,
                   color: 'var(--nb-text-secondary)',
                 }}
@@ -467,7 +520,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
                 style={{
                   margin: '6px 0 0',
                   overflowWrap: 'anywhere',
-                  fontSize: 10.5,
+                  fontSize: 11,
                   lineHeight: 1.55,
                   color: 'var(--nb-text-secondary)',
                 }}
@@ -479,7 +532,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
                   style={{
                     margin: '4px 0 0',
                     overflowWrap: 'anywhere',
-                    fontSize: 10,
+                    fontSize: 10.5,
                     lineHeight: 1.55,
                     color: 'var(--nb-text-secondary)',
                   }}
@@ -511,7 +564,7 @@ export function DownloadButton({ id, qualities, externalUrl, audio }: DownloadBu
                 className="nisbet-nums"
                 style={{
                   margin: '6px 0 0',
-                  fontSize: 10,
+                  fontSize: 10.5,
                   lineHeight: 1.55,
                   color: 'var(--nb-text-secondary)',
                 }}

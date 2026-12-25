@@ -153,6 +153,7 @@ export const tr = {
     switchToAds: 'Reklamlı izle',
     audioLabel: 'Ses dili',
     audioOriginal: 'orijinal',
+    modeLabel: 'Oynatma modu',
   },
   playback: {
     eyebrow: 'İzlemeden önce',
@@ -189,6 +190,12 @@ export const tr = {
     back: 'Videoya dön',
   },
   player: {
+    settings: 'Ayarlar',
+    back: 'Geri',
+    speed: 'Oynatma hızı',
+    loading: 'Video yükleniyor',
+    pip: 'Küçük pencere',
+    exitPip: 'Küçük pencereden çık',
     region: 'Video oynatıcı',
     play: 'Oynat',
     pause: 'Duraklat',

@@ -2,6 +2,10 @@
 
 ## Status
 
+- Reverted 2026-12-25 (`55995d9`, `d59d598`): the NISBET rebuild (`d510682`)
+  and the site redesign before it (`85f91dd`) were reverted at the user's
+  request. The tree is back to `82ae698`; do not re-apply that redesign
+  without a new decision.
 - README rewritten 2026-12-20 (`d6ae0ed`): "Why murakebe" now covers deep
   focus, boycott-supporting Muslims (reklamsız oynatma: no ad revenue goes to
   YouTube), GApps-free/old phones, weak computers (Lite, external fork) and

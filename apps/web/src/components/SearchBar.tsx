@@ -7,6 +7,10 @@ import { cn, isEditableTarget } from '@/lib/utils';
 interface SearchBarProps {
   value?: string;
   onSubmit: (query: string) => void;
+  /** Called when the clear control empties a non-empty field. */
+  onClear?: () => void;
+  /** Called when Enter is pressed on an empty field. */
+  onEmptySubmit?: () => void;
   autoFocus?: boolean;
   compact?: boolean;
   /** Large courtyard variant: 48px mobile / 56px desktop, chamfer-md. */
@@ -24,6 +28,8 @@ function isApplePlatform(): boolean {
 export function SearchBar({
   value: controlledValue,
   onSubmit,
+  onClear,
+  onEmptySubmit,
   autoFocus = false,
   compact = false,
   hero = false,
@@ -77,10 +83,17 @@ export function SearchBar({
   const submit = () => {
     const query = value.trim();
     if (!query) {
-      inputRef.current?.focus();
+      if (onEmptySubmit) onEmptySubmit();
+      else inputRef.current?.focus();
       return;
     }
     onSubmit(query);
+  };
+
+  const clear = () => {
+    setValue('');
+    if (onClear) onClear();
+    else inputRef.current?.focus();
   };
 
   return (
@@ -89,7 +102,12 @@ export function SearchBar({
         event.preventDefault();
         submit();
       }}
-      className={cn('nisbet-search w-full', hero && 'nisbet-search--hero', className)}
+      className={cn(
+        'nisbet-search w-full',
+        compact && 'search-compact',
+        hero && 'nisbet-search--hero',
+        className,
+      )}
     >
       <Search
         size={compact ? 15 : hero ? 19 : 17}
@@ -134,13 +152,9 @@ export function SearchBar({
       {value ? (
         <button
           type="button"
-          onClick={() => {
-            setValue('');
-            inputRef.current?.focus();
-          }}
+          onClick={clear}
           aria-label={t('common.clearSearch')}
-          className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
-          style={{ width: 32, height: 32, minWidth: 32 }}
+          className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost search-clear"
         >
           <X size={compact ? 13 : 15} strokeWidth={1.8} aria-hidden="true" />
         </button>

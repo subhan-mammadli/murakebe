@@ -10,6 +10,8 @@ import {
   FILTERED_ERROR,
   type Language,
   LanguageSchema,
+  type SearchDuration,
+  SearchDurationSchema,
   type SearchWhen,
   SearchWhenSchema,
 } from '@murakebe/shared';
@@ -34,6 +36,7 @@ import {
   filterChannelPage,
   filterChannelSearch,
   filterPlaylist,
+  filterPlaylistSearch,
   filterSearchResponse,
   isExternalBlocked,
   isPlaylistBlockedForRequest,
@@ -45,7 +48,7 @@ import {
   rulesFromHeader,
 } from './filter.js';
 import { InvalidContinuationError } from './pagination.js';
-import { searchWithYtDlp } from './search-fallback.js';
+import { matchesDuration, searchWithYtDlp } from './search-fallback.js';
 import {
   getManifest,
   getStreamInfo,
@@ -64,6 +67,7 @@ import {
   isPlaylistId,
   isVideoId,
   searchChannels,
+  searchPlaylists,
   searchVideos,
 } from './youtube.js';
 
@@ -90,6 +94,13 @@ function readContinuation(query: unknown): string | undefined {
 function readWhen(query: unknown): SearchWhen {
   const value = (query as { when?: unknown } | null | undefined)?.when;
   const parsed = SearchWhenSchema.safeParse(value);
+  return parsed.success ? parsed.data : 'any';
+}
+
+/** Unknown length filters fall back to "any" instead of failing the search. */
+function readDuration(query: unknown): SearchDuration {
+  const value = (query as { duration?: unknown } | null | undefined)?.duration;
+  const parsed = SearchDurationSchema.safeParse(value);
   return parsed.success ? parsed.data : 'any';
 }
 
@@ -153,14 +164,16 @@ app.get('/api/search', async (request, reply) => {
   const lang = readLanguage(request.query);
   const continuation = readContinuation(request.query);
   const when = readWhen(request.query);
+  const duration = readDuration(request.query);
   const rules = readRules(request);
   const channels = readChannels(request);
 
   try {
-    return await filterSearchResponse(await searchVideos(q, lang, continuation, when), rules, {
-      lang,
-      channels,
-    });
+    return await filterSearchResponse(
+      await searchVideos(q, lang, continuation, when, duration),
+      rules,
+      { lang, channels },
+    );
   } catch (error) {
     if (error instanceof InvalidContinuationError) return invalidContinuation(reply);
     request.log.warn({ err: error, q }, 'search failed, trying yt-dlp');
@@ -175,8 +188,10 @@ app.get('/api/search', async (request, reply) => {
             query: q,
             // yt-dlp ignores the date filter, so a filtered search must not
             // fall through to it silently: return nothing rather than wrong
-            // results (the UI shows the normal empty state).
-            results: when === 'any' ? results : [],
+            // results (the UI shows the normal empty state). Length can be
+            // checked locally because every entry carries its duration.
+            results:
+              when === 'any' ? results.filter((result) => matchesDuration(result, duration)) : [],
             continuation: null,
           },
           rules,
@@ -217,6 +232,33 @@ app.get('/api/channels', async (request, reply) => {
     return reply.code(502).send({
       error: 'search_failed',
       message: 'Channel search is unavailable right now. Try again in a moment.',
+    });
+  }
+});
+
+app.get('/api/playlists', async (request, reply) => {
+  const query = (request.query as { q?: unknown }).q;
+  if (typeof query !== 'string' || query.trim().length === 0) {
+    return reply.code(400).send({ error: 'invalid_request', message: 'Missing search query' });
+  }
+
+  const q = query.trim().slice(0, 200);
+  const lang = readLanguage(request.query);
+  const continuation = readContinuation(request.query);
+  const rules = readRules(request);
+  const channels = readChannels(request);
+
+  try {
+    return await filterPlaylistSearch(await searchPlaylists(q, lang, continuation), rules, {
+      lang,
+      channels,
+    });
+  } catch (error) {
+    if (error instanceof InvalidContinuationError) return invalidContinuation(reply);
+    request.log.error({ err: error }, 'playlist search failed');
+    return reply.code(502).send({
+      error: 'search_failed',
+      message: 'Playlist search is unavailable right now. Try again in a moment.',
     });
   }
 });

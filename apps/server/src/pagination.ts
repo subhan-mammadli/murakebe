@@ -14,7 +14,7 @@ export interface ContinuationFeed {
   getContinuation(): Promise<ContinuationFeed>;
 }
 
-export type FeedKind = 'search' | 'channels' | 'channel-videos';
+export type FeedKind = 'search' | 'channels' | 'playlists' | 'channel-videos';
 
 interface StoredFeed {
   feed: ContinuationFeed;

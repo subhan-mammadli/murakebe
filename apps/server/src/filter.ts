@@ -14,6 +14,8 @@ import {
   isDescriptionBlocked,
   type Language,
   type Playlist,
+  type PlaylistSearchResponse,
+  type PlaylistSummary,
   parseBlockRules,
   type SearchResponse,
   type SearchResult,
@@ -249,6 +251,31 @@ export async function filterChannelSearch(
   return {
     ...response,
     results: checked.filter((channel): channel is ChannelSummary => channel !== null),
+  };
+}
+
+export async function filterPlaylistSearch(
+  response: PlaylistSearchResponse,
+  rules: readonly BlockRule[],
+  options: { lang: Language; channels?: readonly string[] },
+): Promise<PlaylistSearchResponse> {
+  const channels = options.channels ?? [];
+  if (rules.length === 0 && channels.length === 0) return response;
+
+  const checked = await Promise.all(
+    response.results.map(async (playlist): Promise<PlaylistSummary | null> => {
+      if (playlist.channel.id && channels.includes(playlist.channel.id)) return null;
+      if (isBlockedByRules([playlist.title, playlist.channel.name], rules)) return null;
+      if (rules.length === 0) return playlist;
+
+      const verdict = await channelVerdict(playlist.channel.id, options.lang, rules, channels);
+      return verdict.blocked ? null : playlist;
+    }),
+  );
+
+  return {
+    ...response,
+    results: checked.filter((playlist): playlist is PlaylistSummary => playlist !== null),
   };
 }
 

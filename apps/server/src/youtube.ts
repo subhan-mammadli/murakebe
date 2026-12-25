@@ -7,6 +7,9 @@ import type {
   ChannelSummary,
   Language,
   Playlist,
+  PlaylistSearchResponse,
+  PlaylistSummary,
+  SearchDuration,
   SearchResponse,
   SearchResult,
   SearchWhen,
@@ -21,6 +24,7 @@ import {
   recallFeed,
   rememberFeed,
 } from './pagination.js';
+import { matchesDuration } from './search-fallback.js';
 
 /**
  * One InnerTube session per language. The session's `hl` decides the language
@@ -44,6 +48,16 @@ function getClient(lang: Language): Promise<Innertube> {
 }
 
 type TextLike = { toString(): string } | string | null | undefined;
+
+const PLACEHOLDER_TEXT = /^(n\/?a|none|null|undefined|unknown|-)$/i;
+
+/** Drop YouTube's ellipsis/placeholder strings ("N/A", "Unknown", …). */
+function cleanText(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || PLACEHOLDER_TEXT.test(trimmed)) return null;
+  return trimmed;
+}
 
 function text(value: TextLike): string | null {
   if (value == null) return null;
@@ -113,8 +127,8 @@ function toSearchResult(node: VideoNode): SearchResult | null {
       durationSeconds != null
         ? formatDuration(durationSeconds)
         : (text(node.duration?.text) ?? null),
-    viewsText: text(node.view_count) ?? text(node.short_view_count),
-    publishedText: text(node.published),
+    viewsText: cleanText(text(node.view_count) ?? text(node.short_view_count)),
+    publishedText: cleanText(text(node.published)),
     live: Boolean(node.is_live),
   };
 }
@@ -125,11 +139,21 @@ export function isVideoId(value: string): boolean {
   return VIDEO_ID.test(value);
 }
 
+const DURATION_FILTER: Record<
+  Exclude<SearchDuration, 'any'>,
+  'under_three_mins' | 'three_to_twenty_mins' | 'over_twenty_mins'
+> = {
+  short: 'under_three_mins',
+  medium: 'three_to_twenty_mins',
+  long: 'over_twenty_mins',
+};
+
 export async function searchVideos(
   query: string,
   lang: Language = 'en',
   continuation?: string,
   when: SearchWhen = 'any',
+  duration: SearchDuration = 'any',
 ): Promise<SearchResponse> {
   if (continuation) {
     const feed = recallFeed(continuation, 'search', lang);
@@ -137,7 +161,9 @@ export async function searchVideos(
     const next = (await feed.getContinuation()) as ContinuationFeed & { results: unknown[] };
     return {
       query,
-      results: collectSearchResults(next.results),
+      results: collectSearchResults(next.results).filter((result) =>
+        matchesDuration(result, duration),
+      ),
       continuation: rememberFeed(next, 'search', lang),
     };
   }
@@ -145,14 +171,20 @@ export async function searchVideos(
   const yt = await getClient(lang);
   // YouTube has no "last hour" bucket; today is the narrowest native filter.
   const uploadDate = when === 'any' ? undefined : when === 'hour' ? 'today' : when;
+  const length = duration === 'any' ? undefined : DURATION_FILTER[duration];
   const search = await yt.search(query, {
     type: 'video',
     ...(uploadDate ? { upload_date: uploadDate } : {}),
+    ...(length ? { duration: length } : {}),
   });
 
+  // YouTube's native duration bucket is applied first; Shorts/live shelves
+  // can still slip in, so enforce the same bucket locally on every page.
   return {
     query,
-    results: collectSearchResults(search.results),
+    results: collectSearchResults(search.results).filter((result) =>
+      matchesDuration(result, duration),
+    ),
     continuation: rememberFeed(search as unknown as ContinuationFeed, 'search', lang),
   };
 }
@@ -545,13 +577,16 @@ function toChannelSummary(node: ChannelSearchNode, lang: Language): ChannelSumma
   const second = text(node.video_count);
   // The parser swaps the labels: handle ends up in `subscriber_count` and the
   // subscriber total in `video_count`. Accept either ordering defensively.
-  const handle = first?.startsWith('@') ? first : second?.startsWith('@') ? second : null;
+  const handleRaw = first?.startsWith('@') ? first : second?.startsWith('@') ? second : null;
+  const handle = cleanText(handleRaw);
   const stats = [first, second].filter(
     (value): value is string => value != null && !value.startsWith('@'),
   );
   const labels = LABELS[lang];
-  const subscribersText = stats.find((value) => labels.subscriber.test(value)) ?? stats[0] ?? null;
-  const videosText = stats.find((value) => labels.video.test(value)) ?? null;
+  const subscribersText = cleanText(
+    stats.find((value) => labels.subscriber.test(value)) ?? stats[0] ?? null,
+  );
+  const videosText = cleanText(stats.find((value) => labels.video.test(value)) ?? null);
 
   return {
     id,
@@ -560,7 +595,7 @@ function toChannelSummary(node: ChannelSearchNode, lang: Language): ChannelSumma
     handle,
     subscribersText,
     videosText,
-    description: text(node.description_snippet),
+    description: cleanText(text(node.description_snippet)),
   };
 }
 
@@ -604,6 +639,107 @@ function collectChannels(nodes: readonly unknown[], lang: Language): ChannelSumm
   }
 
   return results.slice(0, 20);
+}
+
+interface PlaylistLockupRaw {
+  content_type?: string;
+  content_id?: string;
+  content_image?: {
+    primary_thumbnail?: {
+      image?: ThumbnailLike[];
+      overlays?: Array<{ badges?: Array<{ text?: TextLike }> }>;
+    } | null;
+  } | null;
+  metadata?: {
+    title?: TextLike;
+    metadata?: {
+      metadata_rows?: Array<{
+        metadata_parts?: Array<{
+          text?: TextLike & { endpoint?: { payload?: { browseId?: string } } };
+        }>;
+      }>;
+    } | null;
+  } | null;
+}
+
+function toPlaylistSummary(node: unknown, lang: Language): PlaylistSummary | null {
+  if (node == null || typeof node !== 'object') return null;
+  const raw = node as PlaylistLockupRaw;
+  if (raw.content_type !== 'PLAYLIST') return null;
+
+  const id = raw.content_id;
+  const title = text(raw.metadata?.title);
+  if (!id || !title) return null;
+
+  const rows = raw.metadata?.metadata?.metadata_rows ?? [];
+  const firstRow = rows[0]?.metadata_parts ?? [];
+  const authorPart = firstRow[0]?.text;
+  const channelId = authorPart?.endpoint?.payload?.browseId ?? null;
+  const channelName = text(authorPart) ?? 'Unknown';
+  const parts = rows
+    .slice(1)
+    .flatMap((row) => (row.metadata_parts ?? []).map((part) => text(part.text)))
+    .filter((value): value is string => value != null);
+  const labels = LABELS[lang];
+  const viewCount = /\d[\d.,]*\s*(?:[KMB]\s*)?(?:views?|görüntülenme|izlenme)\b/i;
+  const viewsText = cleanText(parts.find((value) => viewCount.test(value)) ?? null);
+  const updatedText = cleanText(parts.find((value) => labels.date.test(value)) ?? null);
+  const badge = raw.content_image?.primary_thumbnail?.overlays
+    ?.flatMap((overlay) => overlay.badges ?? [])
+    .map((entry) => text(entry.text))
+    .find((value): value is string => value != null && /\d/.test(value));
+  const image = raw.content_image?.primary_thumbnail?.image;
+
+  return {
+    id,
+    title,
+    thumbnail: bestThumbnail(image) ?? null,
+    channel: { id: channelId, name: channelName, avatar: null },
+    videoCountText: cleanText(badge ?? null),
+    viewsText,
+    updatedText,
+  };
+}
+
+function collectPlaylists(nodes: readonly unknown[], lang: Language): PlaylistSummary[] {
+  const seen = new Set<string>();
+  const results: PlaylistSummary[] = [];
+
+  for (const node of nodes) {
+    const mapped = toPlaylistSummary(node, lang);
+    if (!mapped || seen.has(mapped.id)) continue;
+    seen.add(mapped.id);
+    results.push(mapped);
+    if (results.length >= 20) break;
+  }
+
+  return results;
+}
+
+export async function searchPlaylists(
+  query: string,
+  lang: Language = 'en',
+  continuation?: string,
+): Promise<PlaylistSearchResponse> {
+  if (continuation) {
+    const feed = recallFeed(continuation, 'playlists', lang);
+    if (!feed) throw new InvalidContinuationError();
+    const next = (await feed.getContinuation()) as ContinuationFeed & { results: unknown[] };
+    return {
+      query,
+      results: collectPlaylists(next.results, lang),
+      continuation: rememberFeed(next, 'playlists', lang),
+    };
+  }
+
+  const yt = await getClient(lang);
+  const search = await yt.search(query, { type: 'playlist' });
+
+  return {
+    query,
+    results: collectPlaylists(search.results, lang),
+    continuation: rememberFeed(search as unknown as ContinuationFeed, 'playlists', lang),
+  };
 }
 
 function lockupDurationSeconds(node: LockupNode): number | null {
@@ -663,7 +799,7 @@ function toChannelPlaylist(node: LockupNode): ChannelPlaylist | null {
     id,
     title,
     thumbnail: lockupThumbnail(node),
-    videoCountText: badge ?? null,
+    videoCountText: cleanText(badge ?? null),
   };
 }
 
@@ -693,10 +829,12 @@ export async function getChannel(id: string, lang: Language = 'en'): Promise<Cha
   const firstRow = metaParts(rows[0]);
   const secondRow = metaParts(rows[1]);
   const stats = secondRow.length > 0 ? secondRow : firstRow.filter((v) => !v.startsWith('@'));
-  const handle = firstRow.find((value) => value.startsWith('@')) ?? null;
+  const handle = cleanText(firstRow.find((value) => value.startsWith('@')) ?? null);
   const labels = LABELS[lang];
-  const subscribersText = stats.find((value) => labels.subscriber.test(value)) ?? stats[0] ?? null;
-  const videosText = stats.find((value) => labels.video.test(value)) ?? null;
+  const subscribersText = cleanText(
+    stats.find((value) => labels.subscriber.test(value)) ?? stats[0] ?? null,
+  );
+  const videosText = cleanText(stats.find((value) => labels.video.test(value)) ?? null);
 
   const summary = {
     id,

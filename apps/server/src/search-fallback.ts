@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-import type { Language, SearchResult } from '@murakebe/shared';
+import type { Language, SearchDuration, SearchResult } from '@murakebe/shared';
 import { formatDuration } from '@murakebe/shared';
 
 const execFileAsync = promisify(execFile);
@@ -144,4 +144,14 @@ export async function searchWithYtDlp(
   }
 
   return results.slice(0, limit);
+}
+
+/** Local mirror of YouTube's duration buckets for the yt-dlp fallback path. */
+export function matchesDuration(result: SearchResult, duration: SearchDuration): boolean {
+  if (duration === 'any') return true;
+  const seconds = result.durationSeconds;
+  if (seconds == null) return false;
+  if (duration === 'short') return seconds < 240;
+  if (duration === 'medium') return seconds >= 240 && seconds <= 1200;
+  return seconds > 1200;
 }

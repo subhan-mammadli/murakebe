@@ -45,6 +45,10 @@ export type SearchResponse = z.infer<typeof SearchResponseSchema>;
 export const SearchWhenSchema = z.enum(['any', 'hour', 'today', 'week', 'month', 'year']);
 export type SearchWhen = z.infer<typeof SearchWhenSchema>;
 
+/** Video-length bucket for the first search page. Resets to `any` per search. */
+export const SearchDurationSchema = z.enum(['any', 'short', 'medium', 'long']);
+export type SearchDuration = z.infer<typeof SearchDurationSchema>;
+
 export const VideoSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -136,6 +140,27 @@ export const ChannelSearchResponseSchema = z.object({
 });
 
 export type ChannelSearchResponse = z.infer<typeof ChannelSearchResponseSchema>;
+
+/** One playlist row in search results (YouTube's playlist lockup). */
+export const PlaylistSummarySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  thumbnail: z.string().nullable(),
+  channel: ChannelSchema,
+  videoCountText: z.string().nullable(),
+  viewsText: z.string().nullable(),
+  updatedText: z.string().nullable(),
+});
+
+export type PlaylistSummary = z.infer<typeof PlaylistSummarySchema>;
+
+export const PlaylistSearchResponseSchema = z.object({
+  query: z.string(),
+  results: z.array(PlaylistSummarySchema),
+  continuation: z.string().nullable().default(null),
+});
+
+export type PlaylistSearchResponse = z.infer<typeof PlaylistSearchResponseSchema>;
 
 export const ChannelPlaylistSchema = z.object({
   id: z.string(),

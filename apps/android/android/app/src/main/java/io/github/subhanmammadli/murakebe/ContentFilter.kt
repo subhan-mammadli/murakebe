@@ -224,6 +224,66 @@ object ContentFilter {
         return ids.toList()
     }
 
+    fun remainingPlaylistSearchIds(
+        response: JSONObject,
+        rules: List<BlockRule>,
+        channels: Set<String> = emptySet(),
+    ): List<String> {
+        val ids = LinkedHashSet<String>()
+        val array = response.optJSONArray("results") ?: return emptyList()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            if (isSearchResultBlocked(item, rules, channels)) continue
+            channelId(item)?.let { ids.add(it) }
+        }
+        return ids.toList()
+    }
+
+    fun filterPlaylistSearch(
+        response: JSONObject,
+        rules: List<BlockRule>,
+        channels: Set<String> = emptySet(),
+        profileLookup: (String) -> ChannelProfile? = { null },
+    ): JSONObject {
+        if (rules.isEmpty() && channels.isEmpty()) return response
+
+        val base = JSONArray()
+        val array = response.optJSONArray("results")
+        if (array != null) {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                if (!isSearchResultBlocked(item, rules, channels)) base.put(item)
+            }
+        }
+        if (rules.isEmpty() || base.length() == 0) {
+            response.put("results", base)
+            return response
+        }
+
+        val blockedIds = HashSet<String>()
+        val seen = HashSet<String>()
+        for (index in 0 until base.length()) {
+            val id = channelId(base.optJSONObject(index) ?: continue) ?: continue
+            if (!seen.add(id)) continue
+            val profile = try {
+                profileLookup(id)
+            } catch (_: Exception) {
+                null
+            } ?: continue
+            if (Blocking.classifyChannel(profile, rules).blocked) blockedIds.add(id)
+        }
+
+        val filtered = JSONArray()
+        for (index in 0 until base.length()) {
+            val item = base.optJSONObject(index) ?: continue
+            val id = channelId(item)
+            if (id != null && id in blockedIds) continue
+            filtered.put(item)
+        }
+        response.put("results", filtered)
+        return response
+    }
+
     fun filterSearchResponse(
         response: JSONObject,
         rules: List<BlockRule>,

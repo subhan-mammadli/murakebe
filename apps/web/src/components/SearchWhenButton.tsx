@@ -1,13 +1,13 @@
-import type { SearchWhen } from '@murakebe/shared';
-import { Clock, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import type { SearchDuration, SearchWhen } from '@murakebe/shared';
+import { Clock, Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@/lib/utils';
+import { SearchFilterMenu, type SearchFilterOption } from '@/components/SearchFilterMenu';
 
 export const WHEN_OPTIONS: SearchWhen[] = ['any', 'hour', 'today', 'week', 'month', 'year'];
+export const DURATION_OPTIONS: SearchDuration[] = ['any', 'short', 'medium', 'long'];
 
-const LABEL_KEYS = {
+const WHEN_LABEL_KEYS = {
   any: 'search.whenAny',
   hour: 'search.whenHour',
   today: 'search.whenToday',
@@ -16,11 +16,19 @@ const LABEL_KEYS = {
   year: 'search.whenYear',
 } as const satisfies Record<SearchWhen, string>;
 
+const DURATION_LABEL_KEYS = {
+  any: 'search.durationAny',
+  short: 'search.durationShort',
+  medium: 'search.durationMedium',
+  long: 'search.durationLong',
+} as const satisfies Record<SearchDuration, string>;
+
 interface SearchWhenButtonProps {
   value: SearchWhen;
   onChange: (next: SearchWhen) => void;
-  disabled?: boolean;
-  className?: string;
+  disabled?: boolean | undefined;
+  disabledHint?: string | undefined;
+  className?: string | undefined;
 }
 
 /** Upload-date filter for the current search; the choice resets on submit. */
@@ -28,100 +36,64 @@ export function SearchWhenButton({
   value,
   onChange,
   disabled = false,
+  disabledHint,
   className,
 }: SearchWhenButtonProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const active = value !== 'any';
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
+  const options: SearchFilterOption<SearchWhen>[] = WHEN_OPTIONS.map((option) => ({
+    value: option,
+    label: t(WHEN_LABEL_KEYS[option]),
+  }));
 
   return (
-    <div ref={rootRef} className={cn('relative flex shrink-0 items-center', className)}>
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        disabled={disabled}
-        aria-label={t('search.whenLabel')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={t('search.whenLabel')}
-        aria-pressed={active}
-        className={active ? 'nisbet-chip nisbet-chip--active' : 'nisbet-chip'}
-      >
-        <Clock size={13} strokeWidth={1.8} aria-hidden="true" />
-        <span className="hidden sm:inline">{t(LABEL_KEYS[value])}</span>
-      </button>
-      {active ? (
-        <button
-          type="button"
-          onClick={() => onChange('any')}
-          aria-label={t('search.whenClear')}
-          title={t('search.whenClear')}
-          className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
-          style={{ width: 32, height: 32, minWidth: 32, marginInlineStart: 4 }}
-        >
-          <X size={12} strokeWidth={2} aria-hidden="true" />
-        </button>
-      ) : null}
+    <SearchFilterMenu
+      icon={Clock}
+      label={t('search.whenLabel')}
+      summary={t(WHEN_LABEL_KEYS[value])}
+      options={options}
+      value={value}
+      defaultValue="any"
+      onChange={onChange}
+      clearLabel={t('search.whenClear')}
+      disabled={disabled}
+      disabledHint={disabledHint}
+      className={className}
+    />
+  );
+}
 
-      {open ? (
-        <div
-          role="menu"
-          aria-label={t('search.whenLabel')}
-          className="nisbet-frame nisbet-frame-single absolute right-0 top-full z-40 mt-2 w-44"
-        >
-          <div className="nisbet-frame-inner" style={{ padding: 4 }}>
-            {WHEN_OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="menuitemradio"
-                aria-checked={option === value}
-                onClick={() => {
-                  onChange(option);
-                  setOpen(false);
-                }}
-                style={{
-                  display: 'flex',
-                  width: '100%',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '8px 12px',
-                  textAlign: 'start',
-                  fontSize: 12,
-                  color: option === value ? 'var(--nb-turkuaz)' : 'var(--nb-text-secondary)',
-                  background: 'transparent',
-                  border: 0,
-                  cursor: 'pointer',
-                }}
-              >
-                <span>{t(LABEL_KEYS[option])}</span>
-                {option === value ? (
-                  <span aria-hidden="true" style={{ fontSize: 10 }}>
-                    ✓
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </div>
+interface SearchDurationButtonProps {
+  value: SearchDuration;
+  onChange: (next: SearchDuration) => void;
+  disabled?: boolean | undefined;
+  className?: string | undefined;
+}
+
+/** Video-length filter. Only rendered for the video results tab. */
+export function SearchDurationButton({
+  value,
+  onChange,
+  disabled = false,
+  className,
+}: SearchDurationButtonProps) {
+  const { t } = useTranslation();
+  const options: SearchFilterOption<SearchDuration>[] = DURATION_OPTIONS.map((option) => ({
+    value: option,
+    label: t(DURATION_LABEL_KEYS[option]),
+  }));
+
+  return (
+    <SearchFilterMenu
+      icon={Timer}
+      label={t('search.durationLabel')}
+      summary={t(DURATION_LABEL_KEYS[value])}
+      options={options}
+      value={value}
+      defaultValue="any"
+      onChange={onChange}
+      clearLabel={t('search.durationClear')}
+      disabled={disabled}
+      className={className}
+    />
   );
 }

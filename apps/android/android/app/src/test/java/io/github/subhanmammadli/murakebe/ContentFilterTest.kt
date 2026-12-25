@@ -121,6 +121,42 @@ class ContentFilterTest {
     }
 
     @Test
+    fun filtersPlaylistSearchByTitleChannelAndBlockedChannelId() {
+        fun playlist(id: String, title: String, channel: String, channelId: String? = null) =
+            JSONObject()
+                .put("id", id)
+                .put("title", title)
+                .put(
+                    "channel",
+                    JSONObject()
+                        .put("id", channelId ?: JSONObject.NULL)
+                        .put("name", channel),
+                )
+
+        val response = JSONObject()
+            .put("query", "test")
+            .put(
+                "results",
+                JSONArray()
+                    .put(playlist("a", "güzel liste", "iyi kanal", "UCclean"))
+                    .put(playlist("b", "kötü liste", "iyi kanal", "UCclean"))
+                    .put(playlist("c", "güzel liste", "kötü kanal", "UCbad"))
+                    .put(playlist("d", "temiz liste", "kanal", "UCblocked")),
+            )
+
+        val filtered = ContentFilter.filterPlaylistSearch(
+            response,
+            rules,
+            setOf("UCblocked"),
+        ) { id ->
+            if (id == "UCbad") ChannelProfile("kötü kanal", null, null, emptyList()) else null
+        }
+        val results = filtered.getJSONArray("results")
+        assertEquals(1, results.length())
+        assertEquals("a", results.getJSONObject(0).getString("id"))
+    }
+
+    @Test
     fun checksExternalTitleUploaderAndDescription() {
         assertTrue(ContentFilter.isExternalBlocked("kötü klip", "iyi", rules))
         assertTrue(ContentFilter.isExternalBlocked("temiz klip", "kötü", rules))

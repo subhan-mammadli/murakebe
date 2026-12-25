@@ -9,8 +9,11 @@ import {
   HealthSchema,
   type Playlist,
   PlaylistSchema,
+  type PlaylistSearchResponse,
+  PlaylistSearchResponseSchema,
   type ResolvedLink,
   ResolvedLinkSchema,
+  type SearchDuration,
   type SearchResponse,
   SearchResponseSchema,
   type SearchWhen,
@@ -101,22 +104,45 @@ export const api = {
     continuation?: string | null,
     rules?: readonly string[] | null,
     when?: SearchWhen,
+    duration?: SearchDuration,
   ): Promise<SearchResponse> =>
     request(
       `/api/search?q=${encodeURIComponent(query)}${
         continuation ? `&continuation=${encodeURIComponent(continuation)}` : ''
-      }${!continuation && when && when !== 'any' ? `&when=${when}` : ''}`,
+      }${when && when !== 'any' ? `&when=${when}` : ''}${
+        duration && duration !== 'any' ? `&duration=${duration}` : ''
+      }`,
       SearchResponseSchema,
       undefined,
       rules,
     ),
 
-  searchChannels: (query: string, continuation?: string | null): Promise<ChannelSearchResponse> =>
+  searchChannels: (
+    query: string,
+    continuation?: string | null,
+    rules?: readonly string[] | null,
+  ): Promise<ChannelSearchResponse> =>
     request(
       `/api/channels?q=${encodeURIComponent(query)}${
         continuation ? `&continuation=${encodeURIComponent(continuation)}` : ''
       }`,
       ChannelSearchResponseSchema,
+      undefined,
+      rules,
+    ),
+
+  searchPlaylists: (
+    query: string,
+    continuation?: string | null,
+    rules?: readonly string[] | null,
+  ): Promise<PlaylistSearchResponse> =>
+    request(
+      `/api/playlists?q=${encodeURIComponent(query)}${
+        continuation ? `&continuation=${encodeURIComponent(continuation)}` : ''
+      }`,
+      PlaylistSearchResponseSchema,
+      undefined,
+      rules,
     ),
 
   channel: (id: string): Promise<ChannelPage> =>

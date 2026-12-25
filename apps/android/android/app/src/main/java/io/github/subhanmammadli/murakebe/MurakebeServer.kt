@@ -59,6 +59,9 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
                 segments == listOf("api", "channels") ->
                     withCors(channels(session))
 
+                segments == listOf("api", "playlists") ->
+                    withCors(playlists(session))
+
                 segments.size == 4 && segments[0] == "api" && segments[1] == "channel" &&
                     segments[3] == "videos" ->
                     withCors(channelVideos(session, segments[2]))
@@ -270,8 +273,19 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         }
         val rules = rules(session)
         val channels = blockedChannels(session)
+        val whenFilter = session.parameters["when"]?.firstOrNull()?.takeIf {
+            it in setOf("any", "hour", "today", "week", "month", "year")
+        } ?: "any"
+        val durationFilter = session.parameters["duration"]?.firstOrNull()?.takeIf {
+            it in setOf("any", "short", "medium", "long")
+        } ?: "any"
         return try {
-            val response = Extractors.search(query.take(200), continuation(session))
+            val response = Extractors.search(
+                query.take(200),
+                continuation(session),
+                whenFilter,
+                durationFilter,
+            )
             if (rules.isNotEmpty()) {
                 Extractors.warmChannelProfiles(
                     ContentFilter.remainingSearchChannelIds(response, rules, channels),
@@ -317,6 +331,39 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         } catch (error: Exception) {
             Log.w(TAG, "channel search failed", error)
             apiError(502, "search_failed", "Channel search is unavailable right now. Try again in a moment.")
+        }
+    }
+
+    private fun playlists(session: IHTTPSession): Response {
+        val query = session.parameters["q"]?.firstOrNull()?.trim().orEmpty()
+        if (query.isEmpty()) {
+            return apiError(400, "invalid_request", "Missing search query")
+        }
+        val rules = rules(session)
+        val channels = blockedChannels(session)
+
+        return try {
+            val response = Extractors.searchPlaylists(query.take(200), continuation(session))
+            if (rules.isNotEmpty()) {
+                Extractors.warmChannelProfiles(
+                    ContentFilter.remainingPlaylistSearchIds(response, rules, channels),
+                )
+            }
+            json(
+                200,
+                ContentFilter.filterPlaylistSearch(response, rules, channels) { id ->
+                    Extractors.channelProfile(id)
+                },
+            )
+        } catch (error: InvalidContinuationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w(TAG, "playlist search failed", error)
+            apiError(
+                502,
+                "search_failed",
+                "Playlist search is unavailable right now. Try again in a moment.",
+            )
         }
     }
 

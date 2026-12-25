@@ -29,6 +29,33 @@
   works at 20px hit height, volume 88×32 stores 0.75 and mute restores it,
   download menu 224×409 flips up at 390px and is in viewport, `k` toggles play.
   Not verified on real Android hardware (emulator crashes on this machine).
+- Search results rebuild (all 18 reported flaws + missing search features):
+  - Web/shared/server: duration filter (short <4 min, medium 4–20, long >20)
+    on videos only, enforced locally on every page including continuations;
+    playlist search mode + `/api/playlists` (continuation pages deduped, 19→36
+    unique on "lofi"); date/duration preserved in URL across modes, date chip
+    disabled with visible hint on channels/playlists; ARIA tabs with full
+    keyboard nav; filter-aware empty state (Clear filters + actionable
+    suggestion chips), local recent searches (`murakebe-recent-searches`,
+    newest first, case-insensitive dedupe, max 8, clearable); layered result
+    cards with warm-gold hover / turquoise `:focus-visible`; header clear and
+    empty submit go home; scroll position saved per history entry and restored
+    on back/forward, new query resets to top instantly.
+  - Android parity: `Extractors.search(..., when, duration)` filters locally
+    with `whenCutoff`/`matchesDuration`; `Feed.SEARCH_PLAYLISTS`,
+    `searchPlaylists`, `/api/playlists`, `remainingPlaylistSearchIds` +
+    `ContentFilterTest` playlist filtering. `./gradlew
+    :app:testStandardDebugUnitTest --offline -q` passes.
+  - Verified in Electron 1440×1000 (viewport 1440×900) Mürekkep EN, Aharî EN,
+    Aharî TR; 390×844 (client width 380) Mürekkep EN and Aharî TR:
+    overflowX 0, 3-col video/playlist grid and 2-col channel grid desktop,
+    1-col mobile, equal video/playlist card heights (357/354 desktop,
+    322/318 mobile), 44px mobile tabs/chips/clear/menu/empty buttons, desktop
+    menu aligned to trigger and inside viewport, hover gold / focus turquoise
+    outer + tinted inner verified, real Tab `:focus-visible`, enter 0.2s
+    kamish, menu 0.22s kamish, tab/chip/menu-item/card hover 0.16s kamish,
+    reduced motion disables all of these. Contrast checked at rest both
+    themes (all ≥4.5; min 5.14 dark, 5.58 light).
 - Next: remaining screens (Channel/Playlist/External, Tasks/Notes/Words,
   Spiritual/History/Why-clean, Settings + Kids lock, Kids parent panel,
   Android/desktop shells), `docs/` site rebuild in NISBET, promo posters

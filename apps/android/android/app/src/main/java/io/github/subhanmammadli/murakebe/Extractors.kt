@@ -86,7 +86,7 @@ object Extractors {
     )
 
     /** Continuations live in memory only: the client sees an opaque token. */
-    private enum class Feed { SEARCH_VIDEOS, SEARCH_CHANNELS, CHANNEL_VIDEOS }
+    private enum class Feed { SEARCH_VIDEOS, SEARCH_CHANNELS, SEARCH_PLAYLISTS, CHANNEL_VIDEOS }
 
     private data class Continuation(
         val feed: Feed,
@@ -249,7 +249,17 @@ object Extractors {
         }
     }
 
-    fun search(query: String, continuation: String? = null): JSONObject {
+    /**
+     * YouTube video search. NewPipe's search URL only carries the content
+     * type, so the duration and upload-date buckets are applied locally on
+     * every page (the web client sends both filters with continuations too).
+     */
+    fun search(
+        query: String,
+        continuation: String? = null,
+        uploadWhen: String = "any",
+        duration: String = "any",
+    ): JSONObject {
         ensureInitialized()
         val handler = ServiceList.YouTube.searchQHFactory.fromQuery(query, listOf("videos"), "")
 
@@ -263,11 +273,17 @@ object Extractors {
             page = SearchInfo.getMoreItems(ServiceList.YouTube, handler, saved.page)
         }
 
+        val cutoff = whenCutoff(uploadWhen)
         val results = JSONArray()
         val seen = LinkedHashSet<String>()
 
         for (item in page.items) {
             if (item !is StreamInfoItem) continue
+            if (duration != "any" && !matchesDuration(item.duration, duration)) continue
+            if (cutoff != null) {
+                val uploaded = item.uploadDate?.instant ?: continue
+                if (uploaded.isBefore(cutoff)) continue
+            }
             val json = streamItemJson(item) ?: continue
             val id = json.getString("id")
             if (!seen.add(id)) continue
@@ -282,6 +298,28 @@ object Extractors {
                 "continuation",
                 remember(Feed.SEARCH_VIDEOS, page.nextPage, query) ?: JSONObject.NULL,
             )
+    }
+
+    private fun matchesDuration(seconds: Long, duration: String): Boolean {
+        if (seconds <= 0) return false
+        return when (duration) {
+            "short" -> seconds < 240
+            "medium" -> seconds in 240..1200
+            "long" -> seconds > 1200
+            else -> true
+        }
+    }
+
+    private fun whenCutoff(filter: String): Instant? {
+        val now = Instant.now()
+        return when (filter) {
+            "hour" -> now.minusSeconds(3_600)
+            "today" -> now.minusSeconds(86_400)
+            "week" -> now.minusSeconds(604_800)
+            "month" -> now.minusSeconds(2_592_000)
+            "year" -> now.minusSeconds(31_536_000)
+            else -> null
+        }
     }
 
     fun searchChannels(query: String, continuation: String? = null): JSONObject {
@@ -326,6 +364,62 @@ object Extractors {
             .put(
                 "continuation",
                 remember(Feed.SEARCH_CHANNELS, page.nextPage, query) ?: JSONObject.NULL,
+            )
+    }
+
+    fun searchPlaylists(query: String, continuation: String? = null): JSONObject {
+        ensureInitialized()
+        val handler = ServiceList.YouTube.searchQHFactory.fromQuery(query, listOf("playlists"), "")
+
+        val page: InfoItemsPage<InfoItem>
+        if (continuation == null) {
+            val info = SearchInfo.getInfo(ServiceList.YouTube, handler)
+            page = InfoItemsPage(info.relatedItems, info.nextPage, emptyList())
+        } else {
+            val saved = recall(continuation, Feed.SEARCH_PLAYLISTS)
+                ?: throw InvalidContinuationException()
+            page = SearchInfo.getMoreItems(ServiceList.YouTube, handler, saved.page)
+        }
+
+        val results = JSONArray()
+        val seen = LinkedHashSet<String>()
+
+        for (item in page.items) {
+            if (item !is PlaylistInfoItem) continue
+            val id = playlistId(item.url) ?: continue
+            if (!seen.add(id)) continue
+            val uploaderId = channelId(item.uploaderUrl)
+            results.put(
+                JSONObject()
+                    .put("id", id)
+                    .put("title", item.name?.takeIf { it.isNotBlank() } ?: "Untitled")
+                    .put("thumbnail", bestThumb(item.thumbnails) ?: JSONObject.NULL)
+                    .put(
+                        "channel",
+                        JSONObject()
+                            .put("id", uploaderId ?: JSONObject.NULL)
+                            .put(
+                                "name",
+                                item.uploaderName?.takeIf { it.isNotBlank() } ?: "Unknown",
+                            )
+                            .put("avatar", JSONObject.NULL),
+                    )
+                    .put(
+                        "videoCountText",
+                        videosText(item.streamCount) ?: JSONObject.NULL,
+                    )
+                    .put("viewsText", JSONObject.NULL)
+                    .put("updatedText", JSONObject.NULL),
+            )
+            if (seen.size >= 20) break
+        }
+
+        return JSONObject()
+            .put("query", query)
+            .put("results", results)
+            .put(
+                "continuation",
+                remember(Feed.SEARCH_PLAYLISTS, page.nextPage, query) ?: JSONObject.NULL,
             )
     }
 

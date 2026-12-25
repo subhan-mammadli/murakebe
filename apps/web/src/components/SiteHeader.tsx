@@ -31,7 +31,9 @@ export function Brand({ className }: { className?: string }) {
       style={{ textDecoration: 'none' }}
     >
       <MurakebeLogo size={30} />
-      <span>MURAKEBE{kids ? <span style={{ color: 'var(--nb-turkuaz)' }}> KIDS</span> : null}</span>
+      <span className="brand-wordmark">
+        MURAKEBE{kids ? <span style={{ color: 'var(--nb-turkuaz)' }}> KIDS</span> : null}
+      </span>
       {kids ? null : (
         <span className="nisbet-arabic-ui hidden lg:inline" lang="ar" dir="rtl">
           مراقبة
@@ -174,7 +176,7 @@ export function SiteHeader({
             onClick={toggleThemeMode}
             aria-label={mode === 'dark' ? t('theme.toLight') : t('theme.toDark')}
             title={mode === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-            className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost hidden sm:inline-grid"
+            className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost nav-theme-toggle"
           >
             {mode === 'dark' ? (
               <Sun size={16} strokeWidth={1.5} aria-hidden="true" />

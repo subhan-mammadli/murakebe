@@ -1,4 +1,5 @@
 import '@fontsource-variable/inter';
+import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource/amiri/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';

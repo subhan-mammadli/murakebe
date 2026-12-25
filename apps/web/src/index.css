@@ -26,6 +26,7 @@
   --color-divider: var(--nb-divider);
 
   --font-sans: var(--nb-font-sans);
+  --font-display: "Plus Jakarta Sans Variable", var(--nb-font-sans);
   --font-mono: var(--nb-font-mono);
   --font-arabic: var(--nb-font-arabic-reading);
 }

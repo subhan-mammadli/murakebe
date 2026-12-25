@@ -252,3 +252,40 @@ export function OctagonGauge({
     </div>
   );
 }
+
+/**
+ * The murakebe line mark: a double octagon ring in gold, an eight-point star
+ * outline in turquoise, and the play triangle at the centre. Lines, not
+ * fills, so it stays legible from 16px to hero size.
+ */
+export function MurakebeLineMark({ size = 40 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 96 96" width={size} height={size} aria-hidden="true">
+      <polygon
+        points="35.9,4 60.1,4 92,35.9 92,60.1 60.1,92 35.9,92 4,60.1 4,35.9"
+        fill="none"
+        stroke="var(--nb-altin)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="39.5,12 56.5,12 84,39.5 84,56.5 56.5,84 39.5,84 12,56.5 12,39.5"
+        fill="none"
+        stroke="var(--nb-altin)"
+        strokeWidth="1"
+        opacity="0.45"
+        strokeLinejoin="round"
+      />
+      <g transform="translate(24 24) scale(0.5)">
+        <path
+          d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z"
+          fill="none"
+          stroke="var(--nb-turkuaz)"
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+      </g>
+      <path d="M43 40 L57 48 L43 56 Z" fill="var(--nb-altin)" />
+    </svg>
+  );
+}

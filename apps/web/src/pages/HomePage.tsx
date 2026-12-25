@@ -7,16 +7,19 @@ import { Chamfer, MurakebeLineMark, OctagonGauge } from '@/components/nisbet';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useHistory } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
 import { useNotes } from '@/lib/notes';
 import { upcomingToday, useDaySummary, useTasks } from '@/lib/tasks';
 import { useWordReview, useWords } from '@/lib/words';
 
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
+
 /**
- * Home, reference layout: an asymmetric hero (wordmark lockup + search on the
- * left, girih geometry art on the right) over a row of three content panels —
- * Bugün, Maneviyat (Aharî paper panel), Son izlenenler. One focal point, the
- * rest is supporting structure.
+ * Home: a single centred courtyard (mark, slogan, search) over a three-bay
+ * revak (Bugün, Notlar, Sözlük). Every line carries weight, filters light or
+ * carries information; the rest is removed. The dome filigree behind the
+ * courtyard is frameless decoration at 4 percent and never interactive.
  */
 export function HomePage() {
   const { t, i18n } = useTranslation();
@@ -24,6 +27,7 @@ export function HomePage() {
   const summary = useDaySummary();
   const tasks = useTasks();
   const upcoming = upcomingToday(summary.today);
+  const history = useHistory();
   const notes = useNotes();
   const words = useWords();
   const reviewWords = useWordReview();
@@ -43,7 +47,22 @@ export function HomePage() {
   const todayPercent = todayTotal > 0 ? Math.round((summary.done.length / todayTotal) * 100) : 0;
 
   const latestNote = notes.length > 0 ? notes[notes.length - 1] : null;
-  const recentWords = words.slice(0, 3);
+  const latestWord = words[0] ?? null;
+  const latestWordArabic = latestWord
+    ? ARABIC_SCRIPT.test(latestWord.term) || ARABIC_SCRIPT.test(latestWord.meaning)
+    : false;
+
+  const unfinished = history.find(
+    (entry) =>
+      entry.positionSeconds >= 10 &&
+      (entry.durationSeconds == null || entry.positionSeconds < entry.durationSeconds - 15),
+  );
+  const unfinishedPercent =
+    unfinished?.durationSeconds && unfinished.durationSeconds > 0
+      ? Math.min(100, Math.round((unfinished.positionSeconds / unfinished.durationSeconds) * 100))
+      : null;
+
+  const isTr = i18n.language.startsWith('tr');
 
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip">
@@ -56,93 +75,75 @@ export function HomePage() {
           width: 'min(1280px, 100% - 32px)',
           marginInline: 'auto',
           flex: 1,
-          padding: '40px 0 64px',
+          padding: '48px 0 64px',
         }}
       >
-        <div
-          className="home-hero"
-          style={{
-            display: 'grid',
-            gap: 40,
-            alignItems: 'center',
-          }}
-        >
-          <style>{`
-@media (min-width: 1024px) { .home-hero { grid-template-columns: 1.05fr 0.95fr; } }
-@keyframes sebeke-spin { to { transform: rotate(360deg); } }
-.sebeke-spin { animation: sebeke-spin 90s linear infinite; transform-origin: 200px 200px; }
-.sebeke-spin-rev { animation: sebeke-spin 140s linear infinite reverse; transform-origin: 200px 200px; }
-@media (prefers-reduced-motion: reduce) { .sebeke-spin, .sebeke-spin-rev { animation: none; } }
-`}</style>
+        <div style={{ position: 'relative' }}>
+          <DomeFiligree />
 
-          <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 1,
+              maxWidth: 720,
+              marginInline: 'auto',
+              textAlign: 'center',
+            }}
+          >
             <p className="nisbet-overline" style={{ margin: 0 }}>
-              {'MURAKEBE // YEREL ÖNCELİKLİ İSTEMCİ'}
+              {isTr ? 'MURAKEBE // YEREL ÖNCELİKLİ' : 'MURAKEBE // LOCAL FIRST'}
             </p>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 20 }}>
+            <div
+              style={{
+                marginTop: 28,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+              }}
+            >
               <MurakebeLineMark size={84} />
-              <div style={{ minWidth: 0 }}>
-                <h1
-                  style={{
-                    margin: 0,
-                    fontFamily: "'Plus Jakarta Sans Variable', var(--nb-font-sans)",
-                    fontSize: 'clamp(48px, 8vw, 84px)',
-                    fontWeight: 800,
-                    letterSpacing: '-0.04em',
-                    lineHeight: 0.95,
-                    color: 'var(--nb-text-primary)',
-                  }}
-                >
-                  murakebe
-                </h1>
-                <p
-                  lang="ar"
-                  dir="rtl"
-                  className="nisbet-arabic-ui"
-                  style={{
-                    margin: '6px 0 0',
-                    fontSize: 24,
-                    color: 'var(--nb-altin)',
-                    textAlign: 'start',
-                  }}
-                >
-                  مراقبة
-                </p>
-              </div>
+              <h1
+                style={{
+                  margin: '18px 0 0',
+                  fontFamily: "'Plus Jakarta Sans Variable', var(--nb-font-sans)",
+                  fontSize: 'clamp(52px, 10vw, 88px)',
+                  fontWeight: 800,
+                  letterSpacing: '-0.04em',
+                  lineHeight: 0.95,
+                  color: 'var(--nb-text-primary)',
+                }}
+              >
+                murakebe
+              </h1>
+              <p
+                lang="ar"
+                dir="rtl"
+                className="gold-text nisbet-arabic-ui"
+                style={{ margin: '8px 0 0', fontSize: 24 }}
+              >
+                مراقبة
+              </p>
             </div>
 
             <p
               style={{
-                margin: '28px 0 0',
+                margin: '24px 0 0',
                 fontFamily: "'Plus Jakarta Sans Variable', var(--nb-font-sans)",
-                fontSize: 'clamp(26px, 4vw, 40px)',
+                fontSize: 'clamp(22px, 3.6vw, 30px)',
                 fontWeight: 600,
                 letterSpacing: '-0.02em',
-                lineHeight: 1.15,
+                lineHeight: 1.25,
                 color: 'var(--nb-text-primary)',
-                maxWidth: '16ch',
               }}
             >
               {t('app.tagline')}{' '}
-              <span style={{ color: 'var(--nb-turkuaz)' }}>
-                {i18n.language.startsWith('tr') ? 'Gürültüsüz.' : 'Without the noise.'}
+              <span className="accent-text">
+                {isTr ? 'Gürültüsüz.' : 'Without the noise.'}
               </span>
             </p>
 
-            <p
-              style={{
-                margin: '16px 0 0',
-                maxWidth: '54ch',
-                fontSize: 15,
-                lineHeight: 1.65,
-                color: 'var(--nb-text-secondary)',
-              }}
-            >
-              {t('app.description')}
-            </p>
-
-            <div style={{ marginTop: 28, maxWidth: 560 }}>
+            <div style={{ marginTop: 32 }}>
               <SearchBar
                 onSubmit={search}
                 autoFocus={canAutoFocus}
@@ -152,16 +153,14 @@ export function HomePage() {
 
             <div
               style={{
-                marginTop: 18,
+                marginTop: 16,
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
               }}
             >
-              <span className="eyebrow" style={{ marginInlineEnd: 4 }}>
-                {t('home.suggestionEyebrow')}
-              </span>
               {suggestions.map((chip) => (
                 <button
                   key={chip}
@@ -174,23 +173,114 @@ export function HomePage() {
                 </button>
               ))}
             </div>
-          </div>
 
-          <HeroGeometry />
+            {unfinished ? (
+              <Link
+                to={`/watch/${unfinished.id}`}
+                style={{
+                  display: 'block',
+                  marginTop: 24,
+                  textAlign: 'start',
+                  textDecoration: 'none',
+                }}
+              >
+                <Chamfer
+                  c={10}
+                  line="var(--nb-hairline-slate)"
+                  surface="var(--nb-bg-elevated)"
+                  innerClassName="px-4 py-3"
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+                    <span
+                      style={{
+                        width: 96,
+                        aspectRatio: '16 / 9',
+                        flexShrink: 0,
+                        overflow: 'hidden',
+                        background: 'var(--nb-bg-recessed)',
+                        clipPath:
+                          'polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)',
+                      }}
+                    >
+                      {unfinished.thumbnail ? (
+                        <img
+                          src={unfinished.thumbnail}
+                          alt=""
+                          loading="lazy"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : null}
+                    </span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span
+                        className="accent-text nisbet-overline"
+                        style={{ display: 'block' }}
+                      >
+                        {isTr ? 'KALDIĞIN YERDEN' : 'CONTINUE'}
+                      </span>
+                      <span
+                        style={{
+                          display: 'block',
+                          marginTop: 4,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          fontSize: 14,
+                          fontWeight: 600,
+                          color: 'var(--nb-text-primary)',
+                        }}
+                      >
+                        {unfinished.title}
+                      </span>
+                      {unfinishedPercent != null ? (
+                        <span
+                          className="nisbet-progress"
+                          style={
+                            {
+                              display: 'block',
+                              marginTop: 10,
+                              '--nb-progress': `${unfinishedPercent}%`,
+                            } as React.CSSProperties
+                          }
+                        >
+                          <span />
+                        </span>
+                      ) : null}
+                    </span>
+                    <span
+                      className="nisbet-media-play"
+                      aria-hidden="true"
+                      style={{ width: 40, height: 40, flexShrink: 0 }}
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </span>
+                  </div>
+                </Chamfer>
+              </Link>
+            ) : null}
+          </div>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gap: 24,
-            marginTop: 56,
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
-          }}
-        >
+        <div className="home-revak" style={{ display: 'grid', gap: 24, marginTop: 64 }}>
+          <style>{`
+.home-revak { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .home-revak { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+`}</style>
+
           <Chamfer
             c={14}
+            double
             line="var(--nb-hairline)"
             surface="var(--nb-bg-elevated)"
+            style={{ height: '100%' }}
             innerClassName="px-5 py-5"
           >
             <div style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
@@ -207,15 +297,7 @@ export function HomePage() {
                 </p>
                 <span className="nisbet-status-dot" aria-hidden="true" />
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 20,
-                  marginTop: 20,
-                  flex: 1,
-                }}
-              >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 20 }}>
                 <OctagonGauge
                   size={96}
                   value={todayPercent}
@@ -250,87 +332,75 @@ export function HomePage() {
                 type="button"
                 onClick={() => navigate('/tasks')}
                 className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
-                style={{ marginTop: 20, alignSelf: 'flex-start' }}
+                style={{ marginTop: 'auto', paddingTop: 8, alignSelf: 'flex-start' }}
               >
-                {t('tasks.nav')}
+                <span>{t('tasks.nav')}</span>
               </button>
             </div>
           </Chamfer>
 
-          <section
-            aria-label={t('notes.title')}
-            style={{
-              position: 'relative',
-              background: '#EFEBDB',
-              color: '#090E17',
-              clipPath:
-                'polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px)',
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
+          <Chamfer
+            c={14}
+            double
+            line="var(--nb-hairline)"
+            surface="var(--nb-bg-elevated)"
+            style={{ height: '100%' }}
+            innerClassName="px-5 py-5"
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-              }}
-            >
-              <p className="nisbet-overline" style={{ margin: 0, color: '#086055' }}>
+            <div style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
+              <p className="nisbet-overline" style={{ margin: '0 0 16px' }}>
                 {`02 / ${t('notes.nav').toUpperCase()}`}
               </p>
-              <span className="nisbet-badge nisbet-badge--gold">AHARÎ</span>
+              {latestNote ? (
+                <>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 15,
+                      lineHeight: 1.6,
+                      color: 'var(--nb-text-primary)',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    {latestNote.text}
+                  </p>
+                  <p
+                    className="nisbet-mono nisbet-nums"
+                    style={{
+                      margin: '10px 0 0',
+                      fontSize: 10,
+                      letterSpacing: '0.14em',
+                      color: 'var(--nb-text-secondary)',
+                    }}
+                  >
+                    {latestNote.date}
+                  </p>
+                </>
+              ) : (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--nb-text-secondary)' }}>
+                  {t('notes.pastEmpty')}
+                </p>
+              )}
+              <Link
+                to="/notes"
+                className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+                style={{ marginTop: 'auto', paddingTop: 8, alignSelf: 'flex-start' }}
+              >
+                <span>{t('notes.nav')}</span>
+              </Link>
             </div>
-            {latestNote ? (
-              <>
-                <p
-                  style={{
-                    margin: '16px 0 0',
-                    fontSize: 15,
-                    lineHeight: 1.6,
-                    color: '#15294A',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 4,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    whiteSpace: 'pre-wrap',
-                  }}
-                >
-                  {latestNote.text}
-                </p>
-                <p
-                  className="nisbet-mono nisbet-nums"
-                  style={{
-                    margin: '12px 0 0',
-                    fontSize: 10,
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
-                    color: '#6E5727',
-                  }}
-                >
-                  {latestNote.date}
-                </p>
-              </>
-            ) : (
-              <p style={{ marginTop: 16, fontSize: 14, color: '#4A5568' }}>
-                {t('notes.pastEmpty')}
-              </p>
-            )}
-            <Link
-              to="/notes"
-              className="nisbet-btn nisbet-btn--gold nisbet-btn--sm"
-              style={{ marginTop: 20, alignSelf: 'flex-start' }}
-            >
-              <span>{t('notes.nav')}</span>
-            </Link>
-          </section>
+          </Chamfer>
 
           <Chamfer
             c={14}
+            double
             line="var(--nb-hairline)"
             surface="var(--nb-bg-elevated)"
+            style={{ height: '100%' }}
             innerClassName="px-5 py-5"
           >
             <div style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
@@ -354,61 +424,57 @@ export function HomePage() {
                   <span className="nisbet-status-dot nisbet-status-dot--gold" aria-hidden="true" />
                 )}
               </div>
-              {recentWords.length > 0 ? (
-                <div style={{ display: 'grid' }}>
-                  {recentWords.map((word, index) => (
-                    <div
-                      key={word.id}
+              {latestWord ? (
+                <>
+                  {latestWordArabic ? (
+                    <p
+                      lang="ar"
+                      dir="rtl"
+                      className="nisbet-arabic-reading"
                       style={{
-                        display: 'flex',
-                        alignItems: 'baseline',
-                        gap: 12,
-                        padding: '10px 0',
-                        borderTop: index === 0 ? 'none' : '1px solid var(--nb-divider)',
-                        minWidth: 0,
+                        margin: 0,
+                        fontSize: 22,
+                        color: 'var(--nb-text-primary)',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
                       }}
                     >
-                      <span
-                        className="nisbet-nums"
-                        style={{
-                          fontFamily: 'var(--nb-font-mono)',
-                          fontSize: 10,
-                          color: 'var(--nb-altin)',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <span style={{ minWidth: 0 }}>
-                        <span
-                          style={{
-                            display: 'block',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            fontSize: 14,
-                            fontWeight: 600,
-                            color: 'var(--nb-text-primary)',
-                          }}
-                        >
-                          {word.term}
-                        </span>
-                        <span
-                          style={{
-                            display: 'block',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            fontSize: 12,
-                            color: 'var(--nb-text-secondary)',
-                          }}
-                        >
-                          {word.meaning}
-                        </span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                      {latestWord.term}
+                    </p>
+                  ) : (
+                    <p
+                      style={{
+                        margin: 0,
+                        fontFamily: "'Plus Jakarta Sans Variable', var(--nb-font-sans)",
+                        fontSize: 22,
+                        fontWeight: 700,
+                        letterSpacing: '-0.02em',
+                        color: 'var(--nb-text-primary)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {latestWord.term}
+                    </p>
+                  )}
+                  <p
+                    style={{
+                      margin: '8px 0 0',
+                      fontSize: 13,
+                      lineHeight: 1.55,
+                      color: 'var(--nb-text-secondary)',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {latestWord.meaning}
+                  </p>
+                </>
               ) : (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--nb-text-secondary)' }}>
                   {t('words.empty')}
@@ -416,10 +482,10 @@ export function HomePage() {
               )}
               <Link
                 to="/words"
-                className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
-                style={{ marginTop: 20, alignSelf: 'flex-start' }}
+                className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+                style={{ marginTop: 'auto', paddingTop: 8, alignSelf: 'flex-start' }}
               >
-                {t('words.nav')}
+                <span>{t('words.nav')}</span>
               </Link>
             </div>
           </Chamfer>
@@ -429,72 +495,38 @@ export function HomePage() {
   );
 }
 
-/** Girih geometry artwork: rosettes in gold and turquoise hairlines. */
-function HeroGeometry() {
+/**
+ * Dome filigree behind the courtyard: concentric octagons and rotated squares
+ * at 4 percent, frameless and inert. It never carries a label.
+ */
+function DomeFiligree() {
   return (
-    <div
+    <svg
       aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 400 400"
+      preserveAspectRatio="xMidYMid meet"
       style={{
-        position: 'relative',
-        minHeight: 320,
-        height: '100%',
-        overflow: 'hidden',
-        background:
-          'radial-gradient(70% 60% at 30% 20%, rgba(20,184,166,0.18), transparent 60%), radial-gradient(60% 50% at 80% 85%, rgba(197,168,98,0.16), transparent 60%), var(--nb-bg-elevated)',
-        clipPath:
-          'polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px)',
-        boxShadow: 'inset 0 0 0 1px var(--nb-hairline)',
+        position: 'absolute',
+        insetInlineStart: '50%',
+        top: '-4%',
+        width: 'min(680px, 130%)',
+        aspectRatio: '1 / 1',
+        transform: 'translateX(-50%)',
+        opacity: 0.04,
+        pointerEvents: 'none',
+        zIndex: 0,
       }}
     >
-      <svg
-        viewBox="0 0 400 400"
-        aria-hidden="true"
-        focusable="false"
-        preserveAspectRatio="xMidYMid slice"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-      >
-        <g className="sebeke-spin" fill="none" stroke="var(--nb-altin)" strokeWidth="1">
-          <circle cx="200" cy="200" r="196" opacity="0.35" />
-          <circle cx="200" cy="200" r="140" opacity="0.55" />
-          <circle cx="200" cy="200" r="88" opacity="0.75" />
-          <path d="M200 4 L396 200 L200 396 L4 200 Z" opacity="0.5" />
-          <path d="M200 60 L340 200 L200 340 L60 200 Z" opacity="0.65" />
-          <rect x="102" y="102" width="196" height="196" opacity="0.6" />
-          <rect x="144" y="144" width="112" height="112" opacity="0.75" />
-          <path
-            d="M200 104 L232 136 L296 136 L296 200 L264 264 L200 296 L136 264 L104 200 L136 136 Z"
-            opacity="0.5"
-          />
+      <g fill="none" stroke="var(--nb-altin)" strokeWidth="1">
+        <polygon points="121,10 279,10 390,121 390,279 279,390 121,390 10,279 10,121" />
+        <polygon points="138,50 262,50 350,138 350,262 262,350 138,350 50,262 50,138" />
+        <polygon points="200,30 370,200 200,370 30,200" />
+        <polygon points="65,65 335,65 335,335 65,335" />
+        <g transform="translate(100 100) scale(2.0833)">
+          <path d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z" />
         </g>
-        <g className="sebeke-spin-rev" fill="none" stroke="var(--nb-turkuaz)" strokeWidth="1">
-          <path d="M200 88 L312 200 L200 312 L88 200 Z" opacity="0.85" />
-          <path d="M200 140 L260 200 L200 260 L140 200 Z" opacity="0.9" />
-          <path d="M200 168 L232 200 L200 232 L168 200 Z" opacity="0.9" />
-          <path
-            d="M200 200 L260 200 M200 200 L140 200 M200 200 L200 140 M200 200 L200 260"
-            opacity="0.6"
-          />
-        </g>
-        <g fill="none" stroke="var(--nb-altin)" strokeWidth="1" opacity="0.7">
-          <path d="M60 60 l24 24 M340 60 l-24 24 M60 340 l24 -24 M340 340 l-24 -24" />
-          <circle cx="60" cy="60" r="14" />
-          <circle cx="340" cy="60" r="14" />
-          <circle cx="60" cy="340" r="14" />
-          <circle cx="340" cy="340" r="14" />
-        </g>
-      </svg>
-      <span
-        className="nisbet-badge nisbet-badge--gold"
-        style={{ position: 'absolute', insetInlineStart: 16, bottom: 16 }}
-      >
-        {'ŞEBEKE // GIRIH'}
-      </span>
-      <span
-        className="nisbet-badge nisbet-badge--accent nisbet-nums"
-        style={{ position: 'absolute', insetInlineEnd: 16, top: 16 }}
-      >
-        {'120PX // %4'}
-      </span>
-    </div>
+      </g>
+    </svg>
   );
 }

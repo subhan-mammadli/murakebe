@@ -167,7 +167,7 @@ export function SiteHeader({
             to="/history"
             aria-label={t('common.history')}
             title={t('common.history')}
-            className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost md:hidden"
+            className="mobile-history-link nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
           >
             <History size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>

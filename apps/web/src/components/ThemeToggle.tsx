@@ -16,10 +16,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       onClick={toggleThemeMode}
       aria-label={label}
       title={label}
-      className={cn(
-        'grid h-9 w-9 place-items-center rounded-full border border-transparent text-muted transition-colors duration-200 hover:border-line hover:bg-surface/70 hover:text-gold',
-        className,
-      )}
+      className={cn('nisbet-btn nisbet-btn--icon nisbet-btn--ghost', className)}
     >
       {mode === 'dark' ? (
         <Sun size={16} strokeWidth={1.5} aria-hidden="true" />

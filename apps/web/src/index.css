@@ -137,3 +137,42 @@
     font-feature-settings: "tnum" 1;
   }
 }
+
+/*
+ * Breakpoint visibility for NISBET components. nisbet.css is unlayered, so
+ * Tailwind's layered `md:` utilities lose to it; these unlayered rules (later
+ * in source order) are the ones that actually hide/show the bars.
+ */
+@media (min-width: 768px) {
+  .nisbet-bottom-nav {
+    display: none;
+  }
+
+  .nisbet-nav .mobile-history-link {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .nisbet-nav .nisbet-nav-links {
+    display: none;
+  }
+}
+
+/* Text-safe accent colours: bright gold/turquoise are structural on dark,
+   but on Aharî paper text must use the deep variants (NISBET section 2.2). */
+.gold-text {
+  color: var(--nb-altin);
+}
+
+.accent-text {
+  color: var(--nb-turkuaz);
+}
+
+[data-theme='ahari'] .gold-text {
+  color: #6e5727;
+}
+
+[data-theme='ahari'] .accent-text {
+  color: #086055;
+}

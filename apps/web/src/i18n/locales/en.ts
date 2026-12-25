@@ -31,7 +31,7 @@ export const en = {
     label: 'Sections',
   },
   home: {
-    wordsEmpty: 'Tap to add one.',
+    wordsEmpty: 'No words yet. Tap to add one.',
     suggestionEyebrow: 'Try searching',
     suggestion1: 'deep work',
     suggestion2: 'lectures',

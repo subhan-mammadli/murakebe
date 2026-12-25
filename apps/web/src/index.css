@@ -229,3 +229,18 @@
     height: 56px;
   }
 }
+
+/*
+ * Explicit zero radius on every chamfered control (status dots excepted).
+ * The canonical NISBET classes already clip with polygons; this makes the
+ * computed border-radius literally 0px everywhere it must be.
+ */
+.nisbet-btn,
+.nisbet-chip,
+.nisbet-search,
+.nisbet-search kbd,
+.nisbet-tab,
+.nisbet-nav-link,
+.nisbet-bottom-nav-item {
+  border-radius: 0;
+}

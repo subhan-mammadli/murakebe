@@ -172,7 +172,7 @@ export function HomePage() {
           <Chamfer
             c={14}
             double
-            line="var(--nb-hairline)"
+            line="rgba(197,168,98,0.55)"
             surface="var(--nb-bg-elevated)"
             style={{ height: '100%' }}
             innerClassName="px-5 py-5"
@@ -236,7 +236,7 @@ export function HomePage() {
           <Chamfer
             c={14}
             double
-            line="var(--nb-hairline)"
+            line="rgba(197,168,98,0.55)"
             surface="var(--nb-bg-elevated)"
             style={{ height: '100%' }}
             innerClassName="px-5 py-5"
@@ -303,7 +303,7 @@ export function HomePage() {
           <Chamfer
             c={14}
             double
-            line="var(--nb-hairline)"
+            line="rgba(197,168,98,0.55)"
             surface="var(--nb-bg-elevated)"
             style={{ height: '100%' }}
             innerClassName="px-5 py-5"

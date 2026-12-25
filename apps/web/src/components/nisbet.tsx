@@ -264,12 +264,12 @@ export function MurakebeLogo({ size = 30 }: { size?: number }) {
   const goldId = `murakebe-gold-${uid}`;
   return (
     <svg
-      viewBox="136 69 280 293"
+      viewBox="56 56 400 400"
       width={size}
       height={size}
       aria-hidden="true"
       focusable="false"
-      style={{ display: 'block' }}
+      style={{ display: 'block', overflow: 'visible' }}
     >
       <defs>
         <linearGradient id={goldId} x1="100%" y1="0%" x2="0%" y2="100%">

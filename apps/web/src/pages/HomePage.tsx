@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -7,11 +7,10 @@ import { Chamfer, MurakebeLineMark, OctagonGauge } from '@/components/nisbet';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useLanguage } from '@/i18n/useLanguage';
-import { useHistory } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
-import { useSpiritualCatalog } from '@/lib/spiritual';
+import { useNotes } from '@/lib/notes';
 import { upcomingToday, useDaySummary, useTasks } from '@/lib/tasks';
+import { useWordReview, useWords } from '@/lib/words';
 
 /**
  * Home, reference layout: an asymmetric hero (wordmark lockup + search on the
@@ -20,14 +19,14 @@ import { upcomingToday, useDaySummary, useTasks } from '@/lib/tasks';
  * rest is supporting structure.
  */
 export function HomePage() {
-  const { t } = useTranslation();
-  const { language } = useLanguage();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const summary = useDaySummary();
   const tasks = useTasks();
   const upcoming = upcomingToday(summary.today);
-  const history = useHistory();
-  const catalog = useSpiritualCatalog();
+  const notes = useNotes();
+  const words = useWords();
+  const reviewWords = useWordReview();
   const [canAutoFocus] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches,
   );
@@ -43,17 +42,8 @@ export function HomePage() {
   const todayTotal = summary.today.length + summary.carried.length + summary.done.length;
   const todayPercent = todayTotal > 0 ? Math.round((summary.done.length / todayTotal) * 100) : 0;
 
-  const dailyItem = useMemo(() => {
-    const items = catalog.items;
-    if (items.length === 0) return null;
-    const now = new Date();
-    const start = new Date(now.getFullYear(), 0, 0);
-    const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
-    return items[dayOfYear % items.length] ?? null;
-  }, [catalog.items]);
-
-  const recent = history.slice(0, 3);
-  const lang = language === 'tr' ? 'tr' : 'en';
+  const latestNote = notes.length > 0 ? notes[notes.length - 1] : null;
+  const recentWords = words.slice(0, 3);
 
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip">
@@ -77,7 +67,13 @@ export function HomePage() {
             alignItems: 'center',
           }}
         >
-          <style>{`@media (min-width: 1024px) { .home-hero { grid-template-columns: 1.05fr 0.95fr; } }`}</style>
+          <style>{`
+@media (min-width: 1024px) { .home-hero { grid-template-columns: 1.05fr 0.95fr; } }
+@keyframes sebeke-spin { to { transform: rotate(360deg); } }
+.sebeke-spin { animation: sebeke-spin 90s linear infinite; transform-origin: 200px 200px; }
+.sebeke-spin-rev { animation: sebeke-spin 140s linear infinite reverse; transform-origin: 200px 200px; }
+@media (prefers-reduced-motion: reduce) { .sebeke-spin, .sebeke-spin-rev { animation: none; } }
+`}</style>
 
           <div style={{ minWidth: 0 }}>
             <p className="nisbet-overline" style={{ margin: 0 }}>
@@ -130,7 +126,7 @@ export function HomePage() {
             >
               {t('app.tagline')}{' '}
               <span style={{ color: 'var(--nb-turkuaz)' }}>
-                {language === 'tr' ? 'Gürültüsüz.' : 'Without the noise.'}
+                {i18n.language.startsWith('tr') ? 'Gürültüsüz.' : 'Without the noise.'}
               </span>
             </p>
 
@@ -262,7 +258,7 @@ export function HomePage() {
           </Chamfer>
 
           <section
-            aria-label={t('spiritual.title')}
+            aria-label={t('notes.title')}
             style={{
               position: 'relative',
               background: '#EFEBDB',
@@ -283,46 +279,29 @@ export function HomePage() {
               }}
             >
               <p className="nisbet-overline" style={{ margin: 0, color: '#086055' }}>
-                {`02 / ${t('spiritual.title').toUpperCase()}`}
+                {`02 / ${t('notes.nav').toUpperCase()}`}
               </p>
               <span className="nisbet-badge nisbet-badge--gold">AHARÎ</span>
             </div>
-            {dailyItem ? (
+            {latestNote ? (
               <>
-                {dailyItem.arabic ? (
-                  <p
-                    lang="ar"
-                    dir="rtl"
-                    className="nisbet-arabic-reading"
-                    style={{
-                      margin: '16px 0 0',
-                      fontSize: 21,
-                      color: '#15294A',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {dailyItem.arabic}
-                  </p>
-                ) : null}
                 <p
                   style={{
-                    margin: '12px 0 0',
-                    fontSize: 14,
+                    margin: '16px 0 0',
+                    fontSize: 15,
                     lineHeight: 1.6,
                     color: '#15294A',
                     display: '-webkit-box',
-                    WebkitLineClamp: 3,
+                    WebkitLineClamp: 4,
                     WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
+                    whiteSpace: 'pre-wrap',
                   }}
                 >
-                  {dailyItem.text[lang]}
+                  {latestNote.text}
                 </p>
                 <p
-                  className="nisbet-mono"
+                  className="nisbet-mono nisbet-nums"
                   style={{
                     margin: '12px 0 0',
                     fontSize: 10,
@@ -331,20 +310,20 @@ export function HomePage() {
                     color: '#6E5727',
                   }}
                 >
-                  {dailyItem.source.label[lang]}
+                  {latestNote.date}
                 </p>
               </>
             ) : (
               <p style={{ marginTop: 16, fontSize: 14, color: '#4A5568' }}>
-                {t('spiritual.empty')}
+                {t('notes.pastEmpty')}
               </p>
             )}
             <Link
-              to="/spiritual"
+              to="/notes"
               className="nisbet-btn nisbet-btn--gold nisbet-btn--sm"
               style={{ marginTop: 20, alignSelf: 'flex-start' }}
             >
-              <span>{t('spiritual.title')}</span>
+              <span>{t('notes.nav')}</span>
             </Link>
           </section>
 
@@ -355,42 +334,50 @@ export function HomePage() {
             innerClassName="px-5 py-5"
           >
             <div style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
-              <p className="nisbet-overline" style={{ margin: '0 0 16px' }}>
-                {`03 / ${t('common.history').toUpperCase()}`}
-              </p>
-              {recent.length > 0 ? (
-                <div style={{ display: 'grid', gap: 14 }}>
-                  {recent.map((entry) => (
-                    <Link
-                      key={entry.id + String(entry.watchedAt)}
-                      to={`/watch/${entry.id}`}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <p className="nisbet-overline" style={{ margin: 0 }}>
+                  {`03 / ${t('words.eyebrow').toUpperCase()}`}
+                </p>
+                {reviewWords.length > 0 ? (
+                  <span className="nisbet-badge nisbet-badge--accent nisbet-nums">
+                    {`${t('words.reviewTitle')} ${reviewWords.length}`}
+                  </span>
+                ) : (
+                  <span className="nisbet-status-dot nisbet-status-dot--gold" aria-hidden="true" />
+                )}
+              </div>
+              {recentWords.length > 0 ? (
+                <div style={{ display: 'grid' }}>
+                  {recentWords.map((word, index) => (
+                    <div
+                      key={word.id}
                       style={{
                         display: 'flex',
-                        alignItems: 'center',
+                        alignItems: 'baseline',
                         gap: 12,
-                        textDecoration: 'none',
+                        padding: '10px 0',
+                        borderTop: index === 0 ? 'none' : '1px solid var(--nb-divider)',
                         minWidth: 0,
                       }}
                     >
                       <span
+                        className="nisbet-nums"
                         style={{
-                          width: 72,
-                          aspectRatio: '16 / 9',
+                          fontFamily: 'var(--nb-font-mono)',
+                          fontSize: 10,
+                          color: 'var(--nb-altin)',
                           flexShrink: 0,
-                          overflow: 'hidden',
-                          background: 'var(--nb-bg-recessed)',
-                          clipPath:
-                            'polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)',
                         }}
                       >
-                        {entry.thumbnail ? (
-                          <img
-                            src={entry.thumbnail}
-                            alt=""
-                            loading="lazy"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        ) : null}
+                        {String(index + 1).padStart(2, '0')}
                       </span>
                       <span style={{ minWidth: 0 }}>
                         <span
@@ -399,38 +386,40 @@ export function HomePage() {
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: 600,
                             color: 'var(--nb-text-primary)',
                           }}
                         >
-                          {entry.title}
+                          {word.term}
                         </span>
                         <span
                           style={{
                             display: 'block',
-                            marginTop: 2,
-                            fontSize: 11,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontSize: 12,
                             color: 'var(--nb-text-secondary)',
                           }}
                         >
-                          {entry.channelName}
+                          {word.meaning}
                         </span>
                       </span>
-                    </Link>
+                    </div>
                   ))}
                 </div>
               ) : (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--nb-text-secondary)' }}>
-                  {t('history.emptyTitle')}
+                  {t('words.empty')}
                 </p>
               )}
               <Link
-                to="/history"
+                to="/words"
                 className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
                 style={{ marginTop: 20, alignSelf: 'flex-start' }}
               >
-                {t('common.history')}
+                {t('words.nav')}
               </Link>
             </div>
           </Chamfer>
@@ -464,7 +453,7 @@ function HeroGeometry() {
         preserveAspectRatio="xMidYMid slice"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
       >
-        <g fill="none" stroke="var(--nb-altin)" strokeWidth="1">
+        <g className="sebeke-spin" fill="none" stroke="var(--nb-altin)" strokeWidth="1">
           <circle cx="200" cy="200" r="196" opacity="0.35" />
           <circle cx="200" cy="200" r="140" opacity="0.55" />
           <circle cx="200" cy="200" r="88" opacity="0.75" />
@@ -477,7 +466,7 @@ function HeroGeometry() {
             opacity="0.5"
           />
         </g>
-        <g fill="none" stroke="var(--nb-turkuaz)" strokeWidth="1">
+        <g className="sebeke-spin-rev" fill="none" stroke="var(--nb-turkuaz)" strokeWidth="1">
           <path d="M200 88 L312 200 L200 312 L88 200 Z" opacity="0.85" />
           <path d="M200 140 L260 200 L200 260 L140 200 Z" opacity="0.9" />
           <path d="M200 168 L232 200 L200 232 L168 200 Z" opacity="0.9" />

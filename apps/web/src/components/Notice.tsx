@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { MurakebeMark } from '@/components/MurakebeMark';
-import { StarDivider } from '@/components/Ornament';
+import { Chamfer, MurakebeOctagonMark, Octagon } from '@/components/nisbet';
 import { cn } from '@/lib/utils';
 
 interface NoticeProps {
@@ -12,31 +11,57 @@ interface NoticeProps {
   className?: string;
 }
 
-/** Empty/error state: a framed plaque under the mark, never a bare centered blob. */
+/** Empty/error state: a double-hairline panel under the octagon mark. */
 export function Notice({ eyebrow, title, message, action, className }: NoticeProps) {
   return (
-    <div
-      className={cn(
-        'mx-auto flex max-w-md flex-col items-center px-6 py-20 text-center animate-rise sm:py-28',
-        className,
-      )}
-    >
-      <div className="relative mb-8">
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 rounded-full bg-gold/10 blur-2xl"
-        />
-        <MurakebeMark size={76} className="opacity-90" />
-      </div>
-      {eyebrow ? <p className="eyebrow mb-3">{eyebrow}</p> : null}
-      <h2 className="max-w-sm font-serif text-[26px] font-medium leading-tight text-fg sm:text-[30px]">
-        {title}
-      </h2>
-      <StarDivider className="mt-5 w-36" starSize={4} />
-      {message ? (
-        <p className="mt-5 max-w-sm text-[13.5px] leading-relaxed text-muted">{message}</p>
-      ) : null}
-      {action ? <div className="mt-7">{action}</div> : null}
+    <div className={cn('mx-auto max-w-md py-16 sm:py-24', className)}>
+      <Chamfer
+        c={14}
+        double
+        line="var(--nb-hairline)"
+        surface="var(--nb-bg-elevated)"
+        innerClassName="px-6 py-10 text-center"
+      >
+        <Octagon
+          size={64}
+          fill="var(--nb-bg-recessed)"
+          stroke="var(--nb-altin)"
+          style={{ marginInline: 'auto' }}
+        >
+          <MurakebeOctagonMark size={34} />
+        </Octagon>
+        {eyebrow ? (
+          <p className="nisbet-overline" style={{ margin: '20px 0 0' }}>
+            {eyebrow}
+          </p>
+        ) : null}
+        <h2
+          style={{
+            margin: '10px 0 0',
+            fontSize: 26,
+            fontWeight: 600,
+            letterSpacing: '-0.015em',
+            lineHeight: 1.3,
+            color: 'var(--nb-text-primary)',
+          }}
+        >
+          {title}
+        </h2>
+        {message ? (
+          <p
+            style={{
+              margin: '14px auto 0',
+              maxWidth: '36ch',
+              fontSize: 14,
+              lineHeight: 1.65,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
+            {message}
+          </p>
+        ) : null}
+        {action ? <div style={{ marginTop: 24 }}>{action}</div> : null}
+      </Chamfer>
     </div>
   );
 }

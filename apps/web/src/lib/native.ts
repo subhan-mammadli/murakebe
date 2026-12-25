@@ -260,7 +260,7 @@ export async function bootstrapNative(): Promise<void> {
   }
 
   void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
-  syncStatusBar(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  syncStatusBar(document.documentElement.dataset.themeMode === 'light' ? 'light' : 'dark');
 
   try {
     const edition = await Murakebe.edition();

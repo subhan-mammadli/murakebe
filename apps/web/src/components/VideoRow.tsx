@@ -3,30 +3,27 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { StarMark } from '@/components/StarMark';
-import { cn } from '@/lib/utils';
+import { MurakebeOctagonMark, Octagon } from '@/components/nisbet';
 
-function Meta({ result }: { result: SearchResult }) {
-  const parts = [result.viewsText, result.publishedText].filter(Boolean);
-  if (parts.length === 0) return null;
-  return <>{parts.join(' · ')}</>;
-}
-
+/**
+ * Media card, NISBET mobile anatomy: chamfered container, 16:9 thumb, 48px
+ * octagon play button, mono overline meta, 15px title. Progress appears when
+ * a local watch position exists.
+ */
 export function VideoRow({ result }: { result: SearchResult }) {
   const { t } = useTranslation();
   const [thumbFailed, setThumbFailed] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
+  const metaRight = [result.viewsText, result.publishedText].filter(Boolean).join(' · ');
+
   return (
     <Link
       to={`/watch/${result.id}`}
-      className="group relative -mx-2 grid grid-cols-[minmax(128px,40%)_1fr] gap-3 rounded-xl px-2 py-4 transition-colors duration-200 hover:bg-surface/45 focus-visible:bg-surface/45 sm:-mx-3 sm:grid-cols-[300px_1fr] sm:gap-6 sm:px-3 sm:py-5"
+      className="nisbet-media"
+      style={{ display: 'block', textDecoration: 'none' }}
     >
-      <div className="relative aspect-video w-full overflow-hidden rounded-[9px] border border-line bg-surface-2 transition-colors duration-300 group-hover:border-gold/35">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 rounded-[8px] border border-white/[0.04]"
-        />
+      <div className="nisbet-media-thumb">
         {!thumbFailed && result.thumbnail ? (
           <img
             src={result.thumbnail}
@@ -34,77 +31,89 @@ export function VideoRow({ result }: { result: SearchResult }) {
             loading="lazy"
             decoding="async"
             onError={() => setThumbFailed(true)}
-            className="h-full w-full object-cover"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
           />
-        ) : (
-          <div className="grid h-full w-full place-items-center bg-gradient-to-br from-lapis/35 via-surface-2 to-bg-deep">
-            <StarMark size={20} className="text-gold/35" />
-          </div>
-        )}
-
+        ) : null}
+        <span className="nisbet-media-play" aria-hidden="true">
+          {thumbFailed || !result.thumbnail ? (
+            <MurakebeOctagonMark size={24} />
+          ) : (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          )}
+        </span>
         {result.live ? (
-          <span className="absolute bottom-1.5 right-1.5 rounded-[3px] bg-danger px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-white">
+          <span
+            className="nisbet-badge nisbet-on-media nisbet-nums"
+            style={{ position: 'absolute', insetInlineEnd: 10, bottom: 10 }}
+          >
             {t('search.live')}
           </span>
         ) : result.durationText ? (
-          <span className="absolute bottom-1.5 right-1.5 rounded-[3px] bg-black/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums leading-none text-[#f2ead9]">
+          <span
+            className="nisbet-badge nisbet-on-media nisbet-nums"
+            style={{ position: 'absolute', insetInlineEnd: 10, bottom: 10 }}
+          >
             {result.durationText}
           </span>
         ) : null}
       </div>
 
-      <div className="min-w-0 pt-0.5">
-        <h3 className="line-clamp-2 text-[14.5px] font-medium leading-[1.35] text-fg transition-colors group-hover:text-gold-bright sm:text-[16.5px] sm:leading-[1.4]">
-          {result.title}
-        </h3>
-
-        <div className="mt-2 flex items-center gap-2 text-[12px] text-muted sm:mt-2.5 sm:text-[12.5px]">
+      <div className="nisbet-media-body">
+        <div className="nisbet-media-meta">
           {result.channel.avatar && !avatarFailed ? (
-            <img
-              src={result.channel.avatar}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              onError={() => setAvatarFailed(true)}
-              className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-gold/35 sm:h-6 sm:w-6"
-            />
+            <Octagon size={20} small fill="var(--nb-bg-recessed)" stroke="var(--nb-hairline-slate)">
+              <img
+                src={result.channel.avatar}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onError={() => setAvatarFailed(true)}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            </Octagon>
           ) : (
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-gold/25 text-gold/60 sm:h-6 sm:w-6">
-              <StarMark size={4} />
-            </span>
+            <span className="nisbet-status-dot nisbet-status-dot--gold" aria-hidden="true" />
           )}
-          <span className="truncate">{result.channel.name}</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {result.channel.name}
+          </span>
+          {metaRight ? (
+            <span className="nisbet-nums" style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
+              {metaRight}
+            </span>
+          ) : null}
         </div>
-
-        <p className="mt-1 text-[12px] text-faint sm:text-[12.5px]">
-          <Meta result={result} />
-        </p>
+        <h3 className="nisbet-media-title">{result.title}</h3>
       </div>
-
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute right-1 top-1/2 hidden -translate-y-1/2 text-gold/0 transition-colors duration-300 group-hover:text-gold/40 sm:block"
-      >
-        <StarMark size={5} />
-      </span>
     </Link>
   );
 }
 
-export function VideoRowSkeleton({ className }: { className?: string }) {
+export function VideoRowSkeleton() {
   return (
-    <div
-      className={cn(
-        'grid grid-cols-[minmax(128px,40%)_1fr] gap-3 py-4 sm:grid-cols-[300px_1fr] sm:gap-6 sm:py-5',
-        className,
-      )}
-    >
-      <div className="skeleton aspect-video w-full rounded-[9px]" />
-      <div className="pt-1">
-        <div className="skeleton h-4 w-[92%] rounded-sm" />
-        <div className="skeleton mt-2 h-4 w-[64%] rounded-sm" />
-        <div className="skeleton mt-4 h-3 w-32 rounded-sm" />
-        <div className="skeleton mt-2 h-3 w-40 rounded-sm" />
+    <div className="nisbet-media" aria-hidden="true">
+      <div className="nisbet-media-thumb" />
+      <div className="nisbet-media-body">
+        <div
+          className="nisbet-media-meta"
+          style={{ height: 10, width: '45%', background: 'var(--nb-bg-recessed)' }}
+        />
+        <div
+          style={{
+            height: 15,
+            width: '80%',
+            marginTop: 8,
+            background: 'var(--nb-bg-recessed)',
+          }}
+        />
       </div>
     </div>
   );

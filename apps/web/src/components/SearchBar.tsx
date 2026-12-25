@@ -86,21 +86,13 @@ export function SearchBar({
         event.preventDefault();
         submit();
       }}
-      className={cn(
-        'group relative flex w-full items-center rounded-full border border-gold/25 bg-surface/75 backdrop-blur-md transition-all duration-200',
-        'focus-within:border-gold/60 focus-within:bg-surface-2 focus-within:shadow-[0_0_0_4px_var(--gold-soft)]',
-        compact ? 'h-10 gap-2 pl-3.5 pr-2' : 'h-14 gap-3 pl-5 pr-3',
-        className,
-      )}
+      className={cn('nisbet-search w-full', compact ? 'h-10' : 'h-12', className)}
     >
       <Search
-        size={compact ? 15 : 18}
+        size={compact ? 15 : 17}
         strokeWidth={1.6}
-        className={cn(
-          'shrink-0 text-muted transition-colors duration-200 group-focus-within:text-gold',
-          compact ? 'ml-0.5' : '',
-        )}
         aria-hidden="true"
+        style={{ flexShrink: 0, color: 'var(--nb-text-secondary)' }}
       />
       <label htmlFor={inputId} className="sr-only">
         {label}
@@ -124,11 +116,16 @@ export function SearchBar({
             setValue('');
           }
         }}
-        className={cn(
-          'peer min-w-0 flex-1 appearance-none bg-transparent text-fg outline-none placeholder:text-faint',
-          compact ? 'text-[13.5px]' : 'text-[15px]',
-          '[&::-webkit-search-cancel-button]:hidden',
-        )}
+        style={{
+          minWidth: 0,
+          flex: 1,
+          appearance: 'none',
+          background: 'transparent',
+          border: 0,
+          outline: 'none',
+          color: 'var(--nb-text-primary)',
+          fontSize: compact ? 13.5 : 15,
+        }}
       />
 
       {value ? (
@@ -139,22 +136,13 @@ export function SearchBar({
             inputRef.current?.focus();
           }}
           aria-label={t('common.clearSearch')}
-          className={cn(
-            'grid shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg',
-            compact ? 'h-6 w-6' : 'h-8 w-8',
-          )}
+          className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost"
+          style={{ width: 32, height: 32, minWidth: 32 }}
         >
           <X size={compact ? 13 : 15} strokeWidth={1.8} aria-hidden="true" />
         </button>
       ) : showShortcut ? (
-        <kbd
-          className={cn(
-            'hidden shrink-0 select-none items-center gap-0.5 rounded-md border border-line bg-bg/50 px-1.5 py-0.5 font-sans text-[10px] font-medium tracking-wide text-faint sm:inline-flex',
-            compact ? 'mr-0.5' : '',
-          )}
-        >
-          {isApplePlatform() ? '⌘K' : 'Ctrl K'}
-        </kbd>
+        <kbd className="hidden sm:inline-flex">{isApplePlatform() ? '⌘K' : 'Ctrl K'}</kbd>
       ) : null}
     </form>
   );

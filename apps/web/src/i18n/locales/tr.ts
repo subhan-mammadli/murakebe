@@ -244,7 +244,7 @@ export const tr = {
     backgroundPlayDescription:
       'Uygulamadan çıkınca oynatma sürsün: video küçük pencerede (resim içinde resim) kalır ve oynarken ekran uyumaz.',
     appearanceRow: 'Tema',
-    appearanceDescription: 'Varsayılan koyu. Açık tema aynı kâğıt ve altın tonlarını korur.',
+    appearanceDescription: 'Mürekkep (koyu) veya Aharî (açık). Renkler NISBET tokenlarından gelir.',
     playbackSection: 'Oynatma',
     defaultQuality: 'Varsayılan kalite',
     defaultQualityDescription: 'Video açıldığında uygulanır. Oynatıcıdan yine değiştirebilirsin.',

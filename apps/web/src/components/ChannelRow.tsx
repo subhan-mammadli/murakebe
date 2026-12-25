@@ -3,18 +3,29 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { StarMark } from '@/components/StarMark';
+import { MurakebeOctagonMark, Octagon } from '@/components/nisbet';
 
 export function ChannelRow({ channel }: { channel: ChannelSummary }) {
   const { t } = useTranslation();
   const [avatarFailed, setAvatarFailed] = useState(false);
 
+  const meta = [channel.handle, channel.subscribersText, channel.videosText]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <Link
       to={`/channel/${encodeURIComponent(channel.id)}`}
-      className="group -mx-2 flex items-start gap-4 rounded-xl px-2 py-5 transition-colors duration-200 hover:bg-surface/45 focus-visible:bg-surface/45 sm:-mx-3 sm:gap-5 sm:px-3"
+      className="nisbet-card nisbet-card--framed"
+      style={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 16,
+        padding: 20,
+        textDecoration: 'none',
+      }}
     >
-      <div className="relative mt-0.5 h-16 w-16 shrink-0 overflow-hidden rounded-full border border-gold/25 bg-surface-2 sm:h-[74px] sm:w-[74px]">
+      <Octagon size={64} fill="var(--nb-bg-recessed)" stroke="var(--nb-hairline)">
         {!avatarFailed && channel.avatar ? (
           <img
             src={channel.avatar}
@@ -22,34 +33,54 @@ export function ChannelRow({ channel }: { channel: ChannelSummary }) {
             loading="lazy"
             decoding="async"
             onError={() => setAvatarFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
-          <div className="grid h-full w-full place-items-center">
-            <StarMark size={14} className="text-gold/45" />
-          </div>
+          <MurakebeOctagonMark size={28} />
         )}
-      </div>
+      </Octagon>
 
-      <div className="min-w-0 flex-1 pt-0.5">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-fg transition-colors group-hover:text-gold-bright sm:text-[16px]">
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 10px' }}>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 16,
+              fontWeight: 600,
+              letterSpacing: '-0.01em',
+              color: 'var(--nb-text-primary)',
+            }}
+          >
             {channel.name}
-          </h2>
-          <span className="text-[11.5px] text-faint">
-            {[channel.handle, channel.subscribersText, channel.videosText]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
+          </h3>
+          {meta ? (
+            <span
+              className="nisbet-nums"
+              style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
+            >
+              {meta}
+            </span>
+          ) : null}
         </div>
 
         {channel.description ? (
-          <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-muted/85">
+          <p
+            style={{
+              margin: '6px 0 0',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              fontSize: 13,
+              lineHeight: 1.55,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
             {channel.description}
           </p>
         ) : null}
 
-        <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.2em] text-gold/55">
+        <p className="nisbet-overline" style={{ margin: '10px 0 0', color: 'var(--nb-turkuaz)' }}>
           {t('common.openChannel')}
         </p>
       </div>
@@ -59,12 +90,15 @@ export function ChannelRow({ channel }: { channel: ChannelSummary }) {
 
 export function ChannelRowSkeleton() {
   return (
-    <div className="flex items-start gap-4 py-5">
-      <div className="skeleton h-16 w-16 shrink-0 rounded-full sm:h-[74px] sm:w-[74px]" />
-      <div className="flex-1 space-y-2 pt-1">
-        <div className="skeleton h-4 w-44 rounded-sm" />
-        <div className="skeleton h-3 w-32 rounded-sm" />
-        <div className="skeleton h-3 w-full max-w-md rounded-sm" />
+    <div className="nisbet-card nisbet-card--framed" aria-hidden="true" style={{ padding: 20 }}>
+      <div style={{ display: 'flex', gap: 16 }}>
+        <div style={{ width: 64, height: 64, background: 'var(--nb-bg-recessed)' }} />
+        <div style={{ flex: 1 }}>
+          <div style={{ height: 14, width: '55%', background: 'var(--nb-bg-recessed)' }} />
+          <div
+            style={{ height: 12, width: '80%', marginTop: 10, background: 'var(--nb-bg-recessed)' }}
+          />
+        </div>
       </div>
     </div>
   );

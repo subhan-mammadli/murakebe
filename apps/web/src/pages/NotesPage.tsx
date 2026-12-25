@@ -1,4 +1,4 @@
-import { BookMarked, Check, ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { BookMarked, Check, ChevronDown, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 

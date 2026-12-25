@@ -36,10 +36,18 @@ export function LanguageMenu({ className }: { className?: string }) {
         aria-label={t('language.label')}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-9 items-center gap-1.5 rounded-full border border-transparent px-2 text-muted transition-colors duration-200 hover:border-line hover:bg-surface/70 hover:text-gold"
+        className="nisbet-btn nisbet-btn--ghost nisbet-btn--sm"
       >
         <Languages size={16} strokeWidth={1.5} aria-hidden="true" />
-        <span className="hidden text-[10.5px] font-medium uppercase tracking-[0.14em] sm:inline">
+        <span
+          className="hidden sm:inline"
+          style={{
+            fontFamily: 'var(--nb-font-mono)',
+            fontSize: 10,
+            letterSpacing: '0.14em',
+            textTransform: 'uppercase',
+          }}
+        >
           {language}
         </span>
       </button>
@@ -48,36 +56,38 @@ export function LanguageMenu({ className }: { className?: string }) {
         <div
           role="menu"
           aria-label={t('language.label')}
-          className="absolute right-0 top-full z-50 mt-2 w-44 overflow-hidden rounded-xl border border-line-strong bg-bg/95 py-1 shadow-[var(--shadow)] backdrop-blur"
+          className="nisbet-frame nisbet-frame-single absolute right-0 top-full z-50 mt-2 w-44"
         >
-          {languages.map((code) => {
-            const meta = LOCALES[code];
-            const active = code === language;
-            return (
-              <button
-                key={code}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                onClick={() => {
-                  setLanguage(code);
-                  setOpen(false);
-                }}
-                className={cn(
-                  'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12.5px] transition-colors hover:bg-surface/70',
-                  active ? 'text-gold-bright' : 'text-muted hover:text-fg',
-                )}
-              >
-                <span>{meta.endonym}</span>
-                <span className="flex items-center gap-2">
-                  <span className="text-[9.5px] uppercase tracking-[0.16em] text-faint">
-                    {meta.code}
+          <div className="nisbet-frame-inner" style={{ padding: 4 }}>
+            {languages.map((code) => {
+              const meta = LOCALES[code];
+              const active = code === language;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setLanguage(code);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12.5px] transition-colors hover:bg-[var(--nb-bg-recessed)]',
+                    active ? 'text-[var(--nb-turkuaz)]' : 'text-muted hover:text-fg',
+                  )}
+                >
+                  <span>{meta.endonym}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[9.5px] uppercase tracking-[0.16em] text-faint">
+                      {meta.code}
+                    </span>
+                    {active ? <Check size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
                   </span>
-                  {active ? <Check size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
-                </span>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
     </div>

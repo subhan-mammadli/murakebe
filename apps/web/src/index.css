@@ -1,118 +1,33 @@
+@import "./styles/nisbet.css";
 @import "tailwindcss";
 
-/* A theme package may switch the bundled font pair; both files are local. */
-[data-theme-font="geist"] .wordmark,
-[data-theme-font="geist"] .tagline,
-[data-theme-font="geist"] .eyebrow,
-[data-theme-font="geist"] h1,
-[data-theme-font="geist"] h2,
-[data-theme-font="geist"] h3 {
-  font-family: var(--font-sans);
-  letter-spacing: -0.01em;
-}
-
-[data-theme-font="geist"] .wordmark {
-  letter-spacing: -0.05em;
-}
-
-/* Ornament styles are data attributes, never injected CSS. */
-[data-theme-ornament="none"] {
-  --ornament-rule: 0;
-}
-
-[data-theme-ornament="hairline"] {
-  --ornament-rule: 1px;
-}
-
-[data-theme-ornament="tezhip"] {
-  --ornament-rule: 1px;
-}
-
-[data-theme-ornament="seal"] {
-  --ornament-rule: 2px;
-}
-
-:root {
-  color-scheme: dark;
-
-  --bg: #0b0f14;
-  --bg-deep: #080b0f;
-  --surface: #10151c;
-  --surface-2: #141a22;
-  --elevated: #171e27;
-  --fg: #f2ead9;
-  --fg-soft: #d8d0c1;
-  --muted: #98a1ab;
-  --faint: #6b7480;
-  --gold: #c9a45c;
-  --gold-bright: #e0bf7a;
-  --gold-soft: rgb(201 164 92 / 0.22);
-  --line: rgb(242 234 217 / 0.1);
-  --line-strong: rgb(242 234 217 / 0.18);
-  --lapis: #2b4c6f;
-  --turquoise: #3aa6a0;
-  --danger: #d4715f;
-  --shadow: 0 24px 80px rgb(0 0 0 / 0.55);
-
-  /* Brand mark palette — shared by the SVG emblem and the launcher icons. */
-  --mark-petal: #f3ead6;
-  --mark-navy: #1b2a3a;
-  --mark-gold: var(--gold);
-  --mark-play: var(--turquoise);
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-
-  --bg: #f4efe4;
-  --bg-deep: #ece5d6;
-  --surface: #fbf7ee;
-  --surface-2: #f7f1e5;
-  --elevated: #fffaf0;
-  --fg: #14191f;
-  --fg-soft: #2c333b;
-  --muted: #5d6670;
-  --faint: #858c94;
-  --gold: #9a752f;
-  --gold-bright: #7e5f24;
-  --gold-soft: rgb(154 117 47 / 0.18);
-  --line: rgb(20 25 31 / 0.12);
-  --line-strong: rgb(20 25 31 / 0.22);
-  --lapis: #2b4c6f;
-  --turquoise: #1f7c77;
-  --danger: #a94736;
-  --shadow: 0 24px 70px rgb(60 48 24 / 0.16);
-
-  --mark-petal: #fffaf0;
-  --mark-navy: #1b2a3a;
-  --mark-gold: var(--gold);
-  --mark-play: var(--turquoise);
-}
+/*
+ * Murakebe base layer, from scratch on NISBET.
+ *
+ * Colour, type, geometry and motion come only from styles/nisbet.css
+ * (--nb-*). This file is the document base (body, focus, scrollbar) and the
+ * Tailwind colour names used by the new screens. The pre-NISBET component
+ * classes (`.btn-gold`, `.wordmark`, …) are gone; screens are rebuilt with
+ * the canonical `.nisbet-*` classes during the redesign.
+ */
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-bg-deep: var(--bg-deep);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-elevated: var(--elevated);
-  --color-fg: var(--fg);
-  --color-fg-soft: var(--fg-soft);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
-  --color-gold: var(--gold);
-  --color-gold-bright: var(--gold-bright);
-  --color-gold-soft: var(--gold-soft);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-lapis: var(--lapis);
-  --color-turquoise: var(--turquoise);
-  --color-danger: var(--danger);
+  --color-canvas: var(--nb-bg-canvas);
+  --color-panel: var(--nb-bg-elevated);
+  --color-card: var(--nb-bg-surface);
+  --color-recessed: var(--nb-bg-recessed);
+  --color-accent: var(--nb-turkuaz);
+  --color-accent-hover: var(--nb-turkuaz-hover);
+  --color-warm: var(--nb-kiremit);
+  --color-gold: var(--nb-altin);
+  --color-ink: var(--nb-text-primary);
+  --color-muted: var(--nb-text-secondary);
+  --color-hairline: var(--nb-hairline);
+  --color-divider: var(--nb-divider);
 
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --font-arabic: "Noto Naskh Arabic", "Cormorant Garamond", serif;
-
-  --radius-pill: 999px;
+  --font-sans: var(--nb-font-sans);
+  --font-mono: var(--nb-font-mono);
+  --font-arabic: var(--nb-font-arabic-reading);
 }
 
 @layer base {
@@ -121,41 +36,38 @@
   }
 
   html {
-    background-color: var(--bg);
+    background-color: var(--nb-bg-canvas);
     scroll-behavior: smooth;
   }
 
   body {
     min-height: 100svh;
-    background-color: var(--bg);
-    color: var(--fg);
-    font-family: var(--font-sans);
-    font-feature-settings:
-      "ss01" on,
-      "cv01" on;
+    background-color: var(--nb-bg-canvas);
+    color: var(--nb-text-primary);
+    font-family: var(--nb-font-sans);
+    font-size: var(--nb-fs-body);
+    line-height: var(--nb-lh-normal);
+    font-feature-settings: "tnum" 1;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
 
-  body::after {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    pointer-events: none;
-    content: "";
-    opacity: 0.022;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  }
-
   ::selection {
-    background: var(--gold-soft);
-    color: var(--fg);
+    background: color-mix(in srgb, var(--nb-turkuaz) 30%, transparent);
+    color: var(--nb-text-primary);
   }
 
-  :where(a, button, input, [role="slider"], [tabindex]):focus-visible {
-    outline: 1px solid var(--gold);
+  :where(a, button, input, select, [role="slider"], [tabindex]):focus-visible {
+    outline: 1px solid var(--nb-turkuaz);
     outline-offset: 3px;
+  }
+
+  /* An outer outline is clipped away on chamfered elements, so focus there
+     is an internal state change instead (NISBET section 8.11). */
+  :where(.nisbet-btn, .nisbet-chip, .nisbet-tab, .nisbet-input):focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--nb-turkuaz);
   }
 
   button {
@@ -176,13 +88,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    border: 3px solid var(--bg);
-    border-radius: 999px;
-    background: var(--line-strong);
+    border: 3px solid var(--nb-bg-canvas);
+    background: var(--nb-hairline-slate);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--muted);
+    background: var(--nb-text-secondary);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -204,286 +115,24 @@
 }
 
 @layer components {
-  /* Room for the phone tab bar under every page. */
+  /* Room for the phone tab bar under every page (rebuilt in the shell phase). */
   @media (max-width: 767px) {
     body {
       padding-bottom: calc(env(safe-area-inset-bottom) + 64px);
     }
   }
 
-  /* Manuscript frame: double gold rule with four tezhip corners. */
-  .ornate-frame {
-    position: relative;
-    border: 1px solid var(--line-strong);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), transparent),
-      var(--surface);
-    box-shadow: var(--shadow);
-  }
-
-  .ornate-frame::before {
-    position: absolute;
-    inset: 4px;
-    border: 1px solid var(--gold-soft);
-    pointer-events: none;
-    content: "";
-  }
-
-  .ornate-frame-inner {
-    position: relative;
-    z-index: 1;
-  }
-
-  .ornate-corner {
-    position: absolute;
-    z-index: 2;
-    color: var(--gold);
-    opacity: 0.75;
-    pointer-events: none;
-  }
-
-  .ornate-rule {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .ornate-rule-line {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
-  }
-
-  .ornate-rule-line:first-child {
-    background: linear-gradient(90deg, transparent, var(--line-strong));
-  }
-
-  .ornate-rule-line:last-child {
-    background: linear-gradient(90deg, var(--line-strong), transparent);
-  }
-
-  .medallion {
-    display: inline-grid;
-    place-items: center;
-    border: 1px solid var(--gold-soft);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
-    padding: 3px;
-  }
-
-  .medallion-inner {
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border: 1px solid var(--gold-soft);
-    border-radius: 999px;
-  }
-
-  /* Inset plaque used for empty states, pairing and small notices. */
-  .plaque {
-    position: relative;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--surface) 55%, transparent);
-  }
-
-  .plaque::before,
-  .plaque::after {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border-color: var(--gold-soft);
-    border-style: solid;
-    content: "";
-    pointer-events: none;
-  }
-
-  .plaque::before {
-    top: 4px;
-    left: 4px;
-    border-width: 1px 0 0 1px;
-  }
-
-  .plaque::after {
-    right: 4px;
-    bottom: 4px;
-    border-width: 0 1px 1px 0;
-  }
-
-  .wordmark {
-    font-family: var(--font-serif);
-    font-weight: 500;
-    line-height: 0.82;
-    letter-spacing: -0.035em;
-    font-size: clamp(4.75rem, 13vw, 9rem);
-  }
-
-  .arabic-mark {
-    font-family: var(--font-arabic);
-    font-weight: 500;
-    line-height: 1.4;
-    letter-spacing: 0;
-  }
-
-  .tagline {
-    font-size: 0.625rem;
-    font-weight: 500;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
   .eyebrow {
-    font-size: 0.625rem;
+    font-family: var(--nb-font-mono);
+    font-size: var(--nb-fs-label);
     font-weight: 500;
-    letter-spacing: 0.24em;
+    letter-spacing: var(--nb-ls-overline);
     text-transform: uppercase;
-    color: var(--faint);
+    color: var(--nb-text-secondary);
   }
 
-  .hairline {
-    border-color: var(--line);
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
   }
-
-  .card-surface {
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    border: 1px solid var(--line);
-  }
-
-  .gold-underline {
-    background-image: linear-gradient(var(--gold), var(--gold));
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    background-size: 0% 1px;
-    transition: background-size 220ms ease;
-  }
-
-  .gold-underline:hover {
-    background-size: 100% 1px;
-  }
-
-  .btn-gold {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border: 1px solid var(--gold-soft);
-    border-radius: 999px;
-    padding: 0.625rem 1.25rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--gold);
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--gold) 8%, transparent),
-      transparent
-    );
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 10%, transparent);
-    transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease,
-      box-shadow 200ms ease;
-  }
-
-  .btn-gold:hover {
-    border-color: var(--gold);
-    background: var(--gold-soft);
-    color: var(--fg);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent);
-  }
-
-  .skeleton {
-    position: relative;
-    overflow: hidden;
-    background: var(--surface);
-  }
-
-  .skeleton::after {
-    position: absolute;
-    inset: 0;
-    content: "";
-    transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgb(242 234 217 / 0.045), transparent);
-    animation: shimmer 1.8s infinite;
-  }
-
-  .no-scrollbar {
-    scrollbar-width: none;
-  }
-
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .volume-range {
-    appearance: none;
-    height: 3px;
-    border-radius: 999px;
-    background: rgb(242 234 217 / 0.25);
-    accent-color: var(--gold);
-  }
-
-  .volume-range::-webkit-slider-thumb {
-    appearance: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--gold);
-  }
-}
-
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes star-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes mark-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-rise {
-  animation: rise 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
-.animate-star-spin {
-  animation: star-spin 2.4s linear infinite;
-}
-
-.animate-mark-spin {
-  transform-origin: 48px 48px;
-  animation: mark-spin 6.5s linear infinite;
-}
-
-@keyframes progress-indeterminate {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
-}
-
-.animate-progress-indeterminate {
-  animation: progress-indeterminate 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }

@@ -8,7 +8,6 @@ import { MurakebeMark } from '@/components/MurakebeMark';
 import { ParentPanel } from '@/components/ParentPanel';
 import { SettingsHero } from '@/components/SettingsHero';
 import { SiteHeader } from '@/components/SiteHeader';
-import { ThemeGallery } from '@/components/ThemeGallery';
 import { UpdateRow } from '@/components/UpdateRow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { LOCALES } from '@/i18n/registry';
@@ -24,6 +23,7 @@ import {
   telemetryPayload,
   useTelemetry,
 } from '@/lib/telemetry';
+import { setTheme, type ThemeId, useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 function Pill({
@@ -134,7 +134,7 @@ export function SettingsPage() {
 
           <section className="border-t border-line py-5">
             <p className="eyebrow mb-3">{t('settings.appearanceSection')}</p>
-            <ThemeGallery />
+            <AppearanceRow />
           </section>
 
           <section className="border-t border-line py-5">
@@ -349,5 +349,36 @@ export function SettingsPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+/** NISBET has exactly two themes; the row is a two-state switch. */
+function AppearanceRow() {
+  const { t } = useTranslation();
+  const { id } = useTheme();
+  const options: Array<{ id: ThemeId; label: string }> = [
+    { id: 'murekkep', label: 'MÜREKKEP' },
+    { id: 'ahari', label: 'AHARÎ' },
+  ];
+  return (
+    <Row label={t('settings.appearanceSection')} description={t('settings.appearanceDescription')}>
+      <fieldset className="flex border-0 p-0 m-0" aria-label={t('settings.appearanceSection')}>
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={id === option.id}
+            onClick={() => setTheme(option.id)}
+            className={
+              id === option.id
+                ? 'nisbet-btn nisbet-btn--primary nisbet-btn--sm'
+                : 'nisbet-btn nisbet-btn--ghost nisbet-btn--sm'
+            }
+          >
+            {option.label}
+          </button>
+        ))}
+      </fieldset>
+    </Row>
   );
 }

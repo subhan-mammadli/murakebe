@@ -12,13 +12,12 @@ import { Notice } from '@/components/Notice';
 import { SearchBar } from '@/components/SearchBar';
 import { SearchWhenButton } from '@/components/SearchWhenButton';
 import { SiteHeader } from '@/components/SiteHeader';
-import { StarMark } from '@/components/StarMark';
 import { VideoRow, VideoRowSkeleton } from '@/components/VideoRow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api, shouldRetry } from '@/lib/api';
 import { translateError } from '@/lib/errors';
 import { parseContentLink, searchTarget } from '@/lib/links';
-import { cn, uniqueById } from '@/lib/utils';
+import { uniqueById } from '@/lib/utils';
 
 const SKELETON_KEYS = ['one', 'two', 'three', 'four', 'five'];
 
@@ -112,7 +111,7 @@ export function ResultsPage() {
     mode === 'channels' ? t('search.channelCount', { count }) : t('search.resultCount', { count });
 
   return (
-    <div className="relative flex min-h-svh flex-col">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip">
       <GirihPattern />
       <SiteHeader>
         <SearchBar
@@ -126,25 +125,62 @@ export function ResultsPage() {
         />
       </SiteHeader>
 
-      <main className="relative mx-auto w-full max-w-4xl flex-1 px-4 pb-10 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 pb-4 pt-7 sm:pt-9">
-          <div>
-            <p className="eyebrow">{t('search.eyebrow')}</p>
-            <h1 className="mt-2 max-w-[46rem] break-words font-serif text-[24px] leading-tight tracking-[-0.015em] text-fg sm:text-[30px]">
+      <main
+        style={{
+          position: 'relative',
+          width: 'min(1280px, 100% - 32px)',
+          marginInline: 'auto',
+          flex: 1,
+          paddingBottom: 48,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 12,
+            paddingTop: 32,
+            paddingBottom: 16,
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <p className="nisbet-overline" style={{ margin: 0 }}>
+              {t('search.eyebrow')}
+            </p>
+            <h1
+              style={{
+                margin: '8px 0 0',
+                maxWidth: '46rem',
+                overflowWrap: 'anywhere',
+                fontSize: 'clamp(24px, 4vw, 34px)',
+                fontWeight: 600,
+                letterSpacing: '-0.015em',
+                lineHeight: 1.2,
+                color: 'var(--nb-text-primary)',
+              }}
+            >
               “{query}”
             </h1>
           </div>
           {search.data ? (
-            <p className="pb-1 text-[11px] tabular-nums tracking-wide text-faint">{countLabel}</p>
+            <p className="nisbet-nums" style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}>
+              {countLabel}
+            </p>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pb-4">
-          <div
-            role="tablist"
-            aria-label={t('search.typeLabel')}
-            className="inline-flex rounded-full border border-line bg-surface/55 p-0.5"
-          >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 8,
+            paddingBottom: 20,
+          }}
+        >
+          <div className="nisbet-tabs" role="tablist" aria-label={t('search.typeLabel')}>
             {modes.map((item) => (
               <button
                 key={item.value}
@@ -152,10 +188,7 @@ export function ResultsPage() {
                 role="tab"
                 aria-selected={mode === item.value}
                 onClick={() => switchMode(item.value)}
-                className={cn(
-                  'rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
-                  mode === item.value ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
-                )}
+                className={mode === item.value ? 'nisbet-tab nisbet-tab--active' : 'nisbet-tab'}
               >
                 {item.label}
               </button>
@@ -163,20 +196,26 @@ export function ResultsPage() {
           </div>
           <SearchWhenButton value={when} onChange={setWhen} disabled={mode === 'channels'} />
           {mode === 'videos' && when !== 'any' ? (
-            <p className="text-[11px] text-faint">{t('search.whenApplied')}</p>
+            <p style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}>
+              {t('search.whenApplied')}
+            </p>
           ) : null}
         </div>
 
-        <div className="relative h-px w-full bg-line">
-          <StarMark
-            size={7}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg text-gold/70 [box-shadow:0_0_0_4px_var(--bg)]"
-          />
-        </div>
+        <div
+          style={{ height: 1, width: '100%', background: 'var(--nb-divider)', marginBottom: 24 }}
+        />
 
         {search.isPending ? (
           <div role="status" aria-busy="true" aria-label={t('search.searching')}>
-            <div className="divide-y divide-line">
+            <div
+              style={{
+                display: 'grid',
+                gap: 24,
+                gridTemplateColumns:
+                  mode === 'channels' ? '1fr' : 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))',
+              }}
+            >
               {SKELETON_KEYS.map((key) =>
                 mode === 'channels' ? (
                   <ChannelRowSkeleton key={key} />
@@ -192,7 +231,11 @@ export function ResultsPage() {
             title={t('search.unavailableTitle')}
             message={translateError(t, search.error)}
             action={
-              <button type="button" className="btn-gold" onClick={() => search.refetch()}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => search.refetch()}
+              >
                 {t('common.tryAgain')}
               </button>
             }
@@ -203,14 +246,25 @@ export function ResultsPage() {
             title={t('search.emptyTitle', { query })}
             message={mode === 'channels' ? t('search.emptyChannels') : t('search.emptyVideos')}
             action={
-              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => navigate('/')}
+              >
                 {t('common.startOver')}
               </button>
             }
           />
         ) : (
           <>
-            <div className="divide-y divide-line">
+            <div
+              style={{
+                display: 'grid',
+                gap: mode === 'channels' ? 16 : 24,
+                gridTemplateColumns:
+                  mode === 'channels' ? '1fr' : 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))',
+              }}
+            >
               {mode === 'channels'
                 ? channels.map((channel) => <ChannelRow key={channel.id} channel={channel} />)
                 : videos.map((result) => <VideoRow key={result.id} result={result} />)}
@@ -222,10 +276,23 @@ export function ResultsPage() {
                 onClick={() => void search.fetchNextPage()}
               />
             ) : (
-              <div className="flex items-center justify-center gap-3 py-12 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/75">
-                <StarMark size={4} className="text-gold/45" />
+              <div
+                className="nisbet-mono"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 12,
+                  padding: '48px 0',
+                  fontSize: 9,
+                  letterSpacing: '0.26em',
+                  textTransform: 'uppercase',
+                  color: 'var(--nb-text-secondary)',
+                }}
+              >
+                <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
                 <span>{t('search.endOfResults')}</span>
-                <StarMark size={4} className="text-gold/45" />
+                <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
               </div>
             )}
           </>

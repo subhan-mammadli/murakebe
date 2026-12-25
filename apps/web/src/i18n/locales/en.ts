@@ -245,7 +245,7 @@ export const en = {
     backgroundPlayDescription:
       'Keep playing when you leave the app: the video stays in a small window (picture-in-picture) and the screen stays awake while playing.',
     appearanceRow: 'Theme',
-    appearanceDescription: 'Dark by default. Light keeps the same paper and gold.',
+    appearanceDescription: 'Mürekkep (dark) or Aharî (light). Colours come from the NISBET tokens.',
     playbackSection: 'Playback',
     defaultQuality: 'Default quality',
     defaultQualityDescription: 'Applied when a video opens. You can still change it in the player.',

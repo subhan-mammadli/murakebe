@@ -468,8 +468,6 @@ export const en = {
     refresh: 'Refresh',
     refreshing: 'Refreshing…',
     empty: 'The catalogue is empty for now. Refresh in a moment.',
-    expand: 'Show the full text',
-    collapse: 'Hide the extra text',
     sourceNote:
       'The catalogue is refreshed from the repository after 04:00 once a day; offline, the last saved copy is used. Opening an item is never sent anywhere.',
   },

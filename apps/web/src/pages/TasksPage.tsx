@@ -541,7 +541,7 @@ export function TasksPage() {
               type="button"
               onClick={() => setPastOpen((value) => !value)}
               aria-expanded={pastOpen}
-              className="flex min-h-8 w-full items-center gap-2 text-left"
+              className="flex w-full items-center gap-2 text-left"
             >
               <CalendarCheck
                 size={15}
@@ -591,10 +591,7 @@ export function TasksPage() {
 
         <p className="mt-8 text-center text-[11px] leading-relaxed text-muted/80">
           {t('tasks.localNote')}{' '}
-          <Link
-            to="/settings"
-            className="inline-flex min-h-8 items-center text-gold/80 underline underline-offset-2"
-          >
+          <Link to="/settings" className="text-gold/80 underline underline-offset-2">
             {t('common.settings')}
           </Link>
         </p>

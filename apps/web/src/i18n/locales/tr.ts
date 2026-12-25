@@ -466,8 +466,6 @@ export const tr = {
     refresh: 'Yenile',
     refreshing: 'Yenileniyor…',
     empty: 'Katalog şimdilik boş. Birazdan yenile.',
-    expand: 'Tam metni göster',
-    collapse: 'Fazla metni gizle',
     sourceNote:
       'Katalog günde bir kez 04:00’ten sonra depodan yenilenir; çevrimdışıyken son kayıtlı kopya kullanılır. Bir içeriği açman hiçbir yere gönderilmez.',
   },

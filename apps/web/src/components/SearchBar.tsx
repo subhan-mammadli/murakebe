@@ -141,7 +141,7 @@ export function SearchBar({
           aria-label={t('common.clearSearch')}
           className={cn(
             'grid shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg',
-            compact ? 'h-8 w-8' : 'h-8 w-8',
+            compact ? 'h-6 w-6' : 'h-8 w-8',
           )}
         >
           <X size={compact ? 13 : 15} strokeWidth={1.8} aria-hidden="true" />

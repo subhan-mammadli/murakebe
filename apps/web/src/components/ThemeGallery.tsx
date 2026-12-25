@@ -18,7 +18,7 @@ const INPUT =
   'w-full rounded-lg border border-line bg-surface/55 px-3.5 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40';
 
 const SMALL =
-  'inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
+  'inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
 
 const FONTS = ['cormorant', 'geist'] as const;
 const PATTERNS = ['girih', 'iznik', 'album', 'tezhip', 'none'] as const;

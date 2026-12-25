@@ -2,23 +2,6 @@
 
 ## Status
 
-- Website fully redesigned 2026-12-20: a live release badge (GitHub API,
-  static fallback), a 6-theme live preview (real palettes from
-  `builtin-themes.ts`), README-backed feature cards, Kids panel, poster
-  showcase, FAQ, SHA256SUMS line, refreshed screenshots (1600x900, Gece).
-  Overflow checked at 320/390/768/1440 widths: none.
-- Posters rendered with Electron at exact sizes (window at half size,
-  `--force-device-scale-factor=2`, zoom 0.5): `docs/og.png` (1200x630) and
-  `docs/poster-tall.png` (1080x1350). Source HTML lives in /tmp only; the PNGs
-  are the deliverable.
-- Touch targets grew again (search clear, spiritual expand, theme gallery
-  actions, tasks headers, playback "why", settings link in Tasks).
-- The site's version text tracks the published release (v0.1.5) until 0.1.6
-  is cut; download links use `releases/latest/download/...`, so files are
-  always the newest.
-
-## Status
-
 - README rewritten 2026-12-20 (`d6ae0ed`): "Why murakebe" now covers deep
   focus, boycott-supporting Muslims (reklamsız oynatma: no ad revenue goes to
   YouTube), GApps-free/old phones, weak computers (Lite, external fork) and

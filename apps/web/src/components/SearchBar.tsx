@@ -9,6 +9,8 @@ interface SearchBarProps {
   onSubmit: (query: string) => void;
   autoFocus?: boolean;
   compact?: boolean;
+  /** Large courtyard variant: 48px mobile / 56px desktop, chamfer-md. */
+  hero?: boolean;
   showShortcut?: boolean;
   className?: string;
   placeholder?: string;
@@ -24,6 +26,7 @@ export function SearchBar({
   onSubmit,
   autoFocus = false,
   compact = false,
+  hero = false,
   showShortcut = true,
   className,
   placeholder,
@@ -86,10 +89,10 @@ export function SearchBar({
         event.preventDefault();
         submit();
       }}
-      className={cn('nisbet-search w-full', compact ? 'h-10' : 'h-12', className)}
+      className={cn('nisbet-search w-full', hero && 'nisbet-search--hero', className)}
     >
       <Search
-        size={compact ? 15 : 17}
+        size={compact ? 15 : hero ? 19 : 17}
         strokeWidth={1.6}
         aria-hidden="true"
         style={{ flexShrink: 0, color: 'var(--nb-text-secondary)' }}
@@ -124,7 +127,7 @@ export function SearchBar({
           border: 0,
           outline: 'none',
           color: 'var(--nb-text-primary)',
-          fontSize: compact ? 13.5 : 15,
+          fontSize: compact ? 13.5 : hero ? 16 : 15,
         }}
       />
 

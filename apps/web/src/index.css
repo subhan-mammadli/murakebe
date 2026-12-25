@@ -169,10 +169,63 @@
   color: var(--nb-turkuaz);
 }
 
-[data-theme='ahari'] .gold-text {
+[data-theme="ahari"] .gold-text {
   color: #6e5727;
 }
 
-[data-theme='ahari'] .accent-text {
+[data-theme="ahari"] .accent-text {
   color: #086055;
+}
+
+/* Official logo gradient stops: bright on Mürekkep, deep on Aharî. */
+:root {
+  --logo-gold-hi: #dec074;
+  --logo-gold-lo: #c69d4b;
+  --logo-play: #3aa6a0;
+}
+
+[data-theme="ahari"] {
+  --logo-gold-hi: #8f7436;
+  --logo-gold-lo: #6e5727;
+  --logo-play: #086055;
+}
+
+/*
+ * Hero search variant: the courtyard's single focal control. Full 56px on
+ * desktop, 48px on mobile, 18px inline padding, chamfer-md (10px) with the
+ * 1px line eroded to 9.41px inside; focus paints the outer line turquoise
+ * (canonical .nisbet-search:focus-within).
+ */
+.nisbet-search--hero {
+  height: 48px;
+  padding: 1px 18px;
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px),
+    0 10px
+  );
+}
+
+.nisbet-search--hero::before {
+  clip-path: polygon(
+    9.41px 0,
+    calc(100% - 9.41px) 0,
+    100% 9.41px,
+    100% calc(100% - 9.41px),
+    calc(100% - 9.41px) 100%,
+    9.41px 100%,
+    0 calc(100% - 9.41px),
+    0 9.41px
+  );
+}
+
+@media (min-width: 768px) {
+  .nisbet-search--hero {
+    height: 56px;
+  }
 }

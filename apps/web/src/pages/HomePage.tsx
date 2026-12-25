@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { GirihPattern } from '@/components/GirihPattern';
-import { Chamfer, MurakebeLineMark, OctagonGauge } from '@/components/nisbet';
+import { Chamfer, MurakebeLogo, OctagonGauge } from '@/components/nisbet';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useHistory } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
 import { useNotes } from '@/lib/notes';
 import { upcomingToday, useDaySummary, useTasks } from '@/lib/tasks';
@@ -27,7 +26,6 @@ export function HomePage() {
   const summary = useDaySummary();
   const tasks = useTasks();
   const upcoming = upcomingToday(summary.today);
-  const history = useHistory();
   const notes = useNotes();
   const words = useWords();
   const reviewWords = useWordReview();
@@ -51,16 +49,6 @@ export function HomePage() {
   const latestWordArabic = latestWord
     ? ARABIC_SCRIPT.test(latestWord.term) || ARABIC_SCRIPT.test(latestWord.meaning)
     : false;
-
-  const unfinished = history.find(
-    (entry) =>
-      entry.positionSeconds >= 10 &&
-      (entry.durationSeconds == null || entry.positionSeconds < entry.durationSeconds - 15),
-  );
-  const unfinishedPercent =
-    unfinished?.durationSeconds && unfinished.durationSeconds > 0
-      ? Math.min(100, Math.round((unfinished.positionSeconds / unfinished.durationSeconds) * 100))
-      : null;
 
   const isTr = i18n.language.startsWith('tr');
 
@@ -102,7 +90,7 @@ export function HomePage() {
                 alignItems: 'center',
               }}
             >
-              <MurakebeLineMark size={84} />
+              <MurakebeLogo size={80} />
               <h1
                 style={{
                   margin: '18px 0 0',
@@ -138,13 +126,12 @@ export function HomePage() {
               }}
             >
               {t('app.tagline')}{' '}
-              <span className="accent-text">
-                {isTr ? 'Gürültüsüz.' : 'Without the noise.'}
-              </span>
+              <span className="accent-text">{isTr ? 'Gürültüsüz.' : 'Without the noise.'}</span>
             </p>
 
             <div style={{ marginTop: 32 }}>
               <SearchBar
+                hero
                 onSubmit={search}
                 autoFocus={canAutoFocus}
                 placeholder={t('search.placeholderLink')}
@@ -173,99 +160,6 @@ export function HomePage() {
                 </button>
               ))}
             </div>
-
-            {unfinished ? (
-              <Link
-                to={`/watch/${unfinished.id}`}
-                style={{
-                  display: 'block',
-                  marginTop: 24,
-                  textAlign: 'start',
-                  textDecoration: 'none',
-                }}
-              >
-                <Chamfer
-                  c={10}
-                  line="var(--nb-hairline-slate)"
-                  surface="var(--nb-bg-elevated)"
-                  innerClassName="px-4 py-3"
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-                    <span
-                      style={{
-                        width: 96,
-                        aspectRatio: '16 / 9',
-                        flexShrink: 0,
-                        overflow: 'hidden',
-                        background: 'var(--nb-bg-recessed)',
-                        clipPath:
-                          'polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)',
-                      }}
-                    >
-                      {unfinished.thumbnail ? (
-                        <img
-                          src={unfinished.thumbnail}
-                          alt=""
-                          loading="lazy"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : null}
-                    </span>
-                    <span style={{ minWidth: 0, flex: 1 }}>
-                      <span
-                        className="accent-text nisbet-overline"
-                        style={{ display: 'block' }}
-                      >
-                        {isTr ? 'KALDIĞIN YERDEN' : 'CONTINUE'}
-                      </span>
-                      <span
-                        style={{
-                          display: 'block',
-                          marginTop: 4,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          fontSize: 14,
-                          fontWeight: 600,
-                          color: 'var(--nb-text-primary)',
-                        }}
-                      >
-                        {unfinished.title}
-                      </span>
-                      {unfinishedPercent != null ? (
-                        <span
-                          className="nisbet-progress"
-                          style={
-                            {
-                              display: 'block',
-                              marginTop: 10,
-                              '--nb-progress': `${unfinishedPercent}%`,
-                            } as React.CSSProperties
-                          }
-                        >
-                          <span />
-                        </span>
-                      ) : null}
-                    </span>
-                    <span
-                      className="nisbet-media-play"
-                      aria-hidden="true"
-                      style={{ width: 40, height: 40, flexShrink: 0 }}
-                    >
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </span>
-                  </div>
-                </Chamfer>
-              </Link>
-            ) : null}
           </div>
         </div>
 
@@ -301,7 +195,7 @@ export function HomePage() {
                 <OctagonGauge
                   size={96}
                   value={todayPercent}
-                  label={`%${todayPercent}`}
+                  label={isTr ? `%${todayPercent}` : `${todayPercent}%`}
                   caption={t('tasks.todayCard').toUpperCase()}
                 />
                 <div style={{ minWidth: 0 }}>
@@ -332,7 +226,7 @@ export function HomePage() {
                 type="button"
                 onClick={() => navigate('/tasks')}
                 className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
-                style={{ marginTop: 'auto', paddingTop: 8, alignSelf: 'flex-start' }}
+                style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
               >
                 <span>{t('tasks.nav')}</span>
               </button>
@@ -348,9 +242,20 @@ export function HomePage() {
             innerClassName="px-5 py-5"
           >
             <div style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
-              <p className="nisbet-overline" style={{ margin: '0 0 16px' }}>
-                {`02 / ${t('notes.nav').toUpperCase()}`}
-              </p>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <p className="nisbet-overline" style={{ margin: 0 }}>
+                  {`02 / ${t('notes.nav').toUpperCase()}`}
+                </p>
+                <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+              </div>
               {latestNote ? (
                 <>
                   <p
@@ -388,7 +293,7 @@ export function HomePage() {
               <Link
                 to="/notes"
                 className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
-                style={{ marginTop: 'auto', paddingTop: 8, alignSelf: 'flex-start' }}
+                style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
               >
                 <span>{t('notes.nav')}</span>
               </Link>
@@ -477,13 +382,13 @@ export function HomePage() {
                 </>
               ) : (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--nb-text-secondary)' }}>
-                  {t('words.empty')}
+                  {t('home.wordsEmpty')}
                 </p>
               )}
               <Link
                 to="/words"
                 className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
-                style={{ marginTop: 'auto', paddingTop: 8, alignSelf: 'flex-start' }}
+                style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
               >
                 <span>{t('words.nav')}</span>
               </Link>

@@ -29,6 +29,7 @@ export const tr = {
     label: 'Bölümler',
   },
   home: {
+    wordsEmpty: 'Eklemek için dokun.',
     suggestionEyebrow: 'Aramayı dene',
     suggestion1: 'derin çalışma',
     suggestion2: 'konferanslar',

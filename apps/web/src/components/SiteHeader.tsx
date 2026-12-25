@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { LanguageMenu } from '@/components/LanguageMenu';
-import { MurakebeOctagonMark, Octagon } from '@/components/nisbet';
+import { MurakebeLogo } from '@/components/nisbet';
 import { isKidsEdition } from '@/lib/native';
 import { toggleThemeMode, useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -30,9 +30,7 @@ export function Brand({ className }: { className?: string }) {
       className={cn('nisbet-nav-brand shrink-0', className)}
       style={{ textDecoration: 'none' }}
     >
-      <Octagon size={30} fill="var(--nb-bg-recessed)" stroke="var(--nb-altin)">
-        <MurakebeOctagonMark size={17} />
-      </Octagon>
+      <MurakebeLogo size={30} />
       <span>MURAKEBE{kids ? <span style={{ color: 'var(--nb-turkuaz)' }}> KIDS</span> : null}</span>
       {kids ? null : (
         <span className="nisbet-arabic-ui hidden lg:inline" lang="ar" dir="rtl">

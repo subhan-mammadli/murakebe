@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
 
 /**
  * NISBET primitives, following `adapters/web.md` sections 4-5.
@@ -254,38 +254,47 @@ export function OctagonGauge({
 }
 
 /**
- * The murakebe line mark: a double octagon ring in gold, an eight-point star
- * outline in turquoise, and the play triangle at the centre. Lines, not
- * fills, so it stays legible from 16px to hero size.
+ * The official murakebe emblem (transparent interior only; the rounded app
+ * icon square is never drawn in the web UI). Gradient stops read CSS
+ * variables so the mark stays legible on Aharî paper: dark values on
+ * Mürekkep, deep gold/turquoise on Aharî (see index.css).
  */
-export function MurakebeLineMark({ size = 40 }: { size?: number }) {
+export function MurakebeLogo({ size = 30 }: { size?: number }) {
+  const uid = useId().replace(/:/g, '');
+  const goldId = `murakebe-gold-${uid}`;
   return (
-    <svg viewBox="0 0 96 96" width={size} height={size} aria-hidden="true">
-      <polygon
-        points="35.9,4 60.1,4 92,35.9 92,60.1 60.1,92 35.9,92 4,60.1 4,35.9"
-        fill="none"
-        stroke="var(--nb-altin)"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <polygon
-        points="39.5,12 56.5,12 84,39.5 84,56.5 56.5,84 39.5,84 12,56.5 12,39.5"
-        fill="none"
-        stroke="var(--nb-altin)"
-        strokeWidth="1"
-        opacity="0.45"
-        strokeLinejoin="round"
-      />
-      <g transform="translate(24 24) scale(0.5)">
+    <svg
+      viewBox="136 69 280 293"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+      style={{ display: 'block' }}
+    >
+      <defs>
+        <linearGradient id={goldId} x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style={{ stopColor: 'var(--logo-gold-hi, #DEC074)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--logo-gold-lo, #C69D4B)' }} />
+        </linearGradient>
+      </defs>
+      <g transform="translate(4, 0)">
+        <g fill={`url(#${goldId})`}>
+          <rect x="241" y="77" width="30" height="30" />
+          <rect x="241" y="77" width="30" height="30" transform="rotate(45 256 92)" />
+        </g>
         <path
-          d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z"
-          fill="none"
-          stroke="var(--nb-turkuaz)"
-          strokeWidth="3.2"
-          strokeLinejoin="round"
+          d="M 256 114 C 278 152, 368 172, 368 240 L 368 342 L 350 354 L 350 242 C 350 184, 274 166, 256 140 C 238 166, 162 184, 162 242 C 162 264, 163 282, 165 296 C 150 276, 144 258, 144 240 C 144 172, 234 152, 256 114 Z"
+          fill={`url(#${goldId})`}
+        />
+        <path
+          d="M 196 122 A 160 160 0 1 0 404 310 A 148 148 0 1 1 196 122 Z"
+          fill={`url(#${goldId})`}
+        />
+        <path
+          d="M 222 228 L 222 304 Q 222 316, 232.3 310 L 297.7 272 Q 308 266, 297.7 260 L 232.3 222 Q 222 216, 222 228 Z"
+          fill="var(--logo-play, #3AA6A0)"
         />
       </g>
-      <path d="M43 40 L57 48 L43 56 Z" fill="var(--nb-altin)" />
     </svg>
   );
 }

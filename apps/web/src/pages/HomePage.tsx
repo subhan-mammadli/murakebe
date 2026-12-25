@@ -67,7 +67,7 @@ export function HomePage() {
         }}
       >
         <div style={{ position: 'relative' }}>
-          <DomeFiligree />
+          <HeroGirih />
 
           <div
             style={{
@@ -79,7 +79,7 @@ export function HomePage() {
             }}
           >
             <p className="nisbet-overline" style={{ margin: 0 }}>
-              {isTr ? 'MURAKEBE // YEREL ÖNCELİKLİ' : 'MURAKEBE // LOCAL FIRST'}
+              {isTr ? 'YEREL ÖNCELİKLİ İSTEMCİ' : 'LOCAL-FIRST CLIENT'}
             </p>
 
             <div
@@ -287,7 +287,7 @@ export function HomePage() {
                 </>
               ) : (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--nb-text-secondary)' }}>
-                  {t('notes.pastEmpty')}
+                  {t('home.notesEmpty')}
                 </p>
               )}
               <Link
@@ -401,37 +401,25 @@ export function HomePage() {
 }
 
 /**
- * Dome filigree behind the courtyard: concentric octagons and rotated squares
- * at 4 percent, frameless and inert. It never carries a label.
+ * Hero atmosphere: the canonical 120px girih lattice (.nisbet-bg-girih)
+ * masked radially so it dissolves toward the edges — no frame, no label,
+ * nothing crossing the text.
  */
-function DomeFiligree() {
+function HeroGirih() {
+  const mask =
+    'radial-gradient(ellipse 65% 55% at 50% 34%, black 0%, transparent 72%)';
   return (
-    <svg
+    <div
       aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 400 400"
-      preserveAspectRatio="xMidYMid meet"
+      className="nisbet-bg-girih"
       style={{
         position: 'absolute',
-        insetInlineStart: '50%',
-        top: '-4%',
-        width: 'min(680px, 130%)',
-        aspectRatio: '1 / 1',
-        transform: 'translateX(-50%)',
-        opacity: 0.04,
-        pointerEvents: 'none',
+        inset: 0,
         zIndex: 0,
+        pointerEvents: 'none',
+        maskImage: mask,
+        WebkitMaskImage: mask,
       }}
-    >
-      <g fill="none" stroke="var(--nb-altin)" strokeWidth="1">
-        <polygon points="121,10 279,10 390,121 390,279 279,390 121,390 10,279 10,121" />
-        <polygon points="138,50 262,50 350,138 350,262 262,350 138,350 50,262 50,138" />
-        <polygon points="200,30 370,200 200,370 30,200" />
-        <polygon points="65,65 335,65 335,335 65,335" />
-        <g transform="translate(100 100) scale(2.0833)">
-          <path d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z" />
-        </g>
-      </g>
-    </svg>
+    />
   );
 }

@@ -244,3 +244,43 @@
 .nisbet-bottom-nav-item {
   border-radius: 0;
 }
+
+/*
+ * Hero search on the gold axis: a quiet antique-gold outer line by default,
+ * turquoise only while focused. The compact header search keeps the slate
+ * hairline from nisbet.css.
+ */
+.nisbet-search--hero {
+  background: rgba(197, 168, 98, 0.28);
+}
+
+[data-theme='ahari'] .nisbet-search--hero {
+  background: rgba(143, 116, 54, 0.35);
+}
+
+.nisbet-search--hero:focus-within {
+  background: var(--nb-turkuaz);
+}
+
+[data-theme='ahari'] .nisbet-search--hero:focus-within {
+  background: #086055;
+}
+
+/*
+ * Calm ghost icon buttons in the navbar: transparent at rest, a faint
+ * surface wash on hover/focus only. The canonical --icon fill (surface)
+ * would shout next to the ghost language button.
+ */
+.nisbet-nav .nisbet-btn--icon {
+  background: transparent;
+}
+
+.nisbet-nav .nisbet-btn--icon:hover {
+  background: rgba(139, 155, 180, 0.1);
+  color: var(--nb-text-primary);
+}
+
+.nisbet-nav .nisbet-btn--icon:focus-visible {
+  background: rgba(139, 155, 180, 0.16);
+  color: var(--nb-text-primary);
+}

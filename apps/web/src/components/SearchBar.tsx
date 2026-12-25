@@ -87,7 +87,7 @@ export function SearchBar({
         submit();
       }}
       className={cn(
-        'group relative flex w-full items-center rounded-none border border-gold/25 bg-surface/75 backdrop-blur-md transition-all duration-200',
+        'group relative flex w-full items-center rounded-full border border-gold/25 bg-surface/75 backdrop-blur-md transition-all duration-200',
         'focus-within:border-gold/60 focus-within:bg-surface-2 focus-within:shadow-[0_0_0_4px_var(--gold-soft)]',
         compact ? 'h-10 gap-2 pl-3.5 pr-2' : 'h-14 gap-3 pl-5 pr-3',
         className,
@@ -140,7 +140,7 @@ export function SearchBar({
           }}
           aria-label={t('common.clearSearch')}
           className={cn(
-            'grid shrink-0 place-items-center rounded-none text-muted transition-colors hover:bg-surface-2 hover:text-fg',
+            'grid shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg',
             compact ? 'h-8 w-8' : 'h-8 w-8',
           )}
         >

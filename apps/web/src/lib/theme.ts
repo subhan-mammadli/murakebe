@@ -38,39 +38,6 @@ function builtin(id: string | null | undefined): Theme | null {
   return BUILTIN_THEMES.find((theme) => theme.id === id) ?? null;
 }
 
-/**
- * Theme ids that existed before NISBET. Their mode decides the replacement:
- * dark themes become Mürekkep, light themes Aharî.
- */
-const LEGACY_MODE: Record<string, 'light' | 'dark'> = {
-  gece: 'dark',
-  modern: 'dark',
-  'saray-gecesi': 'dark',
-  dark: 'dark',
-  saray: 'light',
-  cini: 'light',
-  album: 'light',
-  light: 'light',
-};
-
-function migrateId(id: string | null | undefined): string | null {
-  if (!id) return null;
-  if (builtin(id)) return id;
-  const mode = LEGACY_MODE[id];
-  if (!mode) return id;
-  return mode === 'light' ? LIGHT_THEME_ID : DARK_THEME_ID;
-}
-
-/** Old packages carried a font, pattern and ornament vocabulary that no longer exists. */
-function migratePackage(value: unknown): unknown {
-  if (!value || typeof value !== 'object') return value;
-  const item = { ...(value as Record<string, unknown>) };
-  item.font = 'nisbet';
-  item.pattern = item.pattern === 'none' ? 'none' : 'girih';
-  item.ornament = item.ornament === 'none' ? 'none' : 'hairline';
-  return item;
-}
-
 function readCustom(): Theme[] {
   if (typeof localStorage === 'undefined') return [];
   try {
@@ -81,7 +48,7 @@ function readCustom(): Theme[] {
     const seen = new Set(BUILTIN_THEMES.map((theme) => theme.id));
     const themes: Theme[] = [];
     for (const item of parsed) {
-      const theme = ThemeSchema.safeParse(migratePackage(item));
+      const theme = ThemeSchema.safeParse(item);
       if (!theme.success || seen.has(theme.data.id)) continue;
       seen.add(theme.data.id);
       themes.push(theme.data);
@@ -95,7 +62,10 @@ function readCustom(): Theme[] {
 
 function readActive(): Theme {
   if (typeof localStorage === 'undefined') return builtin(DEFAULT_THEME_ID) as Theme;
-  const stored = migrateId(readStored(THEME_STORAGE_KEY));
+  const stored = readStored(THEME_STORAGE_KEY);
+  // Migration from the old dark/light switch.
+  if (stored === 'light') return builtin(LIGHT_THEME_ID) as Theme;
+  if (stored === 'dark') return builtin(DARK_THEME_ID) as Theme;
   const custom = readCustom();
   return (
     builtin(stored) ??
@@ -162,10 +132,7 @@ const COLOR_VARIABLES: Record<keyof Theme['colors'], string> = {
 export function applyTheme(theme: Theme): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  // NISBET's runtime keys on the theme name; the app also keeps the plain
-  // light/dark mode for the Android status bar.
-  root.dataset.theme = theme.mode === 'light' ? 'ahari' : 'murekkep';
-  root.dataset.themeMode = theme.mode;
+  root.dataset.theme = theme.mode;
   root.dataset.themeId = theme.id;
   root.dataset.themeFont = theme.font;
   root.dataset.themePattern = theme.pattern;
@@ -206,7 +173,7 @@ export function toggleThemeMode(): void {
   }
   const preferred = nextMode === 'light' ? LIGHT_THEME_ID : DARK_THEME_ID;
   const theme =
-    builtin(migrateId(remembered)) ??
+    builtin(remembered) ??
     state.custom.find((item) => item.id === remembered && item.mode === nextMode) ??
     builtin(preferred) ??
     BUILTIN_THEMES.find((item) => item.mode === nextMode);

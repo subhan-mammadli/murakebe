@@ -19,7 +19,7 @@ export function SettingsHero() {
     <header className="relative">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <Medallion className="shrink-0">
-          <span className="grid h-16 w-16 place-items-center rounded-none bg-surface/60 text-gold sm:h-20 sm:w-20">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-surface/60 text-gold sm:h-20 sm:w-20">
             <span className="font-serif text-[26px] leading-none sm:text-[32px]">م</span>
           </span>
         </Medallion>
@@ -51,7 +51,7 @@ export function SettingsHero() {
             type="button"
             onClick={() => void refreshKids()}
             disabled={kids.syncing}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-none border border-gold/35 px-3 py-1 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-gold/10 hover:text-fg disabled:opacity-60"
           >
             {kids.syncing ? (
               <Loader2 size={10} className="animate-spin" aria-hidden="true" />

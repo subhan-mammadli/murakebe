@@ -284,16 +284,13 @@ importers:
       '@capacitor/status-bar':
         specifier: ^9.0.2
         version: 9.0.2(@capacitor/core@9.2.0)
-      '@fontsource-variable/inter':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource-variable/jetbrains-mono':
+      '@fontsource-variable/geist':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/amiri':
+      '@fontsource/cormorant-garamond':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/ibm-plex-sans-arabic':
+      '@fontsource/noto-naskh-arabic':
         specifier: ^5.3.1
         version: 5.3.1
       '@murakebe/shared':
@@ -707,17 +704,14 @@ packages:
   '@fastify/static@11.0.0':
     resolution: {integrity: sha512-QCa8K1wesN35bBXnI0zmXJWjUoisrTtiaXJpbGBUjWH6vATzQ9B0Z4GVjmoF08N7CtLHAOvUWzpUqxrFIJBuMQ==}
 
-  '@fontsource-variable/inter@5.3.2':
-    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+  '@fontsource-variable/geist@5.3.1':
+    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
-  '@fontsource-variable/jetbrains-mono@5.3.1':
-    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+  '@fontsource/cormorant-garamond@5.3.1':
+    resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
 
-  '@fontsource/amiri@5.3.1':
-    resolution: {integrity: sha512-WJyNWpCMseN5D6Mazjw+4uomW6pf5dceZ4s+O8Rgpx1a1wrUxphOltmY9PYvuQWULWPKu5bswfmcX+vD5uRKVQ==}
-
-  '@fontsource/ibm-plex-sans-arabic@5.3.1':
-    resolution: {integrity: sha512-MGCFBnmbHH3AAsJCVVQE6MteuXGHhTub4RiRkgWog/Gqso7U1tGVQfH7Y6QgxKaF5am/b3i4g1wMvA/OpKuafw==}
+  '@fontsource/noto-naskh-arabic@5.3.1':
+    resolution: {integrity: sha512-1EDpVBD2S+vjh4UdIJl4rzV6365vvSxhmawTvRAiDWTyQMQtbA4FlDJDe8v+j1Ai24rbjyhmh0baESnrSYBrJA==}
 
   '@ionic/cli-framework-output@2.2.8':
     resolution: {integrity: sha512-TshtaFQsovB4NWRBydbNFawql6yul7d5bMiW1WYYf17hd99V6xdDdk3vtF51bw6sLkxON3bDQpWsnUc9/hVo3g==}
@@ -3121,13 +3115,11 @@ snapshots:
       fastq: 1.20.3
       glob: 14.0.9
 
-  '@fontsource-variable/inter@5.3.2': {}
+  '@fontsource-variable/geist@5.3.1': {}
 
-  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+  '@fontsource/cormorant-garamond@5.3.1': {}
 
-  '@fontsource/amiri@5.3.1': {}
-
-  '@fontsource/ibm-plex-sans-arabic@5.3.1': {}
+  '@fontsource/noto-naskh-arabic@5.3.1': {}
 
   '@ionic/cli-framework-output@2.2.8(supports-color@7.2.0)':
     dependencies:

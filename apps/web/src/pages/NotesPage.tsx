@@ -1,4 +1,4 @@
-import { BookMarked, Check, ChevronDown, Trash2 } from 'lucide-react';
+import { BookMarked, Check, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -110,7 +110,7 @@ export function NotesPage() {
                       setText('');
                       setSaved(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
                   >
                     <Trash2 size={11} strokeWidth={2} aria-hidden="true" />
                     {t('notes.removeToday')}

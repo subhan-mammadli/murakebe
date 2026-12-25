@@ -25,7 +25,7 @@ const INPUT =
   'w-full rounded-lg border border-line bg-surface/55 px-3.5 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40';
 
 const SECONDARY =
-  'inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
+  'inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
 
 interface Preview {
   hidden: number;
@@ -265,7 +265,7 @@ export function ParentPanel() {
           {rules.map((rule) => (
             <li
               key={rule}
-              className="inline-flex items-center gap-1.5 rounded-none border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
             >
               <span>{rule}</span>
               <button
@@ -273,7 +273,7 @@ export function ParentPanel() {
                 onClick={() => removeRule(rule)}
                 aria-label={t('parent.remove', { rule })}
                 title={t('parent.remove', { rule })}
-                className="grid h-5 w-5 place-items-center rounded-none text-faint transition-colors hover:bg-surface hover:text-danger"
+                className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
               >
                 <X size={11} strokeWidth={2} aria-hidden="true" />
               </button>
@@ -319,7 +319,7 @@ export function ParentPanel() {
             {channels.map((channel) => (
               <li
                 key={channel.id}
-                className="inline-flex items-center gap-1.5 rounded-none border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/55 py-1 pl-3 pr-1.5 text-[12px] text-fg"
               >
                 <span>{channel.name}</span>
                 <button
@@ -330,7 +330,7 @@ export function ParentPanel() {
                   }}
                   aria-label={t('parent.removeChannel', { channel: channel.name })}
                   title={t('parent.removeChannel', { channel: channel.name })}
-                  className="grid h-5 w-5 place-items-center rounded-none text-faint transition-colors hover:bg-surface hover:text-danger"
+                  className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
                 >
                   <X size={11} strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -392,7 +392,7 @@ export function ParentPanel() {
         <button
           type="button"
           onClick={reset}
-          className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
         >
           <RotateCcw size={12} strokeWidth={1.8} aria-hidden="true" />
           {t('parent.reset')}

@@ -143,7 +143,7 @@ export function ResultsPage() {
           <div
             role="tablist"
             aria-label={t('search.typeLabel')}
-            className="inline-flex rounded-none border border-line bg-surface/55 p-0.5"
+            className="inline-flex rounded-full border border-line bg-surface/55 p-0.5"
           >
             {modes.map((item) => (
               <button
@@ -153,10 +153,8 @@ export function ResultsPage() {
                 aria-selected={mode === item.value}
                 onClick={() => switchMode(item.value)}
                 className={cn(
-                  'rounded-none px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
-                  mode === item.value
-                    ? 'bg-gold text-[var(--nb-on-accent)]'
-                    : 'text-muted hover:text-fg',
+                  'rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
+                  mode === item.value ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
                 )}
               >
                 {item.label}

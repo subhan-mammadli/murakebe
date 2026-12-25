@@ -39,7 +39,7 @@ const INPUT =
   'w-full rounded-lg border border-line bg-surface/55 px-3.5 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40';
 
 const SECONDARY =
-  'inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
+  'inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright';
 
 const CARD = 'plaque relative rounded-[16px] p-5 sm:p-6';
 
@@ -97,9 +97,9 @@ function TaskRow({
         aria-label={task.done ? t('tasks.markOpen') : t('tasks.markDone')}
         aria-pressed={task.done}
         className={cn(
-          'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-none border transition-colors',
+          'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors',
           task.done
-            ? 'border-gold/60 bg-gold text-[var(--nb-on-accent)]'
+            ? 'border-gold/60 bg-gold/90 text-[#0b0f14]'
             : 'border-line-strong text-transparent hover:border-gold/50 hover:text-gold/50',
         )}
       >
@@ -122,7 +122,7 @@ function TaskRow({
         ) : null}
         <div className="mt-1 flex flex-wrap items-center gap-2 text-[10.5px] tracking-wide text-faint">
           {task.carriedFrom ? (
-            <span className="rounded-none border border-gold/25 bg-gold/[0.06] px-2 py-0.5 text-gold/85">
+            <span className="rounded-full border border-gold/25 bg-gold/[0.06] px-2 py-0.5 text-gold/85">
               {t('tasks.carriedFrom', { date: formatDay(task.carriedFrom, locale) })}
             </span>
           ) : null}
@@ -133,7 +133,7 @@ function TaskRow({
             </span>
           ) : null}
           {task.time ? (
-            <label className="inline-flex items-center gap-1 rounded-none border border-line px-2 py-0.5 text-gold/85">
+            <label className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-gold/85">
               <Clock size={9} strokeWidth={2} aria-hidden="true" />
               <input
                 type="time"
@@ -188,7 +188,7 @@ function TaskRow({
         onClick={onRemove}
         aria-label={t('tasks.remove')}
         title={t('tasks.remove')}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-none text-faint opacity-70 transition-colors hover:bg-surface-2 hover:text-danger group-hover:opacity-100"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-faint opacity-70 transition-colors hover:bg-surface-2 hover:text-danger group-hover:opacity-100"
       >
         <Trash2 size={13} strokeWidth={1.8} aria-hidden="true" />
       </button>
@@ -211,7 +211,7 @@ function RoutineRow({
       <span
         aria-hidden="true"
         className={cn(
-          'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-none border',
+          'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border',
           routine.active ? 'border-gold/50 text-gold' : 'border-line text-faint',
         )}
       >
@@ -238,7 +238,7 @@ function RoutineRow({
         onClick={onRemove}
         aria-label={t('tasks.removeRoutine')}
         title={t('tasks.removeRoutine')}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-none text-faint transition-colors hover:bg-surface-2 hover:text-danger"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-surface-2 hover:text-danger"
       >
         <Trash2 size={13} strokeWidth={1.8} aria-hidden="true" />
       </button>
@@ -314,7 +314,7 @@ function RoutineForm() {
                   )
                 }
                 className={cn(
-                  'rounded-none border px-2.5 py-1 text-[11px] transition-colors',
+                  'rounded-full border px-2.5 py-1 text-[11px] transition-colors',
                   active
                     ? 'border-gold/50 bg-gold/10 text-gold-bright'
                     : 'border-line text-muted hover:text-fg',

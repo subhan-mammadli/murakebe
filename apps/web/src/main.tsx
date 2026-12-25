@@ -1,7 +1,8 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/jetbrains-mono';
-import '@fontsource/amiri/arabic-400.css';
-import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+import '@fontsource-variable/geist';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/noto-naskh-arabic/arabic-500.css';
 
 import './index.css';
 import '@/i18n';

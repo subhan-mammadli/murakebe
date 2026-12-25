@@ -2,20 +2,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { MARK_PATHS } from '@/components/MurakebeMark';
+import { Arch } from '@/components/Arch';
 import { GirihPattern } from '@/components/GirihPattern';
-import { ChamferFrame, Octagon } from '@/components/nisbet';
+import { StarDivider } from '@/components/Ornament';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
+import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { searchTarget } from '@/lib/links';
 import { upcomingToday, useDaySummary, useTasks } from '@/lib/tasks';
 
-/**
- * Home: one focal point (the mark and the search), a quiet ink field, and the
- * NISBET structure instead of arches or ornaments. Everything is chamfered,
- * the only circle is the status dot.
- */
 export function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -39,106 +35,103 @@ export function HomePage() {
       <GirihPattern />
       <SiteHeader bordered={false} />
 
-      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pb-16 pt-6 sm:px-8 sm:pb-20">
-        <div className="animate-rise w-full max-w-[720px]">
-          <ChamferFrame
-            c={14}
-            double
-            line="var(--nb-hairline)"
-            surface="var(--nb-bg-elevated)"
-            innerClassName="px-6 py-10 sm:px-12 sm:py-14"
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[44%] h-[32rem] w-[46rem] max-w-[120vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,var(--lapis),transparent_68%)] opacity-[0.18] blur-3xl"
+      />
+
+      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pb-16 pt-4 sm:px-8 sm:pb-20">
+        <div className="animate-rise relative flex w-full max-w-[700px] flex-col items-center">
+          <Arch
+            className="absolute left-1/2 top-1/2 h-[min(90vh,720px)] w-[min(92vw,540px)] -translate-x-1/2 -translate-y-1/2 text-gold/40"
+            strokeWidth={1.1}
+          />
+
+          <p
+            dir="rtl"
+            lang="ar"
+            className="arabic-mark relative z-10 text-[20px] text-gold/90 sm:text-[23px]"
           >
-            <div className="flex flex-col items-center text-center">
-              <span className="nb-overline">01 / MİHRAP</span>
+            محراب
+          </p>
 
-              <Octagon
-                size={64}
-                fill="var(--nb-bg-recessed)"
-                stroke="var(--nb-altin)"
-                className="mt-7"
-              >
-                <svg viewBox="0 0 96 96" width={34} height={34} aria-hidden="true">
-                  <path d={MARK_PATHS.COMPACT} fill="var(--nb-altin)" strokeLinejoin="round" />
-                  <path d={MARK_PATHS.PLAY} fill="var(--nb-turkuaz)" />
-                </svg>
-              </Octagon>
+          <StarDivider className="relative z-10 mt-4 w-full max-w-[280px]" starSize={5} />
 
-              <h1 className="wordmark mt-6 text-fg">MURAKEBE</h1>
+          <h1 className="wordmark relative z-10 mt-5 text-fg sm:mt-6">murakebe</h1>
 
-              <p
-                lang="ar"
-                dir="rtl"
-                className="arabic-mark mt-3 text-[22px] text-[var(--nb-gold-text)]"
-              >
-                مراقبة
-              </p>
+          <p className="tagline relative z-10 mt-5 text-center sm:mt-6">{t('app.tagline')}</p>
 
-              <p className="tagline mt-4">{t('app.tagline')}</p>
+          <div className="relative z-10 mt-10 w-full sm:mt-12">
+            <SearchBar
+              onSubmit={search}
+              autoFocus={canAutoFocus}
+              placeholder={t('search.placeholderLink')}
+            />
+          </div>
 
-              <div className="mt-8 w-full">
-                <SearchBar
-                  onSubmit={search}
-                  autoFocus={canAutoFocus}
-                  placeholder={t('search.placeholderLink')}
-                />
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                {suggestions.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => search(chip)}
-                    className="nb-frame nb-frame-xs nb-frame--recessed px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-fg transition-colors hover:text-[var(--gold)]"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => navigate('/tasks')}
-                className="nb-frame nb-frame-sm nb-frame--card mt-8 flex w-full max-w-[460px] items-center gap-3 px-4 py-3 text-left transition-colors hover:[--nb-frame-fill:var(--nb-bg-recessed)]"
-              >
-                <Octagon size={32} fill="var(--nb-bg-recessed)" stroke="var(--nb-hairline)">
-                  <span className="nisbet-status-dot nisbet-status-dot--gold" />
-                </Octagon>
-                <span className="min-w-0 flex-1">
-                  <span className="nb-overline nb-overline--accent block text-[9px]">
-                    {t('tasks.todayCard')}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[12.5px] text-fg-soft">
-                    {summary.remaining > 0
-                      ? t('tasks.summary', { count: summary.remaining })
-                      : tasks.tasks.length > 0
-                        ? t('tasks.allDone')
-                        : t('tasks.todayCardEmpty')}
-                  </span>
-                </span>
-                {upcoming[0] ? (
-                  <span className="hidden max-w-[190px] shrink-0 items-center gap-1.5 truncate font-mono text-[10.5px] text-[var(--gold)] sm:flex">
-                    <span className="tabular-nums">{upcoming[0].time}</span>
-                    {upcoming[0].title}
-                  </span>
-                ) : summary.today[0] ? (
-                  <span className="hidden max-w-[180px] truncate text-[11.5px] text-fg/85 sm:block">
-                    {summary.today[0].title}
-                  </span>
-                ) : null}
-              </button>
+          <div className="relative z-10 mt-7 flex w-full flex-col items-center gap-3">
+            <p className="eyebrow text-[9px] text-faint/80">{t('home.suggestionEyebrow')}</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:gap-x-7">
+              {suggestions.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => search(chip)}
+                  className="group flex items-center gap-2 text-[12.5px] text-muted transition-colors duration-200 hover:text-fg"
+                >
+                  <StarMark
+                    size={6}
+                    className="text-gold/60 transition-colors duration-200 group-hover:text-gold"
+                  />
+                  <span className="max-w-[13rem] truncate">{chip}</span>
+                </button>
+              ))}
             </div>
-          </ChamferFrame>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/tasks')}
+            className="plaque relative z-10 mt-9 flex w-full max-w-[440px] items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:border-gold/40"
+          >
+            <span className="medallion grid h-9 w-9 shrink-0 place-items-center">
+              <span className="grid h-full w-full place-items-center rounded-full bg-gold/10 text-gold">
+                <StarMark size={6} />
+              </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-faint">
+                {t('tasks.todayCard')}
+              </span>
+              <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+                {summary.remaining > 0
+                  ? t('tasks.summary', { count: summary.remaining })
+                  : tasks.tasks.length > 0
+                    ? t('tasks.allDone')
+                    : t('tasks.todayCardEmpty')}
+              </span>
+            </span>
+            {upcoming[0] ? (
+              <span className="hidden max-w-[190px] shrink-0 items-center gap-1.5 truncate text-[11.5px] text-gold/85 sm:flex">
+                <span className="tabular-nums text-gold/70">{upcoming[0].time}</span>
+                {upcoming[0].title}
+              </span>
+            ) : summary.today[0] ? (
+              <span className="hidden max-w-[180px] truncate text-[11.5px] text-fg/85 sm:block">
+                {summary.today[0].title}
+              </span>
+            ) : null}
+          </button>
         </div>
       </main>
 
       <footer className="relative z-10 flex flex-col items-center gap-3.5 pb-7 sm:pb-9">
-        <div className="h-px w-40 bg-[var(--nb-divider)]" />
-        <div className="flex items-center justify-center gap-3 font-mono text-[9px] uppercase tracking-[0.26em] text-faint">
+        <StarDivider className="w-40" starSize={4} />
+        <div className="flex items-center justify-center gap-3 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/85">
           <span>{t('home.footerLocal')}</span>
-          <span className="nisbet-status-dot nisbet-status-dot--muted" />
+          <StarMark size={5} className="text-gold/50" />
           <span>{t('home.footerFeed')}</span>
-          <span className="nisbet-status-dot nisbet-status-dot--muted" />
+          <StarMark size={5} className="text-gold/50" />
           <span>{t('home.footerNoise')}</span>
         </div>
       </footer>

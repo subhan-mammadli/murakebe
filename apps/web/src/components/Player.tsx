@@ -704,7 +704,7 @@ export function Player({ video, stream }: PlayerProps) {
           type="button"
           onClick={togglePlay}
           aria-label={playLabel}
-          className="group/play absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-none transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
+          className="group/play absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-200 hover:scale-105 focus-visible:scale-105"
         >
           <MurakebeMark
             size={78}
@@ -714,7 +714,7 @@ export function Player({ video, stream }: PlayerProps) {
       ) : null}
 
       {showResume && !error ? (
-        <div className="absolute left-2.5 top-2.5 z-20 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-none border border-gold/30 bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
+        <div className="absolute left-2.5 top-2.5 z-20 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-full border border-gold/30 bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
           <RotateCcw size={12} className="shrink-0 text-gold-bright" aria-hidden="true" />
           <span className="truncate">
             {t('player.resumeNotice', { time: formatClock(resumeFrom ?? 0) })}
@@ -722,7 +722,7 @@ export function Player({ video, stream }: PlayerProps) {
           <button
             type="button"
             onClick={restart}
-            className="shrink-0 rounded-none bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-white/20"
+            className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-white/20"
           >
             {t('player.restart')}
           </button>
@@ -741,7 +741,7 @@ export function Player({ video, stream }: PlayerProps) {
       {error ? (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center">
           <MurakebeMark size={40} variant="compact" />
-          <p className="font-serif text-[24px] leading-tight text-[var(--nb-text-primary)]">
+          <p className="font-serif text-[24px] leading-tight text-[#f2ead9]">
             {t('player.errorTitle')}
           </p>
           <p className="max-w-md text-[12.5px] leading-relaxed text-white/55">{error}</p>
@@ -751,7 +751,7 @@ export function Player({ video, stream }: PlayerProps) {
               setError(null);
               setAttempt((value) => value + 1);
             }}
-            className="mt-2 rounded-none border border-gold/40 px-4 py-2 text-[12px] font-medium text-[#e0bf7a] transition-colors hover:bg-gold/10 hover:text-white"
+            className="mt-2 rounded-full border border-gold/40 px-4 py-2 text-[12px] font-medium text-[#e0bf7a] transition-colors hover:bg-gold/10 hover:text-white"
           >
             {t('player.errorReload')}
           </button>
@@ -800,13 +800,13 @@ export function Player({ video, stream }: PlayerProps) {
             }}
             className="group/seek relative flex h-4 w-full cursor-pointer touch-none items-center"
           >
-            <div className="relative h-[3px] w-full overflow-visible rounded-none bg-white/20">
+            <div className="relative h-[3px] w-full overflow-visible rounded-full bg-white/20">
               <div
-                className="absolute inset-y-0 left-0 rounded-none bg-white/30"
+                className="absolute inset-y-0 left-0 rounded-full bg-white/30"
                 style={{ width: `${bufferedRatio * 100}%` }}
               />
               <div
-                className="absolute inset-y-0 left-0 rounded-none bg-gold"
+                className="absolute inset-y-0 left-0 rounded-full bg-gold"
                 style={{ width: `${progress * 100}%` }}
               />
               <div
@@ -824,7 +824,7 @@ export function Player({ video, stream }: PlayerProps) {
               type="button"
               onClick={togglePlay}
               aria-label={playing ? t('player.pause') : playLabel}
-              className="grid h-8 w-8 place-items-center rounded-none text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
             >
               {playing ? (
                 <Pause size={17} fill="currentColor" aria-hidden="true" />
@@ -846,7 +846,7 @@ export function Player({ video, stream }: PlayerProps) {
                   if (element) element.muted = !element.muted;
                 }}
                 aria-label={volumeLabel}
-                className="grid h-8 w-8 place-items-center rounded-none text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {muted || volume === 0 ? (
                   <VolumeX size={17} aria-hidden="true" />
@@ -885,7 +885,7 @@ export function Player({ video, stream }: PlayerProps) {
                     aria-haspopup="menu"
                     aria-expanded={subtitleMenuOpen}
                     className={cn(
-                      'flex h-8 items-center gap-1 rounded-none px-2 text-[11px] font-medium tabular-nums transition-colors hover:bg-white/10 hover:text-white',
+                      'flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums transition-colors hover:bg-white/10 hover:text-white',
                       subtitle ? 'text-gold-bright' : 'text-white/85',
                     )}
                   >
@@ -961,7 +961,7 @@ export function Player({ video, stream }: PlayerProps) {
                     aria-label={t('player.quality')}
                     aria-haspopup="menu"
                     aria-expanded={qualityMenuOpen}
-                    className="flex h-8 items-center gap-1 rounded-none px-2 text-[11px] font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                    className="flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                   >
                     <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
                     <span>{quality === 'auto' ? t('player.auto') : `${quality}p`}</span>
@@ -1006,7 +1006,7 @@ export function Player({ video, stream }: PlayerProps) {
                 type="button"
                 onClick={() => void toggleFullscreen()}
                 aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
-                className="grid h-8 w-8 place-items-center rounded-none text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {fullscreen ? (
                   <Minimize size={17} aria-hidden="true" />

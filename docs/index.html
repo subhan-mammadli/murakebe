@@ -1,639 +1,2029 @@
 <!doctype html>
-<html lang="tr" data-lang="tr" data-theme="murekkep">
+<html lang="tr" data-lang="tr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>murakebe — bakmak ile görmek arasında</title>
     <meta
       name="description"
-      content="murakebe: sakin, yerel öncelikli bir YouTube istemcisi. Reklamsız oynatma, hesap yok, akış yok. Ebeveyn filtresi, Kids sürümü, NISBET arayüzü. Android, Linux ve Windows."
+      content="murakebe: sakin, yerel öncelikli bir YouTube istemcisi. Reklamsız oynatma, hesap yok, akış yok. Ebeveyn filtresi, altı tema, Kids sürümü. Android, Linux ve Windows."
     />
-    <meta name="theme-color" content="#090E17" />
+    <meta name="theme-color" content="#0b0f14" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
     <link rel="canonical" href="https://subhan-mammadli.github.io/murakebe/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="murakebe" />
     <meta property="og:title" content="murakebe — between looking and seeing" />
-    <meta
-      property="og:description"
-      content="Bakmak ile görmek arasında. Reklamsız oynatma, hesapsız, akış yok. Android, Linux ve Windows için ücretsiz ve açık kaynak."
-    />
+    <meta property="og:description" content="Bakmak ile görmek arasında. Reklamsız oynatma, hesapsız, akış yok. Android, Linux ve Windows için ücretsiz ve açık kaynak." />
     <meta property="og:url" content="https://subhan-mammadli.github.io/murakebe/" />
     <meta property="og:image" content="https://subhan-mammadli.github.io/murakebe/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://subhan-mammadli.github.io/murakebe/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      @font-face {
+        font-family: 'Cormorant';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('./fonts/cormorant-400.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Cormorant';
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url('./fonts/cormorant-500.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Cormorant';
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url('./fonts/cormorant-600.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Geist';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('./fonts/geist.woff2') format('woff2-variations');
+      }
+      @font-face {
+        font-family: 'Naskh';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('./fonts/naskh-arabic-400.woff2') format('woff2');
+      }
 
-    <link rel="stylesheet" href="./nisbet.css" />
-    <link rel="stylesheet" href="./site.css" />
-    <link rel="preload" as="font" type="font/woff2" href="./fonts/inter.woff2" crossorigin />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="./fonts/jetbrains-mono.woff2"
-      crossorigin
-    />
+      :root {
+        --ink: #0b0f14;
+        --ink-2: #0e141c;
+        --surface: #121a23;
+        --line: #24303d;
+        --line-soft: #1a232d;
+        --gold: #c9a45c;
+        --gold-bright: #e2c489;
+        --turquoise: #2f8f86;
+        --paper: #ece5d6;
+        --muted: #9aa4b1;
+        --faint: #6d7885;
+        --serif: 'Cormorant', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+        --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --arabic: 'Naskh', 'Noto Naskh Arabic', serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(120% 70% at 50% -10%, rgba(47, 143, 134, 0.14), transparent 60%),
+          radial-gradient(90% 60% at 100% 0%, rgba(201, 164, 92, 0.08), transparent 55%),
+          var(--ink);
+        color: var(--paper);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+        position: relative;
+      }
+
+      /* The girih field: two squares and a ring per tile, barely there. */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.5;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23c9a45c' stroke-opacity='0.07' stroke-width='1'%3E%3Crect x='35' y='35' width='50' height='50'/%3E%3Crect x='35' y='35' width='50' height='50' transform='rotate(45 60 60)'/%3E%3Ccircle cx='60' cy='60' r='12'/%3E%3Ccircle cx='0' cy='0' r='24'/%3E%3Ccircle cx='120' cy='0' r='24'/%3E%3Ccircle cx='0' cy='120' r='24'/%3E%3Ccircle cx='120' cy='120' r='24'/%3E%3C/g%3E%3C/svg%3E");
+        mask-image: linear-gradient(to bottom, black 0%, black 45%, transparent 92%);
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 1;
+        width: min(1080px, 100% - 40px);
+        margin-inline: auto;
+      }
+
+      a {
+        color: var(--gold-bright);
+        text-decoration: none;
+      }
+
+      a:hover {
+        color: var(--paper);
+      }
+
+      /* ---------- frame ---------- */
+
+      .page-frame {
+        position: relative;
+        z-index: 1;
+        max-width: 1240px;
+        margin: 18px auto;
+        padding: 0 10px;
+      }
+
+      .frame-inner {
+        border: 1px solid rgba(201, 164, 92, 0.24);
+        border-radius: 3px;
+        padding: 28px 0 0;
+        box-shadow: inset 0 0 0 5px rgba(11, 15, 20, 0.9), inset 0 0 60px rgba(0, 0, 0, 0.5);
+        position: relative;
+      }
+
+      .corner {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        color: rgba(201, 164, 92, 0.5);
+        pointer-events: none;
+      }
+      .corner.tl { top: -1px; left: -1px; }
+      .corner.tr { top: -1px; right: -1px; transform: scaleX(-1); }
+      .corner.bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+      .corner.br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
+
+      /* ---------- header ---------- */
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: min(1080px, 100% - 48px);
+        margin-inline: auto;
+        padding-bottom: 22px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--paper);
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+      }
+
+      .brand-name {
+        font-family: var(--serif);
+        font-size: 25px;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+
+      .brand-ar {
+        font-family: var(--arabic);
+        font-size: 20px;
+        color: var(--gold);
+        margin-inline-start: 2px;
+        opacity: 0.9;
+      }
+
+      .header-tools {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px 14px;
+        min-width: 0;
+        font-size: 12.5px;
+      }
+
+      @media (max-width: 480px) {
+        header { gap: 10px; }
+        .brand { gap: 8px; }
+        .brand-name { font-size: 21px; }
+        .brand-ar { display: none; }
+        .header-tools { gap: 6px 10px; }
+        .header-tools .ghost { display: none; }
+        .lang button { padding: 5px 9px; }
+      }
+
+      .site-nav {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-inline-end: 6px;
+      }
+
+      .site-nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 10px;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        transition: color 0.2s, background 0.2s;
+      }
+
+      .site-nav a:hover {
+        color: var(--gold-bright);
+        background: rgba(201, 164, 92, 0.07);
+      }
+
+      @media (max-width: 860px) {
+        .site-nav { display: none; }
+      }
+
+      .lang {
+        display: inline-flex;
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px;
+        background: rgba(18, 26, 35, 0.6);
+      }
+
+      .lang button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        padding: 5px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: color 0.2s, background 0.2s;
+      }
+
+      .lang button[aria-pressed='true'] {
+        background: rgba(201, 164, 92, 0.9);
+        color: #0b0f14;
+        font-weight: 600;
+      }
+
+      .ghost {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      .ghost:hover { color: var(--gold-bright); }
+
+      .rule {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: min(1080px, 100% - 48px);
+        margin-inline: auto;
+        color: rgba(201, 164, 92, 0.45);
+      }
+      .rule::before,
+      .rule::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, transparent, rgba(201, 164, 92, 0.35), transparent);
+      }
+      .rule svg { width: 15px; height: 15px; }
+
+      /* ---------- hero ---------- */
+
+      .hero {
+        padding: 64px 0 26px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold);
+        opacity: 0.85;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(40px, 7vw, 76px);
+        line-height: 1.02;
+        letter-spacing: -0.025em;
+        margin: 18px auto 0;
+        max-width: 15ch;
+        text-wrap: balance;
+      }
+
+      h1 em {
+        font-style: italic;
+        color: var(--gold-bright);
+      }
+
+      .hero p.lead {
+        max-width: 46ch;
+        margin: 22px auto 0;
+        color: var(--muted);
+        font-size: clamp(15px, 1.7vw, 17px);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 32px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 22px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        border: 1px solid transparent;
+        transition: transform 0.15s, background 0.2s, border-color 0.2s, color 0.2s;
+      }
+
+      .btn:hover { transform: translateY(-1px); }
+
+      .btn-primary {
+        background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+        color: #17120a;
+        box-shadow: 0 10px 30px rgba(201, 164, 92, 0.16);
+      }
+      .btn-primary:hover { color: #17120a; }
+
+      .btn-secondary {
+        border-color: rgba(201, 164, 92, 0.35);
+        color: var(--paper);
+        background: rgba(201, 164, 92, 0.06);
+      }
+      .btn-secondary:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+      .btn-muted {
+        color: var(--muted);
+        border-color: var(--line);
+      }
+      .btn-muted:hover { color: var(--paper); border-color: var(--muted); }
+
+      .meta-line a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+      }
+
+      .meta-line {
+        margin-top: 18px;
+        font-size: 11.5px;
+        color: var(--faint);
+        letter-spacing: 0.04em;
+      }
+
+      /* ---------- values ---------- */
+
+      .values {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1px;
+        background: var(--line-soft);
+        border: 1px solid var(--line-soft);
+        margin-top: 54px;
+      }
+
+      .value {
+        background: var(--ink-2);
+        padding: 18px 20px;
+        text-align: center;
+      }
+
+      .value strong {
+        display: block;
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 500;
+        color: var(--gold-bright);
+      }
+
+      .value span {
+        display: block;
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      /* ---------- sections ---------- */
+
+      section.block {
+        padding: 76px 0;
+      }
+
+      h2 {
+        font-family: var(--serif);
+        font-weight: 500;
+        font-size: clamp(28px, 3.6vw, 40px);
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        margin: 0;
+      }
+
+      .block-intro {
+        max-width: 58ch;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 14.5px;
+      }
+
+      /* ---------- screenshots ---------- */
+
+      .shots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        margin-top: 34px;
+      }
+
+      @media (max-width: 720px) {
+        .shots { grid-template-columns: 1fr; }
+      }
+
+      figure {
+        margin: 0;
+      }
+
+      .arch {
+        position: relative;
+        border-radius: 190px 190px 10px 10px;
+        overflow: hidden;
+        border: 1px solid rgba(201, 164, 92, 0.3);
+        background: var(--ink-2);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 6px rgba(11, 15, 20, 0.9);
+        aspect-ratio: 16 / 11;
+      }
+
+      .arch img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
+        filter: saturate(0.96);
+      }
+
+      figcaption {
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--faint);
+        text-align: center;
+        letter-spacing: 0.03em;
+      }
+
+      /* ---------- principles ---------- */
+
+      .principles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 18px;
+        margin-top: 32px;
+      }
+
+      .card {
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+        padding: 22px;
+        background: linear-gradient(180deg, rgba(18, 26, 35, 0.9), rgba(14, 20, 28, 0.9));
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(120px 60px at 100% 0%, rgba(47, 143, 134, 0.12), transparent 70%);
+        pointer-events: none;
+      }
+
+      .card h3 {
+        font-family: var(--serif);
+        font-size: 20px;
+        font-weight: 500;
+        margin: 0 0 6px;
+        color: var(--paper);
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .card .mark {
+        font-family: var(--arabic);
+        color: rgba(201, 164, 92, 0.55);
+        font-size: 18px;
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      /* ---------- privacy ---------- */
+
+      .privacy {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 36px;
+        align-items: start;
+      }
+
+      .privacy > div {
+        min-width: 0;
+      }
+
+      .privacy pre {
+        max-width: 100%;
+      }
+
+      @media (max-width: 760px) {
+        .privacy { grid-template-columns: 1fr; }
+      }
+
+      pre {
+        margin: 18px 0 0;
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #0a0e13;
+        color: #cfe3e0;
+        font-size: 12.5px;
+        line-height: 1.6;
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      pre .k { color: var(--gold-bright); }
+
+      .privacy ul {
+        margin: 16px 0 0;
+        padding-inline-start: 18px;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+      .privacy li { margin-bottom: 7px; }
+
+      /* ---------- download table ---------- */
+
+      .downloads {
+        margin-top: 30px;
+        border-top: 1px solid var(--line-soft);
+      }
+
+      .dl-row {
+        display: grid;
+        grid-template-columns: 1.3fr 2fr auto;
+        gap: 18px;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .dl-row .name {
+        font-size: 14px;
+        color: var(--paper);
+      }
+      .dl-row .name small {
+        display: block;
+        color: var(--faint);
+        font-size: 11.5px;
+        letter-spacing: 0.04em;
+        margin-top: 2px;
+      }
+      .dl-row .note {
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      @media (max-width: 680px) {
+        .dl-row { grid-template-columns: 1fr; gap: 8px; }
+      }
+
+      /* ---------- footer ---------- */
+
+      footer {
+        border-top: 1px solid var(--line-soft);
+        margin-top: 40px;
+        padding: 30px 0 40px;
+        color: var(--faint);
+        font-size: 12px;
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 28px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+      }
+
+      .footer-links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+      }
+
+      .block a:not(.btn),
+      .faq a,
+      .kids-panel a {
+        display: inline;
+        padding-block: 6px;
+      }
+
+      .kids-panel .kids-honest a {
+        padding-block: 8px;
+      }
+
+      /* ---------- language switching ---------- */
+
+      html[data-lang='tr'] .en,
+      html[data-lang='en'] .tr {
+        display: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .btn:hover { transform: none; }
+      }
+      /* ---------- live version badge ---------- */
+      .release-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 20px;
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        color: var(--faint);
+      }
+
+      .release-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid rgba(201, 164, 92, 0.3);
+        border-radius: 999px;
+        padding: 4px 11px;
+        color: var(--gold-bright);
+        background: rgba(201, 164, 92, 0.06);
+      }
+
+      .release-badge::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--turquoise);
+        box-shadow: 0 0 0 3px rgba(47, 143, 134, 0.15);
+      }
+
+      .release-badge.latest-link:hover {
+        border-color: var(--gold);
+        color: var(--paper);
+      }
+
+      /* ---------- theme showcase ---------- */
+      .theme-picker {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 26px;
+      }
+
+      .theme-picker button {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(18, 26, 35, 0.6);
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        padding: 7px 13px 7px 9px;
+        cursor: pointer;
+        transition: border-color 0.2s, color 0.2s, background 0.2s;
+      }
+
+      .theme-picker button i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+      }
+
+      .theme-picker button[aria-pressed='true'] {
+        border-color: var(--gold);
+        color: var(--paper);
+        background: rgba(201, 164, 92, 0.1);
+      }
+
+      .theme-stage {
+        margin-top: 22px;
+        border-radius: 18px;
+        padding: 14px;
+        border: 1px solid var(--line-soft);
+        background: #080b0f;
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5);
+      }
+
+      .preview {
+        --p-bg: #0b0f14;
+        --p-surface: #10151c;
+        --p-surface-2: #141a22;
+        --p-ink: #f2ead9;
+        --p-muted: #98a1ab;
+        --p-faint: #6b7480;
+        --p-primary: #c9a45c;
+        --p-primary-bright: #e0bf7a;
+        --p-secondary: #3aa6a0;
+        --p-line: rgba(242, 234, 217, 0.1);
+        --p-line-strong: rgba(242, 234, 217, 0.18);
+        --p-radius: 999px;
+        --p-serif: 'Cormorant', Georgia, serif;
+        --p-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid var(--p-line-strong);
+        background:
+          radial-gradient(60rem 26rem at 50% -30%, color-mix(in srgb, var(--p-primary) 12%, transparent), transparent 70%),
+          var(--p-bg);
+        color: var(--p-ink);
+        transition: background 0.35s, color 0.35s, border-color 0.35s;
+      }
+
+      .preview-top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--p-line);
+        background: color-mix(in srgb, var(--p-bg) 82%, transparent);
+      }
+
+      .preview-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--p-ink);
+        font-family: var(--p-serif);
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+
+      .preview-brand svg { width: 18px; height: 18px; }
+      .preview-brand .p-mark { fill: none; stroke: var(--p-primary); stroke-width: 4; stroke-linejoin: round; }
+      .preview-brand .p-play { fill: var(--p-secondary); }
+
+      .preview-nav {
+        display: flex;
+        gap: 6px;
+        margin-inline-start: auto;
+      }
+
+      .preview-nav span {
+        border-radius: var(--p-radius);
+        padding: 4px 10px;
+        color: var(--p-muted);
+        font-size: 11px;
+      }
+
+      .preview-nav span.active {
+        color: var(--p-ink);
+        background: color-mix(in srgb, var(--p-primary) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--p-primary) 35%, transparent);
+      }
+
+      .preview-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 22px;
+        padding: 26px 22px 22px;
+      }
+
+      @media (max-width: 760px) {
+        .preview-body { grid-template-columns: minmax(0, 1fr); }
+        .preview-nav { display: none; }
+      }
+
+      .preview-hero,
+      .preview-list {
+        min-width: 0;
+      }
+
+      .preview-hero { text-align: center; padding: 8px 4px; }
+      .preview-kicker { margin: 0; color: var(--p-muted); font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; }
+      .preview-arabic { margin: 12px 0 0; font-family: 'Naskh', serif; color: var(--p-primary); font-size: 20px; }
+      .preview-wordmark { margin: 6px 0 0; font-family: var(--p-serif); font-size: clamp(38px, 5vw, 56px); font-weight: 500; letter-spacing: -0.04em; line-height: 0.95; }
+      .preview-tagline { margin: 10px 0 0; color: var(--p-muted); font-size: 11px; }
+
+      .preview-search {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 20px;
+        height: 40px;
+        padding: 0 5px 0 13px;
+        border: 1px solid var(--p-line-strong);
+        border-radius: var(--p-radius);
+        background: color-mix(in srgb, var(--p-surface) 80%, transparent);
+        color: var(--p-muted);
+        font-size: 12px;
+      }
+
+      .preview-search span { flex: 1; text-align: left; color: var(--p-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .preview-search b { border-radius: var(--p-radius); padding: 6px 12px; background: var(--p-primary); color: color-mix(in srgb, var(--p-bg) 88%, #000); font-size: 11px; font-weight: 600; }
+
+      .preview-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+      .preview-chips span { border: 1px solid var(--p-line); border-radius: 999px; padding: 3px 9px; color: var(--p-muted); font-size: 10px; }
+
+      .preview-today {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 16px;
+        border: 1px solid var(--p-line);
+        border-radius: calc(var(--p-radius) * 0.6 + 4px);
+        background: color-mix(in srgb, var(--p-surface) 65%, transparent);
+        padding: 9px 12px;
+        text-align: left;
+      }
+
+      .preview-today i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--p-primary) 14%, transparent); color: var(--p-primary); font-style: normal; font-size: 10px; }
+      .preview-today em { display: block; font-style: normal; color: var(--p-faint); font-size: 8px; letter-spacing: 0.16em; text-transform: uppercase; }
+      .preview-today strong { display: block; color: var(--p-muted); font-size: 10.5px; font-weight: 400; }
+
+      .preview-list { min-width: 0; }
+      .preview-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .preview-list-head p { margin: 0; color: var(--p-muted); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; }
+      .preview-list-head span { color: var(--p-faint); font-size: 10px; }
+
+      .preview-result {
+        display: flex;
+        gap: 11px;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--p-line);
+      }
+
+      .preview-thumb {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 86px;
+        height: 50px;
+        border: 1px solid var(--p-line);
+        border-radius: calc(var(--p-radius) * 0.25 + 4px);
+        background: var(--p-surface-2);
+        color: var(--p-primary);
+        font-family: var(--p-serif);
+        font-size: 20px;
+      }
+
+      .preview-thumb small { position: absolute; right: 3px; bottom: 2px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); padding: 0 4px; color: rgba(255, 255, 255, 0.8); font-family: var(--p-sans); font-size: 7.5px; }
+
+      .preview-copy { min-width: 0; }
+      .preview-copy b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-ink); font-size: 12px; font-weight: 600; }
+      .preview-copy span { display: block; margin-top: 2px; color: var(--p-faint); font-size: 9.5px; }
+      .preview-copy em { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-muted); font-style: normal; font-size: 9.5px; }
+
+      .preview-choice {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+
+      .preview-choice span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        border-radius: var(--p-radius);
+        border: 1px solid color-mix(in srgb, var(--p-primary) 45%, transparent);
+        padding: 6px 12px;
+        color: var(--p-gold, var(--p-primary-bright));
+        font-size: 10.5px;
+      }
+
+      .preview-choice span.solid { background: var(--p-primary); color: color-mix(in srgb, var(--p-bg) 88%, #000); border-color: var(--p-primary); font-weight: 600; }
+      .preview-choice span.quiet { border-color: var(--p-line); color: var(--p-muted); }
+
+      .preview-foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 18px;
+        border-top: 1px solid var(--p-line);
+        color: var(--p-faint);
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      /* ---------- ad poster preview ---------- */
+      .poster-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 22px;
+        margin-top: 30px;
+        align-items: start;
+      }
+
+      @media (max-width: 820px) {
+        .poster-grid { grid-template-columns: 1fr; }
+      }
+
+      .poster {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid rgba(201, 164, 92, 0.35);
+        background:
+          radial-gradient(80% 60% at 50% -10%, rgba(201, 164, 92, 0.22), transparent 65%),
+          radial-gradient(60% 50% at 100% 100%, rgba(47, 143, 134, 0.16), transparent 70%),
+          #0a0e13;
+        padding: 38px 34px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+
+      .poster.portrait { aspect-ratio: 4 / 5; display: flex; flex-direction: column; justify-content: center; }
+      .poster.wide { aspect-ratio: 1200 / 630; }
+
+      .poster .p-arch {
+        position: absolute;
+        inset: 14px;
+        border: 1px solid rgba(201, 164, 92, 0.28);
+        border-radius: 320px 320px 6px 6px;
+        pointer-events: none;
+      }
+
+      .poster .p-arch::before {
+        content: '';
+        position: absolute;
+        inset: 6px;
+        border: 1px solid rgba(201, 164, 92, 0.14);
+        border-radius: inherit;
+      }
+
+      .poster .p-star { color: var(--gold); font-size: 11px; letter-spacing: 0.3em; }
+      .poster .p-mark { margin-top: 14px; display: inline-flex; align-items: center; gap: 10px; color: var(--paper); font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; }
+      .poster .p-mark svg { width: 30px; height: 30px; }
+      .poster .p-tag { margin: 8px 0 0; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: 17px; }
+      .poster .p-claims { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 20px; }
+      .poster .p-claims span { border: 1px solid rgba(201, 164, 92, 0.3); border-radius: 999px; padding: 5px 11px; color: var(--gold-bright); font-size: 10.5px; letter-spacing: 0.06em; }
+      .poster .p-fine { margin-top: 18px; color: var(--faint); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+      .poster.night {
+        background:
+          radial-gradient(80% 60% at 50% -10%, rgba(201, 164, 92, 0.16), transparent 65%),
+          radial-gradient(70% 50% at 0% 100%, rgba(109, 31, 44, 0.3), transparent 70%),
+          #120d0a;
+        border-color: rgba(201, 164, 92, 0.4);
+      }
+
+      .poster.night .p-arch { border-color: rgba(201, 164, 92, 0.32); border-radius: 6px; }
+      .poster.night .p-mark { color: #efe3cc; }
+      .poster.night .p-tag { color: #a3937e; }
+      .poster.night .p-claims span { border-color: rgba(201, 164, 92, 0.36); color: #e3c583; }
+      .poster.night .p-fine { color: #7d6e5b; }
+
+      /* ---------- feature cards with lists ---------- */
+      .card ul {
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 6px;
+      }
+
+      .card ul li {
+        position: relative;
+        padding-inline-start: 14px;
+        font-size: 12.5px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .card ul li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.55em;
+        width: 5px;
+        height: 5px;
+        background: var(--gold);
+        transform: rotate(45deg);
+        opacity: 0.7;
+      }
+
+      .card .tag {
+        display: inline-block;
+        margin-bottom: 6px;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--turquoise);
+      }
+
+      /* ---------- kids panel ---------- */
+      .kids-panel {
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 34px;
+        margin-top: 30px;
+        padding: 32px;
+        border: 1px solid rgba(201, 164, 92, 0.3);
+        border-radius: 14px;
+        background:
+          radial-gradient(60% 80% at 100% 0%, rgba(47, 143, 134, 0.14), transparent 70%),
+          linear-gradient(180deg, rgba(18, 26, 35, 0.9), rgba(12, 17, 23, 0.95));
+      }
+
+      @media (max-width: 760px) {
+        .kids-panel { grid-template-columns: 1fr; padding: 24px; }
+      }
+
+      .kids-panel h3 {
+        margin: 0 0 8px;
+        font-family: var(--serif);
+        font-size: 26px;
+        font-weight: 500;
+      }
+
+      .kids-panel p { color: var(--muted); font-size: 13.5px; margin: 0 0 10px; }
+
+      .kids-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 8px;
+      }
+
+      .kids-list li {
+        position: relative;
+        padding-inline-start: 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .kids-list li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.55em;
+        width: 6px;
+        height: 6px;
+        border: 1px solid var(--gold);
+        transform: rotate(45deg);
+      }
+
+      .kids-honest a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+      }
+
+      .kids-honest {
+        margin-top: 16px;
+        border-top: 1px solid var(--line-soft);
+        padding-top: 12px;
+        font-size: 12px;
+        color: var(--faint);
+      }
+
+      /* ---------- FAQ ---------- */
+      .faq {
+        margin-top: 28px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .faq details {
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+        background: rgba(14, 20, 28, 0.6);
+        padding: 0 18px;
+      }
+
+      .faq summary {
+        cursor: pointer;
+        padding: 15px 0;
+        font-size: 14.5px;
+        color: var(--paper);
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+      }
+
+      .faq summary::-webkit-details-marker { display: none; }
+
+      .faq summary::after {
+        content: '+';
+        margin-inline-start: auto;
+        color: var(--gold);
+        font-family: var(--serif);
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      .faq details[open] summary::after { content: '−'; }
+
+      .faq p {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 13px;
+        max-width: 72ch;
+      }
+
+      /* ---------- shareable posters ---------- */
+      .poster-link { display: block; color: inherit; text-decoration: none; }
+      .poster-link:hover { color: inherit; }
+      .poster-link .poster { transition: border-color 0.2s, transform 0.2s; }
+      .poster-link:hover .poster { border-color: var(--gold); transform: translateY(-2px); }
+
+      .poster-note {
+        margin-top: 10px;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--faint);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .poster-link:hover .poster { transform: none; }
+      }
+</style>
   </head>
   <body>
-    <header class="site-header">
-      <div class="site-shell site-header-inner">
-        <a class="brand" href="./" aria-label="murakebe">
-          <span class="brand-mark" aria-hidden="true">
-            <span>
-              <svg viewBox="0 0 96 96" aria-hidden="true">
-                <path
-                  d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z"
-                  fill="#C5A862"
-                />
-                <path d="M42 37 L58 48 L42 59 Z" fill="#14B8A6" />
-              </svg>
-            </span>
-          </span>
-          <span class="brand-word">Murakebe</span>
-          <span class="brand-ar" lang="ar" dir="rtl">مراقبة</span>
-        </a>
+    <div class="page-frame">
+      <div class="frame-inner">
+        <svg class="corner tl" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
+          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
+          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
+          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
+        </svg>
+        <svg class="corner tr" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
+          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
+          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
+          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
+        </svg>
+        <svg class="corner bl" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
+          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
+          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
+          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
+        </svg>
+        <svg class="corner br" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
+          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
+          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
+          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
+        </svg>
 
-        <nav class="site-nav" aria-label="Sections">
-          <a href="#features"><span class="tr">Özellikler</span><span class="en">Features</span></a>
-          <a href="#themes"><span class="tr">Temalar</span><span class="en">Themes</span></a>
-          <a href="#kids">Kids</a>
-          <a href="#download"><span class="tr">İndir</span><span class="en">Download</span></a>
-          <a href="#faq">SSS</a>
-        </nav>
+        <header>
+          <div class="brand">
+            <img src="./icon-512.png" alt="" width="34" height="34" />
+            <span class="brand-name">murakebe</span>
+            <span class="brand-ar" lang="ar" dir="rtl">مراقبة</span>
+          </div>
+          <div class="header-tools">
+            <nav class="site-nav" aria-label="Sections">
+              <a href="#features"><span class="tr">Özellikler</span><span class="en">Features</span></a>
+              <a href="#themes"><span class="tr">Temalar</span><span class="en">Themes</span></a>
+              <a href="#kids">Kids</a>
+              <a href="#faq">SSS</a>
+            </nav>
+            <a class="ghost" href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
+            <fieldset class="lang" aria-label="Language">
+              <button type="button" data-set-lang="tr" aria-pressed="true">TR</button>
+              <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+            </fieldset>
+          </div>
+        </header>
 
-        <div class="header-tools">
-          <button
-            type="button"
-            class="icon-btn"
-            id="theme-toggle"
-            aria-label="Tema değiştir"
-            title="Mürekkep / Aharî"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-              <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
-              <circle cx="12" cy="12" r="4" />
-            </svg>
-          </button>
-          <fieldset class="lang-switch" aria-label="Language">
-            <button type="button" data-set-lang="tr" aria-pressed="true">TR</button>
-            <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
-          </fieldset>
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".8" />
+          </svg>
         </div>
-      </div>
-    </header>
 
-    <main>
-      <section class="hero site-shell">
-        <div class="hero-panel nisbet-frame nisbet-frame-lg nisbet-frame-double">
-          <div class="nisbet-frame-inner">
-            <span class="nb-overline"><span class="tr">MİZAN // SİSTEM DURUMU</span><span class="en">MIZAN // SYSTEM STATUS</span></span>
-
-            <div class="hero-octagon" aria-hidden="true">
-              <span>
-                <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-                  <path
-                    d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z"
-                    fill="#C5A862"
-                  />
-                  <path d="M42 37 L58 48 L42 59 Z" fill="#14B8A6" />
-                </svg>
-              </span>
-            </div>
-
-            <h1>MURAKEBE</h1>
-            <p class="hero-arabic" lang="ar" dir="rtl">مراقبة</p>
-            <p class="hero-tagline">
-              <span class="tr">Bakmak ile görmek arasında.</span>
-              <span class="en">Between looking and seeing.</span>
-            </p>
-            <p class="hero-lead">
-              <span class="tr">
-                Platformun geride bıraktığı insanlar için sakin bir YouTube istemcisi: akış,
-                öneri, yorum, otomatik oynatma ve Google hesabı olmadan arar, oynatır ve indirir.
-              </span>
-              <span class="en">
-                A quiet YouTube client for people the platform leaves behind: it searches,
-                plays and downloads without a feed, recommendations, comments, autoplay or a
-                Google account.
-              </span>
-            </p>
-
-            <ul class="audience">
-              <li><a href="#download"><span class="tr">YouTube'u reklamsız izlemek istiyorsan</span><span class="en">If you want YouTube without ads</span></a></li>
-              <li><a href="#download"><span class="tr">Telefonunda Google servisleri yoksa</span><span class="en">If your phone has no Google services</span></a></li>
-              <li><a href="#kids"><span class="tr">Çocuğunun izlediğini kontrol etmek istiyorsan</span><span class="en">If you want to control what your child watches</span></a></li>
-              <li><a href="#download"><span class="tr">Eski ya da zayıf bir bilgisayarın varsa</span><span class="en">If you have an old or weak computer</span></a></li>
-              <li><a href="#features"><span class="tr">Akıştan, öneriden, yorumdan yorulduysan</span><span class="en">If you are tired of feeds, recommendations and comments</span></a></li>
-            </ul>
-
-            <div class="hero-actions">
-              <a class="nisbet-btn nisbet-btn--primary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M17.6 9.5l1.6-2.8a.4.4 0 0 0-.7-.4l-1.6 2.8a10 10 0 0 0-9.8 0L5.5 6.3a.4.4 0 0 0-.7.4l1.6 2.8A9.4 9.4 0 0 0 2 17h20a9.4 9.4 0 0 0-4.4-7.5zM7.5 14.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />
-                </svg>
-                <span class="tr">Android APK</span><span class="en">Android APK</span>
-              </a>
-              <a class="nisbet-btn nisbet-btn--secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
-                <span class="tr">Linux · AppImage</span><span class="en">Linux · AppImage</span>
-              </a>
-              <a class="nisbet-btn nisbet-btn--secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe">
-                <span class="tr">Windows · .exe</span><span class="en">Windows · .exe</span>
-              </a>
-              <a class="nisbet-btn nisbet-btn--ghost" href="https://github.com/subhan-mammadli/murakebe">
-                <span class="tr">Kaynak kodu</span><span class="en">Source code</span>
-              </a>
-            </div>
-
-            <p class="release-line">
-              <a
-                class="release-badge"
-                data-release-badge
-                href="https://github.com/subhan-mammadli/murakebe/releases/latest"
-              >
-                <span class="tr">Son sürüm</span><span class="en">Latest release</span>
-                <strong data-release-version>v0.1.5</strong>
-              </a>
-              <span>Android 8+ · Linux x86_64 · Windows x64 · GPL-3.0</span>
-            </p>
-          </div>
-        </div>
-      </section>
-            <section class="section" id="features">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">01 /</span>
-            <h2><span class="tr">Ne yapıyor</span><span class="en">What it does</span></h2>
-          </div>
-          <p class="section-intro">
-            <span class="tr">README'nin tamamı burada: arama ve keşif, izleme, kanallar, TikTok ve Instagram, indirmeler, ebeveyn filtresi, Kids, temalar, görevler, notlar, kelimeler ve maneviyat.</span>
-            <span class="en">The whole README, on one page: search and discovery, watching, channels, TikTok and Instagram, downloads, the parental filter, Kids, themes, tasks, notes, words and spiritual.</span>
-          </p>
-          <hr class="section-rule" />
-
-          <div class="card-grid">
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">Arama ve keşif</span><span class="en">Search and discovery</span></span>
-                <h3><span class="tr">Aradığını bul, fazlasını değil</span><span class="en">Find what you asked for</span></h3>
-                <ul>
-                  <li><span class="tr">Video ve kanal araması, TR/EN arayüz, bilgiler arayüz dilinde.</span><span class="en">Video and channel search, TR/EN UI, metadata in the interface language.</span></li>
-                  <li><span class="tr">Yükleme tarihi filtresi: saat, bugün, hafta, ay, yıl.</span><span class="en">Upload-date filter: hour, today, week, month, year.</span></li>
-                  <li><span class="tr">Elle <strong>Daha fazla yükle</strong>; sonsuz kaydırma yok.</span><span class="en">Manual <strong>Load more</strong>; no infinite scroll.</span></li>
-                  <li><span class="tr">Yapıştırılan YouTube, Shorts, TikTok ve Instagram bağlantıları doğrudan açılır.</span><span class="en">Pasted YouTube, Shorts, TikTok and Instagram links open directly.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">İzleme</span><span class="en">Watching</span></span>
-                <h3><span class="tr">Her seferinde sade / reklamlı seçimi</span><span class="en">Clean or ad-supported, every time</span></h3>
-                <ul>
-                  <li><span class="tr">Sade oynatma reklamsızdır; reklamlı oynatma YouTube'un kendi oynatıcısını açar ve asla varsayılan değildir.</span><span class="en">Clean playback is ad-free; ad-supported opens YouTube's own player and is never the default.</span></li>
-                  <li><span class="tr">DASH oynatma, elle kalite seçimi, altyazı ve çok dilli videolarda ses dili seçimi.</span><span class="en">DASH playback, manual quality, subtitles and audio-language choice on multi-language videos.</span></li>
-                  <li><span class="tr">Kaldığın yerden devam ve yerel izleme geçmişi.</span><span class="en">Resume where you left off, with local history.</span></li>
-                  <li><span class="tr">Android'de PiP yalnızca videoyu gösterir; ekran kapalıyken de ses sürer, bildirimden duraklatılabilir.</span><span class="en">On Android, PiP shows only the video; audio keeps playing with the screen off, pausable from the notification.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">Kanallar, listeler, gönderiler</span><span class="en">Channels, playlists, posts</span></span>
-                <h3><span class="tr">Kanalın tamamı, akışı olmadan</span><span class="en">A channel without the feed</span></h3>
-                <ul>
-                  <li><span class="tr">Videolar, Shorts, topluluk gönderileri ve oynatma listeleriyle kanal sayfaları.</span><span class="en">Channel pages with videos, Shorts, community posts and playlists.</span></li>
-                  <li><span class="tr">Açıklamalı, tam video listeli oynatma listesi sayfaları.</span><span class="en">Playlist pages with the description and the full video list.</span></li>
-                  <li><span class="tr">Kanal sayfasından parola korumalı elle engelleme.</span><span class="en">Password-gated manual blocking from the channel page.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">TikTok ve Instagram</span><span class="en">TikTok and Instagram</span></span>
-                <h3><span class="tr">Tek gönderi, aynı sakin oynatıcı</span><span class="en">One post, the same quiet player</span></h3>
-                <ul>
-                  <li><span class="tr">Yalnızca herkese açık tek gönderi; profil, akış ve hikâye asla çözülmez.</span><span class="en">Only single public posts; profiles, feeds and stories are never resolved.</span></li>
-                  <li><span class="tr">Başlık, yükleyen, süre, platformun verdiği açıklama ve gönderinin medyası.</span><span class="en">Title, uploader, duration, the platform's caption and the post's own media.</span></li>
-                  <li><span class="tr">Masaüstünde ve Android'de MP4/MP3 indirme.</span><span class="en">MP4/MP3 download on desktop and Android.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">İndirmeler</span><span class="en">Downloads</span></span>
-                <h3><span class="tr">İstediğin kalitede, cihazda</span><span class="en">The quality you pick, on device</span></h3>
-                <ul>
-                  <li><span class="tr">1080p'ye kadar MP4 ve 128–320 kbps MP3, canlı ilerleme ve iptal.</span><span class="en">MP4 up to 1080p and MP3 at 128–320 kbps, with live progress and cancel.</span></li>
-                  <li><span class="tr">Seçilen ses dili indirmeye de uygulanır.</span><span class="en">The chosen audio language applies to downloads too.</span></li>
-                  <li><span class="tr">Android'de <code>Downloads/Murakebe</code>, masaüstünde tarayıcı üzerinden akar.</span><span class="en">On Android into <code>Downloads/Murakebe</code>, on desktop streamed by the browser.</span></li>
-                  <li><span class="tr">İndirmeler çıkarımdan önce ebeveyn kurallarıyla filtrelenir.</span><span class="en">Downloads are filtered by the parent rules before extraction runs.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">Ebeveyn filtresi</span><span class="en">Parental filter</span></span>
-                <h3><span class="tr">Kural senin, sınır uygulamanın</span><span class="en">Your rules, enforced</span></h3>
-                <ul>
-                  <li><span class="tr">Kelime ve tırnaklı ifade engelleme, <code>-kelime</code> istisnaları.</span><span class="en">Block words and quoted phrases, with <code>-word</code> exceptions.</span></li>
-                  <li><span class="tr">Kanallar ad, ilk sayfa ya da açıklama eşleşmesiyle engellenir; yalnızca açıklama eşleşirse kanal gizlenmez, açıklama boşaltılır.</span><span class="en">Channels are blocked by name, first page or description match; a description-only match blanks the description instead of hiding the channel.</span></li>
-                  <li><span class="tr">Kimlikle elle engelleme, parola korumalı panel ve asla engellenemeyen korumalı dini terimler.</span><span class="en">Manual blocking by id, a password-gated panel and protected religious terms that can never be blocked.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">Bugün, Notlar, Kelimeler</span><span class="en">Today, Notes, Words</span></span>
-                <h3><span class="tr">Günlük hayat için küçük araçlar</span><span class="en">Small tools for daily life</span></h3>
-                <ul>
-                  <li><span class="tr">İsteğe bağlı saatli, elle sıralanabilir görevler ve ana ekranda "Bugün" kartı.</span><span class="en">Tasks with optional times, manual order and a "Today" card on the home screen.</span></li>
-                  <li><span class="tr">Rutinler: her gün, seçilen günlerde ya da N günde bir.</span><span class="en">Routines: daily, chosen weekdays or every N days.</span></li>
-                  <li><span class="tr">Özel Notlar günlüğü ve tekrar listeli kişisel Kelimeler sözlüğü.</span><span class="en">A private Notes journal and a personal Words dictionary with a review list.</span></li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="card nisbet-frame nisbet-frame-single">
-              <div class="nisbet-frame-inner" style="padding: 24px">
-                <span class="card-tag"><span class="tr">Maneviyat</span><span class="en">Spiritual</span></span>
-                <h3><span class="tr">Dua, zikir, hadis: kaynaklı</span><span class="en">Dua, dhikr, hadith: sourced</span></h3>
-                <ul>
-                  <li><span class="tr">Bu repoda tutulan katalog, günde bir kez 04:00'ten sonra yenilenir; uygulamayla gelen kopya çevrimdışı yedektir.</span><span class="en">The catalogue lives in this repo, refreshes once a day after 04:00, and the shipped copy is the offline fallback.</span></li>
-                  <li><span class="tr">Her hadis kaynağıyla gelir; uygulama asla dini hüküm yazmaz.</span><span class="en">Every hadith carries its source; the app never writes religious rulings.</span></li>
-                </ul>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="themes">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">02 /</span>
-            <h2><span class="tr">Temalar, canlı önizleme</span><span class="en">Themes, live preview</span></h2>
-          </div>
-          <p class="section-intro">
-            <span class="tr">Altı yerleşik tema paketi: Gece, Saray, Çini, Albüm, Saray Gecesi ve Modern. Aşağıdaki önizleme uygulamanın gerçek renklerini kullanır: bir temaya dokun, değişsin. Kendi paketini de ekleyebilirsin (JSON içe/dışa aktarma).</span>
-            <span class="en">Six built-in theme packages: Gece, Saray, Çini, Albüm, Saray Gecesi and Modern. The preview below uses the app's real colours: tap a theme and it changes. You can add your own package too (JSON import/export).</span>
-          </p>
-
-          <div class="theme-picker" role="toolbar" aria-label="Theme">
-            <button type="button" class="theme-option" data-theme-id="gece" aria-pressed="true" style="--swatch:#c9a45c"><span>Gece</span></button>
-            <button type="button" class="theme-option" data-theme-id="saray" aria-pressed="false" style="--swatch:#a37b2e"><span>Saray</span></button>
-            <button type="button" class="theme-option" data-theme-id="cini" aria-pressed="false" style="--swatch:#234e8a"><span>Çini</span></button>
-            <button type="button" class="theme-option" data-theme-id="album" aria-pressed="false" style="--swatch:#a8873f"><span>Albüm</span></button>
-            <button type="button" class="theme-option" data-theme-id="saray-gecesi" aria-pressed="false" style="--swatch:#6d1f2c"><span>Saray Gecesi</span></button>
-            <button type="button" class="theme-option" data-theme-id="modern" aria-pressed="false" style="--swatch:#a78bfa"><span>Modern</span></button>
-          </div>
-
-          <div class="theme-stage nisbet-frame nisbet-frame-md nisbet-frame-single">
-            <div class="preview" id="theme-preview">
-              <div class="preview-top">
-                <span class="preview-brand">
-                  <svg viewBox="0 0 96 96" aria-hidden="true">
-                    <path class="p-mark" d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z" />
-                    <path class="p-play" d="M42 37 L58 48 L42 59 Z" />
-                  </svg>
-                  <span class="tr">MURAKABE</span><span class="en">MURAKABE</span>
+        <main>
+          <div class="wrap">
+            <div class="hero">
+              <p class="eyebrow">
+                <span class="tr">Yerel önce · Sade seçenek · Açık kaynak</span>
+                <span class="en">Local first · Clean by choice · Open source</span>
+              </p>
+              <h1>
+                <span class="tr">Bakmak ile <em>görmek</em> arasında.</span>
+                <span class="en">Between looking and <em>seeing</em>.</span>
+              </h1>
+              <p class="lead">
+                <span class="tr">
+                  murakebe sakin bir video arama uygulaması. Ara, izle, çık. Akış yok, öneri yok,
+                  yorum yok, otomatik oynatma yok. Aradığın video dışında hiçbir şey bu cihazdan
+                  çıkmaz.
                 </span>
-                <div class="preview-nav" aria-hidden="true">
-                  <span class="active"><span class="tr">Ara</span><span class="en">Search</span></span>
-                  <span><span class="tr">Bugün</span><span class="en">Today</span></span>
-                  <span><span class="tr">Notlar</span><span class="en">Notes</span></span>
-                  <span><span class="tr">Kelimeler</span><span class="en">Words</span></span>
-                  <span><span class="tr">Maneviyat</span><span class="en">Spiritual</span></span>
-                </div>
-              </div>
-              <div class="preview-body">
-                <div class="preview-hero">
-                  <p class="preview-kicker"><span class="tr">Yerel önce · Sade seçenek</span><span class="en">Local first · Clean by choice</span></p>
-                  <p class="preview-arabic" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</p>
-                  <p class="preview-wordmark">MURAKEBE</p>
-                  <p class="preview-tagline"><span class="tr">Bakmak ile görmek arasında.</span><span class="en">Between looking and seeing.</span></p>
-                  <div class="preview-search">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                    <span><span class="tr">Bir video ara ya da bağlantı yapıştır…</span><span class="en">Search a video or paste a link…</span></span>
-                    <b><span class="tr">Ara</span><span class="en">Search</span></b>
-                  </div>
-                  <div class="preview-chips">
-                    <span><span class="tr">bugün</span><span class="en">today</span></span>
-                    <span><span class="tr">bu hafta</span><span class="en">this week</span></span>
-                    <span><span class="tr">bu ay</span><span class="en">this month</span></span>
-                  </div>
-                  <div class="preview-today">
-                    <i>☾</i>
-                    <div>
-                      <em><span class="tr">Bugün</span><span class="en">Today</span></em>
-                      <strong><span class="tr">2 görev · 1 rutin · sıradaki 17:30</span><span class="en">2 tasks · 1 routine · next at 17:30</span></strong>
-                    </div>
-                  </div>
-                </div>
-                <div class="preview-list">
-                  <div class="preview-list-head">
-                    <p><span class="tr">SONUÇLAR · “TEFSİR”</span><span class="en">RESULTS · “TAFSIR”</span></p>
-                    <span><span class="tr">Bugün</span><span class="en">Today</span></span>
-                  </div>
-                  <div class="preview-result">
-                    <div class="preview-thumb">م<small>18:42</small></div>
-                    <div class="preview-copy">
-                      <b><span class="tr">Bakara suresi: ilk ders</span><span class="en">Al-Baqara: the first lesson</span></b>
-                      <span><span class="tr">Mihrap Dersleri · 1,2 Mn görüntüleme</span><span class="en">Mihrap Lectures · 1.2M views</span></span>
-                      <em><span class="tr">Ayet ayet okuma ve tefsir notları…</span><span class="en">Verse by verse reading with tafsir notes…</span></em>
-                    </div>
-                  </div>
-                  <div class="preview-result">
-                    <div class="preview-thumb">ن<small>7:05</small></div>
-                    <div class="preview-copy">
-                      <b><span class="tr">Sabah zikirleri</span><span class="en">Morning dhikr</span></b>
-                      <span><span class="tr">Sessiz Ses · 430 B görüntüleme</span><span class="en">Quiet Voice · 430K views</span></span>
-                      <em><span class="tr">Kısa, tekrar edilebilir, kaynaklı…</span><span class="en">Short, repeatable, sourced…</span></em>
-                    </div>
-                  </div>
-                  <div class="preview-choice" aria-hidden="true">
-                    <span class="solid"><span class="tr">Sade izle</span><span class="en">Watch clean</span></span>
-                    <span><span class="tr">Reklamlı izle</span><span class="en">Watch with ads</span></span>
-                    <span class="quiet"><span class="tr">MP3 indir</span><span class="en">Download MP3</span></span>
-                  </div>
-                </div>
-              </div>
-              <div class="preview-foot">
-                <span>GPL-3.0 · <span class="tr">açık kaynak</span><span class="en">open source</span></span>
-                <span id="preview-theme-name">Gece</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="kids">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">03 /</span>
-            <h2><span class="tr">Murakebe Kids</span><span class="en">Murakebe Kids</span></h2>
-          </div>
-          <p class="section-intro">
-            <span class="tr">Çocuk için ayrı APK, ebeveyn için web paneli. Ana uygulama hesapsız ve yereldir; Kids farklıdır ve bunu açıkça söyler.</span>
-            <span class="en">A separate APK for the child, a web panel for the parent. The main app is account-free and local; Kids is different and says so openly.</span>
-          </p>
+                <span class="en">
+                  murakebe is a quiet video search app. Search, watch, leave. No feed, no
+                  recommendations, no comments, no autoplay. Nothing leaves this device except the
+                  video you asked for.
+                </span>
+              </p>
 
-          <div class="kids-grid">
-            <div>
-              <h3><span class="tr">Ebeveyn ne belirlerse o</span><span class="en">Only what the parent allows</span></h3>
-              <p>
-                <span class="tr">Ayrı bir <code>applicationId</code> ve ayrı bir APK (<code>io.github.subhanmammadli.murakebe.kids</code>). Yalnızca katılım: uygulamada aile oluşturma yok.</span>
-                <span class="en">A separate <code>applicationId</code> and a separate APK (<code>io.github.subhanmammadli.murakebe.kids</code>). Join-only: no family creation in the app.</span>
+              <div class="actions">
+                <a class="btn btn-primary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M17.6 9.5l1.6-2.8a.4.4 0 0 0-.7-.4l-1.6 2.8a10 10 0 0 0-9.8 0L5.5 6.3a.4.4 0 0 0-.7.4l1.6 2.8A9.4 9.4 0 0 0 2 17h20a9.4 9.4 0 0 0-4.4-7.5zM7.5 14.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />
+                  </svg>
+                  <span class="tr">Android APK · indir</span>
+                  <span class="en">Android APK · download</span>
+                </a>
+                <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v6.2a3 3 0 1 0 2 0V5a1 1 0 1 1 2 0v6.2a3 3 0 1 0 2 0V5a3 3 0 0 0-3-3zM4 13a8 8 0 0 0 7 7.9V23a1 1 0 1 0 2 0v-2.1A8 8 0 0 0 20 13a1 1 0 1 0-2 0 6 6 0 0 1-12 0 1 1 0 1 0-2 0z" />
+                  </svg>
+                  <span class="tr">Linux · AppImage</span>
+                  <span class="en">Linux · AppImage</span>
+                </a>
+                <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z" />
+                  </svg>
+                  <span class="tr">Windows · .exe</span>
+                  <span class="en">Windows · .exe</span>
+                </a>
+                <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe">
+                  <span class="tr">Kaynak kodu</span>
+                  <span class="en">Source code</span>
+                </a>
+              </div>
+
+              <p class="release-line">
+                <a
+                  class="release-badge latest-link"
+                  data-release-badge
+                  href="https://github.com/subhan-mammadli/murakebe/releases/latest"
+                >
+                  <span class="tr">Son sürüm</span><span class="en">Latest release</span>
+                  <strong data-release-version>v0.1.5</strong>
+                </a>
+                <span>Android 8+ · Linux x86_64 · Windows x64 · GPL-3.0</span>
               </p>
-              <ul class="kids-list">
-                <li><span class="tr">Ebeveyn web panelinden (Cloudflare Worker + D1) Google ile giriş yapar: aile kuralları, elle kanallar, eşleştirme kodu/QR.</span><span class="en">The parent signs in to a web panel (Cloudflare Worker + D1): family rules, manual channels, pairing code/QR.</span></li>
-                <li><span class="tr">Cihaz, kısa ömürlü tek kullanımlık kodla eşleşir; uygulama yalnızca rastgele bir cihaz kimliği ve bearer token saklar.</span><span class="en">The device pairs with a short-lived one-time code; the app stores only a random device id and a bearer token.</span></li>
-                <li><span class="tr">Kurallar her açılışta sunucudan alınır ve uygulama kapalı devredir: iptal edilen eşleştirme, silinen veri ya da ulaşılamayan sunucu kilit ekranı gösterir.</span><span class="en">Rules are fetched on every launch and the app fails closed: a revoked pairing, cleared data or an unreachable server shows a locked screen.</span></li>
-              </ul>
-              <p class="kids-honest">
-                <span class="tr">Kids sürümü kuralları sunucuda saklar (cihazdan çıkar) ve bu ayrıca <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">docs/kids-privacy.md</a> içinde açıklanır. Telemetri göndermez.</span>
-                <span class="en">The Kids edition stores rules server-side (they leave the device), explained in <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">docs/kids-privacy.md</a>. It sends no telemetry.</span>
-              </p>
-            </div>
-            <div>
-              <div class="preview" style="--p-bg:var(--nb-bg-surface);--p-surface:var(--nb-bg-elevated);--p-ink:var(--nb-text-primary);--p-muted:var(--nb-text-secondary);--p-faint:var(--nb-tas-gri);--p-primary:var(--nb-turkuaz);--p-secondary:var(--nb-altin);--p-line:var(--nb-divider)">
-                <div class="preview-top">
-                  <span class="preview-brand">
-                    <svg viewBox="0 0 96 96" aria-hidden="true">
-                      <path class="p-mark" d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z" />
-                      <path class="p-play" d="M42 37 L58 48 L42 59 Z" />
-                    </svg>
-                    <span class="tr">MURAKABE KIDS</span><span class="en">MURAKABE KIDS</span>
-                  </span>
-                  <div class="preview-nav" aria-hidden="true"><span class="active"><span class="tr">Ebeveyn</span><span class="en">Parent</span></span></div>
+
+              <div class="values">
+                <div class="value">
+                  <strong>0</strong>
+                  <span class="tr">takip, çerez, hesap</span>
+                  <span class="en">trackers, cookies, accounts</span>
                 </div>
-                <div style="padding: 20px">
-                  <p class="preview-kicker"><span class="tr">EBEVEYN PANELİ · WEB</span><span class="en">PARENT PANEL · WEB</span></p>
-                  <p style="font-size: 22px; font-weight: 600; margin: 6px 0 2px"><span class="tr">Aile kuralları</span><span class="en">Family rules</span></p>
-                  <p style="color: var(--p-muted); font-size: 11.5px"><span class="tr">1 çocuk cihazı · son eşitleme bugün</span><span class="en">1 child device · last sync today</span></p>
-                  <div class="preview-today" style="margin-top: 14px">
-                    <i>◈</i>
-                    <div>
-                      <em><span class="tr">Eşleştirme</span><span class="en">Pairing</span></em>
-                      <strong><span class="tr">Kod: 7K4Q-M2 · cihaz bekleniyor</span><span class="en">Code: 7K4Q-M2 · waiting for device</span></strong>
+                <div class="value">
+                  <strong>1</strong>
+                  <span class="tr">dosya, kurulum yok</span>
+                  <span class="en">file, no installation</span>
+                </div>
+                <div class="value">
+                  <strong>∞</strong>
+                  <span class="tr">izleme, sınırsız</span>
+                  <span class="en">watching, unlimited</span>
+                </div>
+                <div class="value">
+                  <strong>TR · EN</strong>
+                  <span class="tr">arayüz dili</span>
+                  <span class="en">interface language</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
+            </div>
+
+            <section class="block" id="screens">
+              <h2>
+                <span class="tr">Uygulamaya bir bakış</span>
+                <span class="en">A look inside</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Ana ekran, arama, izleme seçimi, kanal, maneviyat ve ayarlar. Ekranın geri kalanı
+                  boş kalır, çünkü doldurulmasına gerek yok.
+                </span>
+                <span class="en">
+                  Home, search, the watch choice, a channel, spiritual and settings. The rest of
+                  the screen stays empty because it does not need filling.
+                </span>
+              </p>
+
+              <div class="shots">
+                <figure>
+                  <div class="arch"><img src="./screenshots/home.png" alt="Home" loading="lazy" /></div>
+                  <figcaption><span class="tr">Ana ekran: arama, Bugün ve niyet</span><span class="en">Home: search, Today and intent</span></figcaption>
+                </figure>
+                <figure>
+                  <div class="arch"><img src="./screenshots/search.png" alt="Search results" loading="lazy" /></div>
+                  <figcaption><span class="tr">Arama</span><span class="en">Search</span></figcaption>
+                </figure>
+                <figure>
+                  <div class="arch"><img src="./screenshots/watch.png" alt="Clean or ad-supported" loading="lazy" /></div>
+                  <figcaption><span class="tr">Her videoda sade / reklamlı seçimi</span><span class="en">Clean or ad-supported, every time</span></figcaption>
+                </figure>
+                <figure>
+                  <div class="arch"><img src="./screenshots/channel.png" alt="Channel" loading="lazy" /></div>
+                  <figcaption><span class="tr">Kanal: videolar, Shorts, gönderiler</span><span class="en">Channel: videos, Shorts, posts</span></figcaption>
+                </figure>
+                <figure>
+                  <div class="arch"><img src="./screenshots/spiritual.png" alt="Spiritual" loading="lazy" /></div>
+                  <figcaption><span class="tr">Maneviyat: dua, zikir, hadis</span><span class="en">Spiritual: dua, dhikr, hadith</span></figcaption>
+                </figure>
+                <figure>
+                  <div class="arch"><img src="./screenshots/settings.png" alt="Settings" loading="lazy" /></div>
+                  <figcaption><span class="tr">Ayarlar: temalar, gizlilik, güncelleme</span><span class="en">Settings: themes, privacy, updates</span></figcaption>
+                </figure>
+              </div>
+            </section>
+
+            <section class="block" id="principles">
+              <h2>
+                <span class="tr">Niyet: dikkatini korumak</span>
+                <span class="en">The intent: protect your attention</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Bir video izlemek için onlarca karar vermek zorunda kalmamalısın. murakebe
+                  aradığını bulur, oynatır ve geri çekilir.
+                </span>
+                <span class="en">
+                  Watching one video should not require a dozen decisions. murakebe finds what you
+                  asked for, plays it, and steps back.
+                </span>
+              </p>
+
+              <div class="principles">
+                <div class="card">
+                  <span class="mark" lang="ar" dir="rtl">لا تدفّق</span>
+                  <h3><span class="tr">Akış yok</span><span class="en">No feed</span></h3>
+                  <p>
+                    <span class="tr">Uygulama açıldığında seni bekleyen bir liste yok. Sadece arama kutusu var.</span>
+                    <span class="en">Nothing is waiting for you when the app opens. Just a search box.</span>
+                  </p>
+                </div>
+                <div class="card">
+                  <span class="mark" lang="ar" dir="rtl">لا اقتراح</span>
+                  <h3><span class="tr">Öneri yok</span><span class="en">No recommendations</span></h3>
+                  <p>
+                    <span class="tr">“Bunu da izle” yok. Ne izleyeceğine sen karar verirsin.</span>
+                    <span class="en">No “you may also like”. What you watch next is your decision.</span>
+                  </p>
+                </div>
+                <div class="card">
+                  <span class="mark" lang="ar" dir="rtl">لا تعليقات</span>
+                  <h3><span class="tr">Yorum yok</span><span class="en">No comments</span></h3>
+                  <p>
+                    <span class="tr">Video ve sen. Aradaki gürültü çıkarıldı.</span>
+                    <span class="en">The video and you. The noise in between is gone.</span>
+                  </p>
+                </div>
+                <div class="card">
+                  <span class="mark" lang="ar" dir="rtl">بلا تشغيل تلقائي</span>
+                  <h3><span class="tr">Otomatik oynatma yok</span><span class="en">No autoplay</span></h3>
+                  <p>
+                    <span class="tr">Video biter, uygulama susar. Devam etmek istersen bir tık uzakta.</span>
+                    <span class="en">The video ends and the app goes quiet. One tap if you want more.</span>
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
+            </div>
+
+            <section class="block" id="features">
+              <h2>
+                <span class="tr">Ne yapıyor</span>
+                <span class="en">What it does</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  README'nin tamamı burada: arama ve keşif, izleme, kanallar, TikTok ve
+                  Instagram, indirmeler, ebeveyn filtresi, Kids, temalar, görevler, notlar,
+                  kelimeler ve maneviyat.
+                </span>
+                <span class="en">
+                  The whole README, on one page: search and discovery, watching, channels,
+                  TikTok and Instagram, downloads, the parental filter, Kids, themes, tasks,
+                  notes, words and spiritual.
+                </span>
+              </p>
+
+              <div class="principles">
+                <div class="card">
+                  <span class="tag"><span class="tr">Arama ve keşif</span><span class="en">Search and discovery</span></span>
+                  <h3><span class="tr">Aradığını bul, fazlasını değil</span><span class="en">Find what you asked for</span></h3>
+                  <ul>
+                    <li><span class="tr">Video ve kanal araması, TR/EN arayüz, bilgiler arayüz dilinde.</span><span class="en">Video and channel search, TR/EN UI, metadata in the interface language.</span></li>
+                    <li><span class="tr">Yükleme tarihi filtresi: saat, bugün, hafta, ay, yıl.</span><span class="en">Upload-date filter: hour, today, week, month, year.</span></li>
+                    <li><span class="tr">Elle <strong>Daha fazla yükle</strong>; sonsuz kaydırma yok.</span><span class="en">Manual <strong>Load more</strong>; no infinite scroll.</span></li>
+                    <li><span class="tr">Yapıştırılan YouTube, Shorts, TikTok ve Instagram bağlantıları doğrudan açılır.</span><span class="en">Pasted YouTube, Shorts, TikTok and Instagram links open directly.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">İzleme</span><span class="en">Watching</span></span>
+                  <h3><span class="tr">Her seferinde sade / reklamlı seçimi</span><span class="en">Clean or ad-supported, every time</span></h3>
+                  <ul>
+                    <li><span class="tr">Sade oynatma reklamsızdır; reklamlı oynatma YouTube'un kendi oynatıcısını açar ve asla varsayılan değildir.</span><span class="en">Clean playback is ad-free; ad-supported opens YouTube's own player and is never the default.</span></li>
+                    <li><span class="tr">DASH oynatma, elle kalite seçimi, altyazı ve çok dilli videolarda ses dili seçimi.</span><span class="en">DASH playback, manual quality, subtitles and audio-language choice on multi-language videos.</span></li>
+                    <li><span class="tr">Kaldığın yerden devam ve yerel izleme geçmişi.</span><span class="en">Resume where you left off, with local history.</span></li>
+                    <li><span class="tr">Android'de PiP yalnızca videoyu gösterir; ekran kapalıyken de ses sürer, bildirimden duraklatılabilir.</span><span class="en">On Android, PiP shows only the video; audio keeps playing with the screen off, pausable from the notification.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">Kanallar, listeler, gönderiler</span><span class="en">Channels, playlists, posts</span></span>
+                  <h3><span class="tr">Kanalın tamamı, akışı olmadan</span><span class="en">A channel without the feed</span></h3>
+                  <ul>
+                    <li><span class="tr">Videolar, Shorts, topluluk gönderileri ve oynatma listeleriyle kanal sayfaları.</span><span class="en">Channel pages with videos, Shorts, community posts and playlists.</span></li>
+                    <li><span class="tr">Açıklamalı, tam video listeli oynatma listesi sayfaları.</span><span class="en">Playlist pages with the description and the full video list.</span></li>
+                    <li><span class="tr">Kanal sayfasından parola korumalı elle engelleme.</span><span class="en">Password-gated manual blocking from the channel page.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">TikTok ve Instagram</span><span class="en">TikTok and Instagram</span></span>
+                  <h3><span class="tr">Tek gönderi, aynı sakin oynatıcı</span><span class="en">One post, the same quiet player</span></h3>
+                  <ul>
+                    <li><span class="tr">Yalnızca herkese açık tek gönderi; profil, akış ve hikâye asla çözülmez.</span><span class="en">Only single public posts; profiles, feeds and stories are never resolved.</span></li>
+                    <li><span class="tr">Başlık, yükleyen, süre, platformun verdiği açıklama ve gönderinin medyası.</span><span class="en">Title, uploader, duration, the platform's caption and the post's own media.</span></li>
+                    <li><span class="tr">Masaüstünde ve Android'de MP4/MP3 indirme.</span><span class="en">MP4/MP3 download on desktop and Android.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">İndirmeler</span><span class="en">Downloads</span></span>
+                  <h3><span class="tr">İstediğin kalitede, cihazda</span><span class="en">The quality you pick, on device</span></h3>
+                  <ul>
+                    <li><span class="tr">1080p'ye kadar MP4 ve 128–320 kbps MP3, canlı ilerleme ve iptal.</span><span class="en">MP4 up to 1080p and MP3 at 128–320 kbps, with live progress and cancel.</span></li>
+                    <li><span class="tr">Seçilen ses dili indirmeye de uygulanır.</span><span class="en">The chosen audio language applies to downloads too.</span></li>
+                    <li><span class="tr">Android'de <code>Downloads/Murakebe</code>, masaüstünde tarayıcı üzerinden akar.</span><span class="en">On Android into <code>Downloads/Murakebe</code>, on desktop streamed by the browser.</span></li>
+                    <li><span class="tr">İndirmeler çıkarımdan önce ebeveyn kurallarıyla filtrelenir.</span><span class="en">Downloads are filtered by the parent rules before extraction runs.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">Ebeveyn filtresi</span><span class="en">Parental filter</span></span>
+                  <h3><span class="tr">Kural senin, sınır uygulamanın</span><span class="en">Your rules, enforced</span></h3>
+                  <ul>
+                    <li><span class="tr">Kelime ve tırnaklı ifade engelleme, <code>-kelime</code> istisnaları.</span><span class="en">Block words and quoted phrases, with <code>-word</code> exceptions.</span></li>
+                    <li><span class="tr">Kanallar ad, ilk sayfa ya da açıklama eşleşmesiyle engellenir; yalnızca açıklama eşleşirse kanal gizlenmez, açıklama boşaltılır.</span><span class="en">Channels are blocked by name, first page or description match; a description-only match blanks the description instead of hiding the channel.</span></li>
+                    <li><span class="tr">Kimlikle elle engelleme, parola korumalı panel ve asla engellenemeyen korumalı dini terimler.</span><span class="en">Manual blocking by id, a password-gated panel and protected religious terms that can never be blocked.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">Bugün, Notlar, Kelimeler</span><span class="en">Today, Notes, Words</span></span>
+                  <h3><span class="tr">Günlük hayat için küçük araçlar</span><span class="en">Small tools for daily life</span></h3>
+                  <ul>
+                    <li><span class="tr">İsteğe bağlı saatli, elle sıralanabilir görevler ve ana ekranda "Bugün" kartı.</span><span class="en">Tasks with optional times, manual order and a "Today" card on the home screen.</span></li>
+                    <li><span class="tr">Rutinler: her gün, seçilen günlerde ya da N günde bir.</span><span class="en">Routines: daily, chosen weekdays or every N days.</span></li>
+                    <li><span class="tr">Özel Notlar günlüğü ve tekrar listeli kişisel Kelimeler sözlüğü.</span><span class="en">A private Notes journal and a personal Words dictionary with a review list.</span></li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <span class="tag"><span class="tr">Maneviyat</span><span class="en">Spiritual</span></span>
+                  <h3><span class="tr">Dua, zikir, hadis: kaynaklı</span><span class="en">Dua, dhikr, hadith: sourced</span></h3>
+                  <ul>
+                    <li><span class="tr">Bu repoda tutulan katalog, günde bir kez 04:00'ten sonra yenilenir; uygulamayla gelen kopya çevrimdışı yedektir.</span><span class="en">The catalogue lives in this repo, refreshes once a day after 04:00, and the shipped copy is the offline fallback.</span></li>
+                    <li><span class="tr">Her hadis kaynağıyla gelir; uygulama asla dini hüküm yazmaz.</span><span class="en">Every hadith carries its source; the app never writes religious rulings.</span></li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
+            </div>
+
+            <section class="block" id="themes">
+              <h2>
+                <span class="tr">Altı tema, kendi paketini ekle</span>
+                <span class="en">Six themes, bring your own</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Gece, Saray, Çini, Albüm, Saray Gecesi ve Modern; her birinin kendi paleti,
+                  font çifti, zemin motifi ve süsleme stili var. Aşağıda gerçekten uygulamanın
+                  renkleriyle bir önizleme var: bir temaya dokun, değişsin.
+                </span>
+                <span class="en">
+                  Gece, Saray, Çini, Albüm, Saray Gecesi and Modern, each with its own palette,
+                  font pair, background motif and ornament style. Below is a preview with the
+                  app's real colours: tap a theme and it changes.
+                </span>
+              </p>
+
+              <div class="theme-picker" role="toolbar" aria-label="Theme">
+                <button type="button" data-theme-id="gece" aria-pressed="true"><i style="background:#0b0f14;border-color:#c9a45c"></i>Gece</button>
+                <button type="button" data-theme-id="saray" aria-pressed="false"><i style="background:#f2e9d8;border-color:#a37b2e"></i>Saray</button>
+                <button type="button" data-theme-id="cini" aria-pressed="false"><i style="background:#f6f4ee;border-color:#234e8a"></i>Çini</button>
+                <button type="button" data-theme-id="album" aria-pressed="false"><i style="background:#f1e8d6;border-color:#a8873f"></i>Albüm</button>
+                <button type="button" data-theme-id="saray-gecesi" aria-pressed="false"><i style="background:#17100d;border-color:#c9a45c"></i>Saray Gecesi</button>
+                <button type="button" data-theme-id="modern" aria-pressed="false"><i style="background:#0e0f13;border-color:#a78bfa"></i>Modern</button>
+              </div>
+
+              <div class="theme-stage">
+                <div class="preview" id="theme-preview">
+                  <div class="preview-top">
+                    <span class="preview-brand">
+                      <svg viewBox="0 0 512 512" aria-hidden="true"><path class="p-mark" d="M256 114 C 278 152, 368 172, 368 240 L 368 342 M256 114 C 234 152, 144 172, 144 240" /><path class="p-play" d="M232 232 L232 296 L288 264 Z" /></svg>
+                      murakebe
+                    </span>
+                    <nav class="preview-nav" aria-label="Preview navigation">
+                      <span class="active"><span class="tr">Ara</span><span class="en">Search</span></span>
+                      <span><span class="tr">Bugün</span><span class="en">Today</span></span>
+                      <span><span class="tr">Notlar</span><span class="en">Notes</span></span>
+                      <span><span class="tr">Kelimeler</span><span class="en">Words</span></span>
+                      <span><span class="tr">Maneviyat</span><span class="en">Spiritual</span></span>
+                    </nav>
+                  </div>
+                  <div class="preview-body">
+                    <div class="preview-hero">
+                      <p class="preview-kicker"><span class="tr">Yerel önce · Sade seçenek</span><span class="en">Local first · Clean by choice</span></p>
+                      <p class="preview-arabic" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</p>
+                      <p class="preview-wordmark">murakebe</p>
+                      <p class="preview-tagline"><span class="tr">Bakmak ile görmek arasında.</span><span class="en">Between looking and seeing.</span></p>
+                      <div class="preview-search">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                        <span><span class="tr">Bir video ara ya da bağlantı yapıştır…</span><span class="en">Search a video or paste a link…</span></span>
+                        <b><span class="tr">Ara</span><span class="en">Search</span></b>
+                      </div>
+                      <div class="preview-chips">
+                        <span><span class="tr">bugün</span><span class="en">today</span></span>
+                        <span><span class="tr">bu hafta</span><span class="en">this week</span></span>
+                        <span><span class="tr">bu ay</span><span class="en">this month</span></span>
+                      </div>
+                      <div class="preview-today">
+                        <i>☾</i>
+                        <div>
+                          <em><span class="tr">Bugün</span><span class="en">Today</span></em>
+                          <strong><span class="tr">2 görev · 1 rutin · sıradaki 17:30</span><span class="en">2 tasks · 1 routine · next at 17:30</span></strong>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="preview-list">
+                      <div class="preview-list-head">
+                        <p><span class="tr">Sonuçlar · “tefsir”</span><span class="en">Results · “tafsir”</span></p>
+                        <span><span class="tr">Bugün</span><span class="en">Today</span></span>
+                      </div>
+                      <div class="preview-result">
+                        <div class="preview-thumb">م<small>18:42</small></div>
+                        <div class="preview-copy">
+                          <b><span class="tr">Bakara suresi: ilk ders</span><span class="en">Al-Baqara: the first lesson</span></b>
+                          <span><span class="tr">Mihrap Dersleri · 1,2 Mn görüntüleme</span><span class="en">Mihrap Lectures · 1.2M views</span></span>
+                          <em><span class="tr">Ayet ayet okuma ve tefsir notları…</span><span class="en">Verse by verse reading with tafsir notes…</span></em>
+                        </div>
+                      </div>
+                      <div class="preview-result">
+                        <div class="preview-thumb">ن<small>7:05</small></div>
+                        <div class="preview-copy">
+                          <b><span class="tr">Sabah zikirleri</span><span class="en">Morning dhikr</span></b>
+                          <span><span class="tr">Sessiz Ses · 430 B görüntüleme</span><span class="en">Quiet Voice · 430K views</span></span>
+                          <em><span class="tr">Kısa, tekrar edilebilir, kaynaklı…</span><span class="en">Short, repeatable, sourced…</span></em>
+                        </div>
+                      </div>
+                      <div class="preview-choice" aria-hidden="true">
+                        <span class="solid"><span class="tr">Sade izle</span><span class="en">Watch clean</span></span>
+                        <span><span class="tr">Reklamlı izle</span><span class="en">Watch with ads</span></span>
+                        <span class="quiet"><span class="tr">MP3 indir</span><span class="en">Download MP3</span></span>
+                      </div>
                     </div>
                   </div>
-                  <div class="preview-chips" style="justify-content: flex-start; margin-top: 12px">
-                    <span><span class="tr">kelime: 14</span><span class="en">words: 14</span></span>
-                    <span><span class="tr">kanal: 3</span><span class="en">channels: 3</span></span>
-                    <span><span class="tr">tema: kapalı</span><span class="en">themes: off</span></span>
-                  </div>
-                  <div class="preview-choice" style="margin-top: 14px" aria-hidden="true">
-                    <span class="solid"><span class="tr">Kuralları düzenle</span><span class="en">Edit rules</span></span>
-                    <span class="quiet"><span class="tr">Eşleştirmeyi iptal et</span><span class="en">Revoke pairing</span></span>
+                  <div class="preview-foot">
+                    <span>GPL-3.0 · <span class="tr">açık kaynak</span><span class="en">open source</span></span>
+                    <span id="preview-theme-name">Gece</span>
                   </div>
                 </div>
               </div>
-              <p class="poster-note"><span class="tr">Temsili: ebeveyn paneli web'de açılır, uygulamada değil.</span><span class="en">Illustrative: the parent panel lives on the web, not in the app.</span></p>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="privacy">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">04 /</span>
-            <h2><span class="tr">Gizlilik: IP adresi toplanmaz</span><span class="en">Privacy: your IP is never collected</span></h2>
-          </div>
-          <p class="section-intro">
-            <span class="tr">Kaç kişinin kullandığını bilmek istiyoruz, kimin kullandığını değil. Günde bir kez giden isteğin tamamı şu:</span>
-            <span class="en">We want to know how many people use murakebe, not who they are. The request that leaves once a day is exactly this:</span>
-          </p>
 
-          <div class="privacy-grid">
-            <div>
-              <ul>
-                <li><span class="tr">Ülke, bağlantıdan <strong>sunucunun kenarında</strong> çıkarılır; IP adresi hiçbir yere yazılmaz.</span><span class="en">The country is derived <strong>at the edge</strong>; the IP address is written nowhere.</span></li>
-                <li><span class="tr">Arama, izlenen video, kanal ve izleme geçmişi asla gönderilmez.</span><span class="en">Searches, watched videos, channels and history are never sent.</span></li>
-                <li><span class="tr">Kurulum kimliği sunucuda gizli anahtarla özetlenir; ham kimlik saklanmaz.</span><span class="en">The install id is hashed with a secret key; the raw id is not stored.</span></li>
-                <li><span class="tr">Ayarlar → Gizlilik'ten tek tıkla kapatılır.</span><span class="en">Switch it off in Settings → Privacy with one tap.</span></li>
+              <ul class="kids-list" style="margin-top: 22px">
+                <li><span class="tr">Tema paketleri yalnızca veridir: doğrulanmış <code>#rrggbb</code> renkler, gömülü fontlar, motif adı. İçe aktarılan tema asla kod çalıştıramaz.</span><span class="en">Theme packages are data only: validated <code>#rrggbb</code> colours, bundled fonts, a motif name. An imported theme can never run code.</span></li>
+                <li><span class="tr">Ayarlar'daki galeriden tema uygula, çoğalt, düzenle, sil, JSON içe/dışa aktar; canlı önizleme ve renk seçiciler var.</span><span class="en">In the gallery: apply, duplicate, edit, delete, import/export JSON, with a live preview and colour pickers.</span></li>
+                <li><span class="tr">Üst bar düğmesi son aydınlık ve karanlık tema arasında geçer.</span><span class="en">The header button switches between the last light and dark theme.</span></li>
               </ul>
-              <p class="meta-note">
-                <span class="tr">Ayrıntılar: <a href="./privacy.html">Gizlilik</a> · kaynak: apps/telemetry</span>
-                <span class="en">Details: <a href="./privacy.html">Privacy</a> · source: apps/telemetry</span>
-              </p>
+            </section>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
             </div>
-            <pre class="code-block"><span class="k">POST</span> /v1/ping
+
+            <section class="block" id="kids">
+              <h2>
+                <span class="tr">Murakebe Kids: çocuk için ayrı APK</span>
+                <span class="en">Murakebe Kids: a separate APK</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Çocuğun cihazı ile ebeveynin kuralları arasında net bir çizgi. Ana uygulama
+                  hesapsız ve yereldir; Kids farklıdır ve bunu açıkça söyler.
+                </span>
+                <span class="en">
+                  A clear line between the child's device and the parent's rules. The main app is
+                  account-free and local; Kids is different and says so openly.
+                </span>
+              </p>
+
+              <div class="kids-panel">
+                <div>
+                  <h3><span class="tr">Ebeveyn ne belirlerse o</span><span class="en">Only what the parent allows</span></h3>
+                  <p>
+                    <span class="tr">Ayrı bir <code>applicationId</code> ve ayrı bir APK. Yalnızca katılım: uygulamada aile oluşturma yok.</span>
+                    <span class="en">A separate <code>applicationId</code> and a separate APK. Join-only: no family creation in the app.</span>
+                  </p>
+                  <ul class="kids-list">
+                    <li><span class="tr">Ebeveyn web panelinden (Cloudflare Worker + D1) Google ile giriş yapar: aile kuralları, elle kanallar, eşleştirme kodu/QR.</span><span class="en">The parent signs in to a web panel (Cloudflare Worker + D1): family rules, manual channels, pairing code/QR.</span></li>
+                    <li><span class="tr">Cihaz, kısa ömürlü tek kullanımlık kodla eşleşir; uygulama yalnızca rastgele bir cihaz kimliği ve bearer token saklar.</span><span class="en">The device pairs with a short-lived one-time code; the app stores only a random device id and a bearer token.</span></li>
+                    <li><span class="tr">Kurallar her açılışta sunucudan alınır ve uygulama kapalı devredir: iptal edilen eşleştirme, silinen veri ya da ulaşılamayan sunucu kilit ekranı gösterir.</span><span class="en">Rules are fetched on every launch and the app fails closed: a revoked pairing, cleared data or an unreachable server shows a locked screen.</span></li>
+                  </ul>
+                  <p class="kids-honest">
+                    <span class="tr">Kids sürümü kuralları sunucuda saklar (cihazdan çıkar) ve bu ayrıca <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">docs/kids-privacy.md</a> içinde açıklanır. Telemetri göndermez.</span>
+                    <span class="en">The Kids edition stores rules server-side (they leave the device), explained in <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">docs/kids-privacy.md</a>. It sends no telemetry.</span>
+                  </p>
+                </div>
+                <div>
+                  <div class="preview" style="--p-bg:#10151c;--p-surface:#161d26;--p-ink:#f2ead9;--p-muted:#98a1ab;--p-faint:#6b7480;--p-primary:#c9a45c;--p-primary-bright:#e0bf7a;--p-secondary:#3aa6a0;--p-line:rgba(242,234,217,.1);--p-line-strong:rgba(242,234,217,.18);--p-radius:999px;--p-serif:'Cormorant',serif;--p-sans:'Geist',sans-serif">
+                    <div class="preview-top">
+                      <span class="preview-brand">
+                        <svg viewBox="0 0 512 512" aria-hidden="true"><path class="p-mark" d="M256 114 C 278 152, 368 172, 368 240 L 368 342 M256 114 C 234 152, 144 172, 144 240" /><path class="p-play" d="M232 232 L232 296 L288 264 Z" /></svg>
+                        murakebe <span style="color:var(--p-secondary);font-size:13px">kids</span>
+                      </span>
+                      <nav class="preview-nav"><span class="active"><span class="tr">Ebeveyn</span><span class="en">Parent</span></span></nav>
+                    </div>
+                    <div style="padding: 20px">
+                      <p class="preview-kicker" style="margin:0"><span class="tr">Ebeveyn paneli · web</span><span class="en">Parent panel · web</span></p>
+                      <p style="font-family:var(--p-serif);font-size:26px;margin:6px 0 2px"><span class="tr">Aile kuralları</span><span class="en">Family rules</span></p>
+                      <p style="color:var(--p-muted);font-size:11.5px;margin:0 0 14px"><span class="tr">subhan@gmail.com · 1 çocuk cihazı</span><span class="en">subhan@gmail.com · 1 child device</span></p>
+                      <div class="preview-today" style="margin-top:0">
+                        <i>◈</i>
+                        <div>
+                          <em><span class="tr">Eşleştirme</span><span class="en">Pairing</span></em>
+                          <strong><span class="tr">Kod: 7K4Q-M2 · cihaz bekleniyor</span><span class="en">Code: 7K4Q-M2 · waiting for device</span></strong>
+                        </div>
+                      </div>
+                      <div class="preview-chips" style="justify-content:flex-start;margin-top:12px">
+                        <span><span class="tr">kelime: 14</span><span class="en">words: 14</span></span>
+                        <span><span class="tr">kanal: 3</span><span class="en">channels: 3</span></span>
+                        <span><span class="tr">tema: kapalı</span><span class="en">themes: off</span></span>
+                      </div>
+                      <div class="preview-choice" style="margin-top:14px" aria-hidden="true">
+                        <span class="solid"><span class="tr">Kuralları düzenle</span><span class="en">Edit rules</span></span>
+                        <span class="quiet"><span class="tr">Eşleştirmeyi iptal et</span><span class="en">Revoke pairing</span></span>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="poster-note"><span class="tr">Temsili: ebeveyn paneli web'de açılır, uygulamada değil.</span><span class="en">Illustrative: the parent panel lives on the web, not in the app.</span></p>
+                </div>
+              </div>
+            </section>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
+            </div>
+
+            <section class="block" id="privacy">
+              <div class="privacy">
+                <div>
+                  <h2>
+                    <span class="tr">IP adresini toplamıyoruz</span>
+                    <span class="en">We do not collect your IP address</span>
+                  </h2>
+                  <p class="block-intro">
+                    <span class="tr">
+                      Kaç kişinin kullandığını bilmek istiyoruz, kimin kullandığını değil. Günde
+                      bir kez giden istek şunun tamamıdır:
+                    </span>
+                    <span class="en">
+                      We want to know how many people use murakebe, not who they are. The request
+                      that leaves once a day is exactly this:
+                    </span>
+                  </p>
+                  <ul>
+                    <li>
+                      <span class="tr">Ülke, bağlantıdan <strong>sunucunun kenarında</strong> çıkarılır; IP adresi hiçbir yere yazılmaz.</span>
+                      <span class="en">The country is derived <strong>at the edge</strong>; the IP address is written nowhere.</span>
+                    </li>
+                    <li>
+                      <span class="tr">Arama, izlenen video, kanal ve izleme geçmişi asla gönderilmez.</span>
+                      <span class="en">Searches, watched videos, channels and history are never sent.</span>
+                    </li>
+                    <li>
+                      <span class="tr">Kurulum kimliği sunucuda gizli anahtarla özetlenir; ham kimlik saklanmaz.</span>
+                      <span class="en">The install id is hashed with a secret key; the raw id is not stored.</span>
+                    </li>
+                    <li>
+                      <span class="tr">Ayarlar → Gizlilik'ten tek tıkla kapatılır.</span>
+                      <span class="en">Switch it off in Settings → Privacy with one tap.</span>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <pre><span class="k">POST</span> /v1/ping
 {
-  <span class="k">"install"</span>: <span class="s">"4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e"</span>,
-  <span class="k">"platform"</span>: <span class="s">"linux"</span>,
-  <span class="k">"version"</span>: <span class="s">"0.1.5"</span>,
-  <span class="k">"locale"</span>: <span class="s">"tr"</span>
+  <span class="k">"install"</span>: "4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e",
+  <span class="k">"platform"</span>: "linux",
+  <span class="k">"version"</span>: "0.1.5",
+  <span class="k">"locale"</span>: "tr"
 }
 
-<span class="c">-- server adds --</span>
-{ <span class="k">"country"</span>: <span class="s">"TR"</span> }   <span class="c">// from the edge, no IP kept</span></pre>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="download">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">05 /</span>
-            <h2><span class="tr">İndir</span><span class="en">Download</span></h2>
-          </div>
-          <p class="section-intro">
-            <span class="tr">Her sürüm GitHub Releases'e eklenir; aşağıdaki bağlantılar her zaman en son sürümü verir.</span>
-            <span class="en">Every release is attached to GitHub Releases; the links below always point at the newest version.</span>
-          </p>
-
-          <div class="downloads">
-            <div class="dl-row">
-              <div class="name">Android APK<small>Android 8.0+ · arm64 · ~51 MB</small></div>
-              <div class="note"><span class="tr">Telefonun tarayıcısından indir, kuruluma izin ver. Play Store gerekmez.</span><span class="en">Download from your phone's browser and allow installation. No Play Store needed.</span></div>
-              <a class="nisbet-btn nisbet-btn--secondary nisbet-btn--sm" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk"><span class="tr">APK indir</span><span class="en">Get the APK</span></a>
-            </div>
-            <div class="dl-row">
-              <div class="name">Linux · AppImage<small>x86_64 · ~190 MB · yt-dlp ve ffmpeg dahil</small></div>
-              <div class="note"><span class="tr">İndir, çalıştırılabilir yap, çift tıkla. Kurulum yok, kütüphane kurmak yok.</span><span class="en">Download, make executable, double-click. No installation, no extra libraries.</span></div>
-              <a class="nisbet-btn nisbet-btn--secondary nisbet-btn--sm" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage"><span class="tr">AppImage indir</span><span class="en">Get the AppImage</span></a>
-            </div>
-            <div class="dl-row">
-              <div class="name">Linux · .deb<small>x86_64 · ~160 MB · Debian, Ubuntu, Mint</small></div>
-              <div class="note"><span class="tr">Menüye kısayol ekler, <code>/opt/Murakebe</code> altına kurulur. Kaldırmak için <code>apt remove murakebe</code>.</span><span class="en">Adds a menu entry and installs to <code>/opt/Murakebe</code>. Remove with <code>apt remove murakebe</code>.</span></div>
-              <a class="nisbet-btn nisbet-btn--secondary nisbet-btn--sm" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.deb"><span class="tr">.deb indir</span><span class="en">Get the .deb</span></a>
-            </div>
-            <div class="dl-row">
-              <div class="name">Windows · taşınabilir<small>x86_64 · ~159 MB · kurulum gerekmez</small></div>
-              <div class="note"><span class="tr">Tek dosya, yönetici izni istemez. İmzasız olduğu için SmartScreen bir kez sorabilir.</span><span class="en">One file, no admin rights. Unsigned, so SmartScreen may ask once.</span></div>
-              <a class="nisbet-btn nisbet-btn--secondary nisbet-btn--sm" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe"><span class="tr">.exe indir</span><span class="en">Get the .exe</span></a>
-            </div>
-            <div class="dl-row">
-              <div class="name">macOS<small><span class="tr">imzalanmamış, henüz yok</span><span class="en">unsigned, not yet</span></small></div>
-              <div class="note"><span class="tr">Apple geliştirici hesabı gerektiği için sonraya bırakıldı.</span><span class="en">Deferred because it needs an Apple developer account.</span></div>
-              <a class="nisbet-btn nisbet-btn--ghost nisbet-btn--sm" href="https://github.com/subhan-mammadli/murakebe/blob/main/apps/desktop/README.md"><span class="tr">Kaynaktan derle</span><span class="en">Build from source</span></a>
-            </div>
-          </div>
-
-          <p class="meta-note">
-            <span class="tr">Dosya özetleri: <a href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> · Kids APK: <code>murakebe-kids.apk</code> (Worker dağıtıldıktan sonra)</span>
-            <span class="en">File checksums: <a href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> · Kids APK: <code>murakebe-kids.apk</code> (once the Worker is deployed)</span>
-          </p>
-        </div>
-      </section>
-      <section class="section" id="posters">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">06 /</span>
-            <h2><span class="tr">Paylaşılabilir posterler</span><span class="en">Shareable posters</span></h2>
-          </div>
-          <p class="section-intro">
-            <span class="tr">Uygulama reklamsız olduğu için bunlar tanıtım posterleridir: yatay sürüm sosyal paylaşım ve OG görseli, dikey sürüm duvar ya da hikâye içindir.</span>
-            <span class="en">Since the app has no ads, these are pitch posters: the wide one for social sharing and OG previews, the tall one for walls or stories.</span>
-          </p>
-
-          <div class="poster-grid">
-            <a class="poster-link" href="./og.png" download>
-              <div class="poster wide">
-                <span class="p-arch" aria-hidden="true"></span>
-                <div class="p-star">✦ ✦ ✦</div>
-                <div class="p-mark">
-                  <svg viewBox="0 0 96 96" aria-hidden="true">
-                    <path fill="currentColor" d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z" />
-                    <path fill="#14B8A6" d="M42 37 L58 48 L42 59 Z" />
-                  </svg>
-                  <span>MURAKEBE</span>
+<span class="k">-- server adds --</span>
+{ <span class="k">"country"</span>: "TR" }   <span style="color:#6d7885">// from the edge, no IP kept</span></pre>
+                  <p class="meta-line">
+                    <span class="tr">Ayrıntılar: <a href="./privacy.html">Gizlilik</a> · kaynak: apps/telemetry</span>
+                    <span class="en">Details: <a href="./privacy.html">Privacy</a> · source: apps/telemetry</span>
+                  </p>
                 </div>
-                <p class="p-tag"><span class="tr">Bakmak ile görmek arasında.</span><span class="en">Between looking and seeing.</span></p>
-                <div class="p-claims">
-                  <span class="no-ads"><span class="tr">Reklamsız</span><span class="en">No ads</span></span>
-                  <span><span class="tr">Hesapsız</span><span class="en">No account</span></span>
-                  <span><span class="tr">Akış yok</span><span class="en">No feed</span></span>
-                </div>
-                <p class="p-fine">subhan-mammadli.github.io/murakebe · Android · Linux · Windows</p>
               </div>
-              <p class="poster-note"><span class="tr">Yatay · 1200×630 · PNG indir</span><span class="en">Wide · 1200×630 · download PNG</span></p>
-            </a>
+            </section>
 
-            <a class="poster-link" href="./poster-tall.png" download>
-              <div class="poster portrait">
-                <span class="p-arch" aria-hidden="true"></span>
-                <div class="p-star">✦ ✦ ✦</div>
-                <div class="p-mark">
-                  <svg viewBox="0 0 96 96" aria-hidden="true">
-                    <path fill="currentColor" d="M48,3 L55.65,29.52 L79.82,16.18 L66.48,40.35 L93,48 L66.48,55.65 L79.82,79.82 L55.65,66.48 L48,93 L40.35,66.48 L16.18,79.82 L29.52,55.65 L3,48 L29.52,40.35 L16.18,16.18 L40.35,29.52 Z" />
-                    <path fill="#14B8A6" d="M42 37 L58 48 L42 59 Z" />
-                  </svg>
-                  <span>MURAKEBE</span>
+            <section class="block" id="download">
+              <h2><span class="tr">İndir</span><span class="en">Download</span></h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Her sürüm GitHub Releases'e eklenir. Aşağıdaki bağlantılar her zaman en son
+                  sürümü verir.
+                </span>
+                <span class="en">
+                  Every release is attached to GitHub Releases. The links below always point at the
+                  newest version.
+                </span>
+              </p>
+
+              <div class="downloads">
+                <div class="dl-row">
+                  <div class="name">
+                    Android APK
+                    <small>Android 8.0+ · arm64 · ~51 MB</small>
+                  </div>
+                  <div class="note">
+                    <span class="tr">Telefonun tarayıcısından indir, kuruluma izin ver. Play Store gerekmez.</span>
+                    <span class="en">Download from your phone's browser and allow installation. No Play Store needed.</span>
+                  </div>
+                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
+                    <span class="tr">APK indir</span><span class="en">Get the APK</span>
+                  </a>
                 </div>
-                <p class="p-tag"><span class="tr">Bakmak ile görmek arasında.</span><span class="en">Between looking and seeing.</span></p>
-                <div class="p-claims">
-                  <span class="no-ads"><span class="tr">Reklamsız</span><span class="en">No ads</span></span>
-                  <span><span class="tr">Hesapsız</span><span class="en">No account</span></span>
-                  <span><span class="tr">Akış yok</span><span class="en">No feed</span></span>
+                <div class="dl-row">
+                  <div class="name">
+                    Linux · AppImage
+                    <small>x86_64 · ~190 MB · yt-dlp ve ffmpeg dahil</small>
+                  </div>
+                  <div class="note">
+                    <span class="tr">İndir, çalıştırılabilir yap, çift tıkla. Kurulum yok, kütüphane kurmak yok.</span>
+                    <span class="en">Download, make executable, double-click. No installation, no extra libraries.</span>
+                  </div>
+                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
+                    <span class="tr">AppImage indir</span><span class="en">Get the AppImage</span>
+                  </a>
                 </div>
-                <p class="p-fine">Android · Linux · Windows · GPL-3.0</p>
+                <div class="dl-row">
+                  <div class="name">
+                    Linux · .deb
+                    <small>x86_64 · ~160 MB · Debian, Ubuntu, Mint</small>
+                  </div>
+                  <div class="note">
+                    <span class="tr">Menüye kısayol ekler, <code>/opt/Murakebe</code> altına kurulur. Kaldırmak için <code>apt remove murakebe</code>.</span>
+                    <span class="en">Adds a menu entry and installs to <code>/opt/Murakebe</code>. Remove with <code>apt remove murakebe</code>.</span>
+                  </div>
+                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.deb">
+                    <span class="tr">.deb indir</span><span class="en">Get the .deb</span>
+                  </a>
+                </div>
+                <div class="dl-row">
+                  <div class="name">
+                    Windows · taşınabilir
+                    <small>x86_64 · ~159 MB · kurulum gerekmez</small>
+                  </div>
+                  <div class="note">
+                    <span class="tr">Tek dosya, yönetici izni istemez. İmzasız olduğu için SmartScreen bir kez sorabilir.</span>
+                    <span class="en">One file, no admin rights. Unsigned, so SmartScreen may ask once.</span>
+                  </div>
+                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe">
+                    <span class="tr">.exe indir</span><span class="en">Get the .exe</span>
+                  </a>
+                </div>
+                <div class="dl-row">
+                  <div class="name">
+                    macOS
+                    <small><span class="tr">imzalanmamış, henüz yok</span><span class="en">unsigned, not yet</span></small>
+                  </div>
+                  <div class="note">
+                    <span class="tr">Apple geliştirici hesabı gerektiği için sonraya bırakıldı.</span>
+                    <span class="en">Deferred because it needs an Apple developer account.</span>
+                  </div>
+                  <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe/blob/main/apps/desktop/README.md">
+                    <span class="tr">Kaynaktan derle</span><span class="en">Build from source</span>
+                  </a>
+                </div>
               </div>
-              <p class="poster-note"><span class="tr">Dikey · 1080×1350 · PNG indir</span><span class="en">Tall · 1080×1350 · download PNG</span></p>
-            </a>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="faq">
-        <div class="site-shell">
-          <div class="section-head">
-            <span class="section-index">07 /</span>
-            <h2><span class="tr">Sık sorulanlar</span><span class="en">Questions</span></h2>
-          </div>
 
-          <div class="faq">
-            <details>
-              <summary><span class="tr">Hesap açmam gerekiyor mu?</span><span class="en">Do I need an account?</span></summary>
-              <p><span class="tr">Hayır. Ana uygulama hesapsızdır, Google Play Hizmetleri istemez ve aramalar, kanallar, indirmeler ile izleme geçmişi yalnızca cihazda kalır. Kids sürümü farklıdır: ebeveyn web panelinde Google ile giriş yapar.</span><span class="en">No. The main app is account-free, needs no Google Play Services, and searches, channels, downloads and history stay on the device. Kids is different: a parent signs in on the web panel with Google.</span></p>
-            </details>
-            <details>
-              <summary><span class="tr">Video başlamıyor, “bot değilim” doğrulaması istiyor</span><span class="en">A video won't start, YouTube asks me to confirm I'm not a bot</span></summary>
-              <p><span class="tr">Bu bozuk bir bağlantı değildir: YouTube birçok VPN, proxy ve veri merkezi adresini şüpheli sayar. VPN veya proxy'yi kapatıp tekrar dene; ev bağlantıları normal çalar. murakebe hiçbir zaman bir YouTube hesabı ya da çerez istemez.</span><span class="en">That is not a broken link: YouTube treats many VPN, proxy and datacenter addresses as suspicious. Turn the VPN or proxy off and retry; residential connections play normally. murakebe never needs a YouTube account or cookies.</span></p>
-            </details>
-            <details>
-              <summary><span class="tr">Neden her videoda sade / reklamlı soruyorsunuz?</span><span class="en">Why ask clean / ad-supported on every video?</span></summary>
-              <p><span class="tr">Çünkü cevap bağlama göre değişir ve hatırlanan bir varsayılan senin yerine karar verirdi. Sade izleme reklamsızdır ama içerik üreticisinin hakkına girme riski taşır; reklamlı izleme YouTube'un oynatıcısını kullanır ve gelirin üreticiye ulaşmasına izin verir. “Neden?” sayfası ikisini de sade bir dille anlatır.</span><span class="en">Because the right answer depends on the video, and a remembered default would decide for you. Clean playback has no ads but may cut into the creator's earnings; ad-supported uses YouTube's player and lets revenue reach them. The “Why?” page explains both plainly.</span></p>
-            </details>
-            <details>
-              <summary><span class="tr">Güncelleme nasıl geliyor?</span><span class="en">How do updates arrive?</span></summary>
-              <p><span class="tr">Uygulama GitHub release'lerini kontrol eder. Android'de APK'yı indirip sistem kurulum ekranını açar; onayı yine Android ister. Masaüstünde yeni dosyayı indirme sayfasından alıp eskisinin yerine koyarsın. Bu site ve indirme bağlantıları her zaman en son sürüme gider.</span><span class="en">The app checks GitHub releases. On Android it downloads the APK and opens the system installer, which still asks for confirmation. On desktop you download the new file from this site and replace the old one. This site and its download links always point at the latest release.</span></p>
-            </details>
-            <details>
-              <summary><span class="tr">Kids APK'sı neden şimdi yayında değil?</span><span class="en">Why is the Kids APK not published yet?</span></summary>
-              <p><span class="tr">Kids uygulaması aile sunucusu olmadan içerik sunmaz (kapalı devre). Sunucu (Cloudflare Worker + D1) gerçek bir D1 kimliği, Google OAuth istemcisi ve eşleştirme anahtarıyla dağıtılınca ayrı APK olarak yayınlanacak. Kaynaktan derlemek mümkün.</span><span class="en">The Kids app serves no content without its family server (fail closed). Once the Worker + D1 is deployed with a real D1 id, a Google OAuth client and a pairing secret, the separate APK will be published. Building from source already works.</span></p>
-            </details>
-            <details>
-              <summary><span class="tr">Gizlilik gerçekten nasıl işliyor?</span><span class="en">What really leaves my device?</span></summary>
-              <p><span class="tr">Arama, video, kanal ve geçmiş verileri gitmez. Ana uygulamada tek istisna günde bir kez giden anonim sayaçtır: rastgele kurulum kimliği, platform, sürüm ve dil. Ülke Cloudflare'in kenarında çözülür, IP adresi hiçbir yerde saklanmaz. Ayarlar → Gizlilik'ten kapatılabilir. Tam metin: <a href="./privacy.html">Gizlilik</a>.</span><span class="en">Searches, videos, channels and history never leave. The one exception in the main app is the anonymous daily counter: a random install id, platform, version and language. The country is derived at Cloudflare's edge; the IP address is stored nowhere. It can be turned off in Settings → Privacy. Full text: <a href="./privacy.html">Privacy</a>.</span></p>
-            </details>
+              <p class="meta-line">
+                <span class="tr">Dosyaların özetleri: <a href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> · Kids APK'sı: <code>murakebe-kids.apk</code> (Worker dağıtıldıktan sonra)</span>
+                <span class="en">File checksums: <a href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> · Kids APK: <code>murakebe-kids.apk</code> (once the Worker is deployed)</span>
+              </p>
+            </section>
+
+            <section class="block" id="why">
+              <h2>
+                <span class="tr">Sade izleme bir tercihtir</span>
+                <span class="en">Clean playback is a choice</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Her video açılışında <strong>sade</strong> ya da <strong>reklamlı</strong>
+                  izlemeyi sen seçersin ve bu yanıt hatırlanmaz. Sade izleme reklamsız çalışır ama
+                  içerik üreticisinin hakkına girme riski taşır. Reklamlı izleme YouTube'un kendi
+                  oynatıcısını kullanır ve gelirin üreticiye ulaşmasına izin verir. İkisinin de
+                  sınırlarını uygulamanın “Neden?” sayfası sade bir dille anlatır; hiçbir dinî hüküm
+                  yayımlamaz.
+                </span>
+                <span class="en">
+                  On every video you choose <strong>clean</strong> or <strong>ad-supported</strong>,
+                  and that answer is never remembered. Clean playback carries no ads but may cut
+                  into the creator's earnings. Ad-supported playback uses YouTube's own player and
+                  lets revenue reach the creator. The app's “Why?” page explains both plainly and
+                  publishes no religious ruling.
+                </span>
+              </p>
+            </section>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
+            </div>
+
+            <section class="block" id="posters">
+              <h2>
+                <span class="tr">Paylaşılabilir posterler</span>
+                <span class="en">Shareable posters</span>
+              </h2>
+              <p class="block-intro">
+                <span class="tr">
+                  Uygulama reklamsız olduğu için bunlar tanıtım posterleridir. Yatay sürüm sosyal
+                  paylaşım ve OG görseli, dikey sürüm duvar ya da hikâye içindir.
+                </span>
+                <span class="en">
+                  Since the app has no ads, these are pitch posters: the wide one for social sharing
+                  and OG previews, the tall one for walls or stories.
+                </span>
+              </p>
+
+              <div class="poster-grid">
+                <a class="poster-link" href="./og.png" download>
+                  <div class="poster wide">
+                    <span class="p-arch" aria-hidden="true"></span>
+                    <div class="p-star">✦ ✦ ✦</div>
+                    <div class="p-mark">
+                      <svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M256 114 C 278 152, 368 172, 368 240 L 368 342 L 350 354 L 350 242 C 350 184, 274 166, 256 140 C 238 166, 162 184, 162 242 C 162 264, 163 282, 165 296 C 150 276, 144 258, 144 240 C 144 172, 234 152, 256 114 Z" /><path fill="none" stroke="currentColor" stroke-width="26" d="M196 122 A 160 160 0 1 0 404 310 A 148 148 0 1 1 196 122 Z" /></svg>
+                      murakebe
+                    </div>
+                    <p class="p-tag"><span class="tr">Bakmak ile görmek arasında.</span><span class="en">Between looking and seeing.</span></p>
+                    <div class="p-claims">
+                      <span><span class="tr">Reklamsız</span><span class="en">No ads</span></span>
+                      <span><span class="tr">Hesapsız</span><span class="en">No account</span></span>
+                      <span><span class="tr">Akış yok</span><span class="en">No feed</span></span>
+                    </div>
+                    <p class="p-fine">subhan-mammadli.github.io/murakebe · Android · Linux · Windows</p>
+                  </div>
+                  <p class="poster-note"><span class="tr">Yatay · 1200×630 · PNG indir</span><span class="en">Wide · 1200×630 · download PNG</span></p>
+                </a>
+
+                <a class="poster-link" href="./poster-tall.png" download>
+                  <div class="poster portrait night">
+                    <span class="p-arch" aria-hidden="true"></span>
+                    <div class="p-star">✦ ✦ ✦</div>
+                    <div class="p-mark">
+                      <svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M256 114 C 278 152, 368 172, 368 240 L 368 342 L 350 354 L 350 242 C 350 184, 274 166, 256 140 C 238 166, 162 184, 162 242 C 162 264, 163 282, 165 296 C 150 276, 144 258, 144 240 C 144 172, 234 152, 256 114 Z" /><path fill="none" stroke="currentColor" stroke-width="26" d="M196 122 A 160 160 0 1 0 404 310 A 148 148 0 1 1 196 122 Z" /></svg>
+                      murakebe
+                    </div>
+                    <p class="p-tag"><span class="tr">Bakmak ile görmek arasında.</span><span class="en">Between looking and seeing.</span></p>
+                    <div class="p-claims">
+                      <span><span class="tr">Reklamsız</span><span class="en">No ads</span></span>
+                      <span><span class="tr">Hesapsız</span><span class="en">No account</span></span>
+                      <span><span class="tr">Akış yok</span><span class="en">No feed</span></span>
+                    </div>
+                    <p class="p-fine">Android · Linux · Windows · GPL-3.0</p>
+                  </div>
+                  <p class="poster-note"><span class="tr">Dikey · 1080×1350 · PNG indir</span><span class="en">Tall · 1080×1350 · download PNG</span></p>
+                </a>
+              </div>
+            </section>
+
+            <div class="rule" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+              </svg>
+            </div>
+
+            <section class="block" id="faq">
+              <h2>
+                <span class="tr">Sık sorulanlar</span>
+                <span class="en">Questions</span>
+              </h2>
+              <div class="faq">
+                <details>
+                  <summary><span class="tr">Hesap açmam gerekiyor mu?</span><span class="en">Do I need an account?</span></summary>
+                  <p><span class="tr">Hayır. Ana uygulama hesapsızdır, Google Play Hizmetleri istemez ve aramalar, kanallar, indirmeler ile izleme geçmişi yalnızca cihazda kalır. Kids sürümü farklıdır: ebeveyn web panelinde Google ile giriş yapar.</span><span class="en">No. The main app is account-free, needs no Google Play Services, and searches, channels, downloads and history stay on the device. Kids is different: a parent signs in on the web panel with Google.</span></p>
+                </details>
+                <details>
+                  <summary><span class="tr">Video başlamıyor, “bot değilim” doğrulaması istiyor</span><span class="en">A video won't start, YouTube asks me to confirm I'm not a bot</span></summary>
+                  <p><span class="tr">Bu bozuk bir bağlantı değildir: YouTube birçok VPN, proxy ve veri merkezi adresini şüpheli sayar. VPN veya proxy'yi kapatıp tekrar dene; ev bağlantıları normal çalar. murakebe hiçbir zaman bir YouTube hesabı ya da çerez istemez.</span><span class="en">That is not a broken link: YouTube treats many VPN, proxy and datacenter addresses as suspicious. Turn the VPN or proxy off and retry; residential connections play normally. murakebe never needs a YouTube account or cookies.</span></p>
+                </details>
+                <details>
+                  <summary><span class="tr">Neden her videoda sade / reklamlı soruyorsunuz?</span><span class="en">Why ask clean / ad-supported on every video?</span></summary>
+                  <p><span class="tr">Çünkü cevap bağlama göre değişir ve hatırlanan bir varsayılan senin yerine karar verirdi. Sade izleme reklamsızdır ama içerik üreticisinin hakkına girme riski taşır; reklamlı izleme YouTube'un oynatıcısını kullanır ve gelirin üreticiye ulaşmasına izin verir. “Neden?” sayfası ikisini de sade bir dille anlatır.</span><span class="en">Because the right answer depends on the video, and a remembered default would decide for you. Clean playback has no ads but may cut into the creator's earnings; ad-supported uses YouTube's player and lets revenue reach them. The “Why?” page explains both plainly.</span></p>
+                </details>
+                <details>
+                  <summary><span class="tr">Güncelleme nasıl geliyor?</span><span class="en">How do updates arrive?</span></summary>
+                  <p><span class="tr">Uygulama GitHub release'lerini kontrol eder. Android'de APK'yı indirip sistem kurulum ekranını açar; onayı yine Android ister. Masaüstünde yeni dosyayı indirme sayfasından alıp eskisinin yerine koyarsın. Bu site ve indirme bağlantıları her zaman en son sürüme gider.</span><span class="en">The app checks GitHub releases. On Android it downloads the APK and opens the system installer, which still asks for confirmation. On desktop you download the new file from this site and replace the old one. This site and its download links always point at the latest release.</span></p>
+                </details>
+                <details>
+                  <summary><span class="tr">Kids APK'sı neden şimdi yayında değil?</span><span class="en">Why is the Kids APK not published yet?</span></summary>
+                  <p><span class="tr">Kids uygulaması aile sunucusu olmadan içerik sunmaz (kapalı devre). Sunucu (Cloudflare Worker + D1) gerçek bir D1 kimliği, Google OAuth istemcisi ve eşleştirme anahtarıyla dağıtılınca ayrı APK olarak yayınlanacak. Kaynaktan derlemek mümkün.</span><span class="en">The Kids app serves no content without its family server (fail closed). Once the Worker + D1 is deployed with a real D1 id, a Google OAuth client and a pairing secret, the separate APK will be published. Building from source already works.</span></p>
+                </details>
+                <details>
+                  <summary><span class="tr">Gizlilik gerçekten nasıl işliyor?</span><span class="en">What really leaves my device?</span></summary>
+                  <p><span class="tr">Arama, video, kanal ve geçmiş verileri gitmez. Ana uygulamada tek istisna günde bir kez giden anonim sayaçtır: rastgele kurulum kimliği, platform, sürüm ve dil. Ülke Cloudflare'in kenarında çözülür, IP adresi hiçbir yerde saklanmaz. Ayarlar → Gizlilik'ten kapatılabilir. Tam metin: <a href="./privacy.html">Gizlilik</a>.</span><span class="en">Searches, videos, channels and history never leave. The one exception in the main app is the anonymous daily counter: a random install id, platform, version and language. The country is derived at Cloudflare's edge; the IP address is stored nowhere. It can be turned off in Settings → Privacy. Full text: <a href="./privacy.html">Privacy</a>.</span></p>
+                </details>
+              </div>
+            </section>
           </div>
-        </div>
-      </section>
-    </main>
-    <footer class="site-footer">
-      <div class="site-shell footer-inner">
-        <div>
-          <span class="tr">GPL-3.0 · kaynak açık · dua ile</span>
-          <span class="en">GPL-3.0 · open source · with care</span>
-        </div>
-        <div class="footer-links">
-          <a href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
-          <a href="https://github.com/subhan-mammadli/murakebe/releases">Releases</a>
-          <a href="https://github.com/subhan-mammadli/murakebe/blob/main/PRIVACY.md"><span class="tr">Gizlilik</span><span class="en">Privacy</span></a>
-          <a href="https://github.com/subhan-mammadli/murakebe/blob/main/LICENSE">License</a>
-          <a href="./og.png"><span class="tr">Poster</span><span class="en">Poster</span></a>
-        </div>
+        </main>
+
+        <footer>
+          <div class="wrap footer-inner">
+            <div>
+              <span class="tr">GPL-3.0 · kaynak açık · dua ile</span>
+              <span class="en">GPL-3.0 · open source · with care</span>
+            </div>
+            <div class="footer-links">
+              <a href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
+              <a href="https://github.com/subhan-mammadli/murakebe/releases">Releases</a>
+              <a href="https://github.com/subhan-mammadli/murakebe/blob/main/PRIVACY.md"><span class="tr">Gizlilik</span><span class="en">Privacy</span></a>
+              <a href="https://github.com/subhan-mammadli/murakebe/blob/main/LICENSE">License</a>
+              <a href="./og.png"><span class="tr">Poster</span><span class="en">Poster</span></a>
+            </div>
+          </div>
+        </footer>
       </div>
-    </footer>
+    </div>
 
     <script>
-      // Language: TR/EN, persisted in localStorage.
       (() => {
         const root = document.documentElement;
         const buttons = [...document.querySelectorAll('[data-set-lang]')];
@@ -663,45 +2053,14 @@
         }
       })();
 
-      // Theme: Mürekkep (dark) / Aharî (light), persisted.
-      (() => {
-        const root = document.documentElement;
-        const toggle = document.getElementById('theme-toggle');
-        const apply = (theme) => {
-          root.dataset.theme = theme;
-          const dark = theme !== 'ahari';
-          root.style.colorScheme = dark ? 'dark' : 'light';
-          document
-            .querySelector('meta[name="theme-color"]')
-            ?.setAttribute('content', dark ? '#090E17' : '#EFEBDB');
-          try {
-            localStorage.setItem('murakebe-site-theme', theme);
-          } catch {
-            /* private mode */
-          }
-        };
-        let initial = 'murekkep';
-        try {
-          const stored = localStorage.getItem('murakebe-site-theme');
-          if (stored === 'murekkep' || stored === 'ahari') initial = stored;
-        } catch {
-          /* keep dark */
-        }
-        apply(initial);
-        toggle?.addEventListener('click', () => {
-          apply(root.dataset.theme === 'ahari' ? 'murekkep' : 'ahari');
-        });
-      })();
-
       // Live release badge: the newest release from the GitHub API, with the
       // static text as a graceful fallback when the request fails.
       (() => {
         const badge = document.querySelector('[data-release-version]');
         if (!badge) return;
-        const request = fetch(
-          'https://api.github.com/repos/subhan-mammadli/murakebe/releases/latest',
-          { headers: { accept: 'application/vnd.github+json' } },
-        );
+        const request = fetch('https://api.github.com/repos/subhan-mammadli/murakebe/releases/latest', {
+          headers: { accept: 'application/vnd.github+json' },
+        });
         const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 6000));
         Promise.race([request, timeout])
           .then((response) => (response?.ok ? response.json() : null))
@@ -719,12 +2078,12 @@
       // preview card. Data only, no code from anywhere.
       (() => {
         const THEMES = {
-          gece: { name: 'Gece', bg: '#0b0f14', surface: '#10151c', surface2: '#141a22', ink: '#f2ead9', muted: '#a6b4c9', faint: '#8b9bb4', primary: '#c9a45c', secondary: '#3aa6a0', line: 'rgba(242,234,217,.1)' },
-          saray: { name: 'Saray', bg: '#f2e9d8', surface: '#f8f1e3', surface2: '#f3ead9', ink: '#2b2117', muted: '#6f5f49', faint: '#8d7d66', primary: '#a37b2e', secondary: '#2f5d50', line: 'rgba(43,33,23,.14)' },
-          cini: { name: 'Çini', bg: '#f6f4ee', surface: '#fffdf8', surface2: '#eef3f5', ink: '#1d3350', muted: '#5d7288', faint: '#7f92a5', primary: '#234e8a', secondary: '#2f7f9e', line: 'rgba(29,51,80,.14)' },
-          album: { name: 'Albüm', bg: '#f1e8d6', surface: '#fffaf0', surface2: '#f6eedc', ink: '#2a2119', muted: '#6f6252', faint: '#8c7f6d', primary: '#a8873f', secondary: '#6d1f2c', line: 'rgba(42,33,25,.14)' },
-          'saray-gecesi': { name: 'Saray Gecesi', bg: '#17100d', surface: '#221813', surface2: '#2a1d17', ink: '#efe3cc', muted: '#a3937e', faint: '#7d6e5b', primary: '#c9a45c', secondary: '#6d1f2c', line: 'rgba(239,227,204,.1)' },
-          modern: { name: 'Modern', bg: '#0e0f13', surface: '#171922', surface2: '#1d2029', ink: '#eef0f4', muted: '#9aa1ad', faint: '#6d7480', primary: '#a78bfa', secondary: '#5eead4', line: 'rgba(238,240,244,.1)' },
+          gece: { name: 'Gece', bg: '#0b0f14', surface: '#10151c', surface2: '#141a22', ink: '#f2ead9', muted: '#98a1ab', faint: '#6b7480', primary: '#c9a45c', primaryBright: '#e0bf7a', secondary: '#3aa6a0', line: 'rgba(242,234,217,.1)', lineStrong: 'rgba(242,234,217,.18)', radius: '999px', serif: "'Cormorant', Georgia, serif", sans: "'Geist', ui-sans-serif, system-ui, sans-serif" },
+          saray: { name: 'Saray', bg: '#f2e9d8', surface: '#f8f1e3', surface2: '#f3ead9', ink: '#2b2117', muted: '#6f5f49', faint: '#8d7d66', primary: '#a37b2e', primaryBright: '#7e5f24', secondary: '#2f5d50', line: 'rgba(43,33,23,.12)', lineStrong: 'rgba(43,33,23,.2)', radius: '6px', serif: "'Cormorant', Georgia, serif", sans: "'Geist', ui-sans-serif, system-ui, sans-serif" },
+          cini: { name: 'Çini', bg: '#f6f4ee', surface: '#fffdf8', surface2: '#eef3f5', ink: '#1d3350', muted: '#5d7288', faint: '#7f92a5', primary: '#234e8a', primaryBright: '#1b3d6e', secondary: '#2f7f9e', line: 'rgba(29,51,80,.12)', lineStrong: 'rgba(29,51,80,.2)', radius: '10px', serif: "'Cormorant', Georgia, serif", sans: "'Geist', ui-sans-serif, system-ui, sans-serif" },
+          album: { name: 'Albüm', bg: '#f1e8d6', surface: '#fffaf0', surface2: '#f6eedc', ink: '#2a2119', muted: '#6f6252', faint: '#8c7f6d', primary: '#a8873f', primaryBright: '#8a6c2c', secondary: '#6d1f2c', line: 'rgba(42,33,25,.12)', lineStrong: 'rgba(42,33,25,.2)', radius: '4px', serif: "'Cormorant', Georgia, serif", sans: "'Geist', ui-sans-serif, system-ui, sans-serif" },
+          'saray-gecesi': { name: 'Saray Gecesi', bg: '#17100d', surface: '#221813', surface2: '#2a1d17', ink: '#efe3cc', muted: '#a3937e', faint: '#7d6e5b', primary: '#c9a45c', primaryBright: '#e3c583', secondary: '#6d1f2c', line: 'rgba(239,227,204,.1)', lineStrong: 'rgba(239,227,204,.18)', radius: '999px', serif: "'Cormorant', Georgia, serif", sans: "'Geist', ui-sans-serif, system-ui, sans-serif" },
+          modern: { name: 'Modern', bg: '#0e0f13', surface: '#171922', surface2: '#1d2029', ink: '#eef0f4', muted: '#9aa1ad', faint: '#6d7480', primary: '#a78bfa', primaryBright: '#c4b0ff', secondary: '#5eead4', line: 'rgba(238,240,244,.1)', lineStrong: 'rgba(238,240,244,.18)', radius: '12px', serif: "'Geist', ui-sans-serif, system-ui, sans-serif", sans: "'Geist', ui-sans-serif, system-ui, sans-serif" },
         };
         const stage = document.getElementById('theme-preview');
         if (!stage) return;
@@ -740,8 +2099,13 @@
           stage.style.setProperty('--p-muted', theme.muted);
           stage.style.setProperty('--p-faint', theme.faint);
           stage.style.setProperty('--p-primary', theme.primary);
+          stage.style.setProperty('--p-primary-bright', theme.primaryBright);
           stage.style.setProperty('--p-secondary', theme.secondary);
           stage.style.setProperty('--p-line', theme.line);
+          stage.style.setProperty('--p-line-strong', theme.lineStrong);
+          stage.style.setProperty('--p-radius', theme.radius);
+          stage.style.setProperty('--p-serif', theme.serif);
+          stage.style.setProperty('--p-sans', theme.sans);
           if (name) name.textContent = theme.name;
           for (const button of buttons) {
             button.setAttribute('aria-pressed', String(button.dataset.themeId === id));
@@ -752,6 +2116,5 @@
         }
       })();
     </script>
-
   </body>
 </html>

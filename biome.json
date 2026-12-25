@@ -11,8 +11,7 @@
       "!!apps/web/dist",
       "!!apps/server/dist",
       "!!apps/android",
-      "!!apps/kids/public/vendor",
-      "!!docs/nisbet.css"
+      "!!apps/kids/public/vendor"
     ]
   },
   "formatter": {

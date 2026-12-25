@@ -45,7 +45,7 @@ function ItemCard({ item }: { item: SpiritualItem }) {
           ) : null}
         </div>
         {item.repeat ? (
-          <span className="shrink-0 rounded-none border border-gold/25 bg-gold/[0.06] px-2.5 py-1 text-[10.5px] tabular-nums text-gold-bright">
+          <span className="shrink-0 rounded-full border border-gold/25 bg-gold/[0.06] px-2.5 py-1 text-[10.5px] tabular-nums text-gold-bright">
             ×{item.repeat}
           </span>
         ) : null}
@@ -64,7 +64,7 @@ function ItemCard({ item }: { item: SpiritualItem }) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={open ? t('spiritual.collapse') : t('spiritual.expand')}
-        className="-ml-2 mt-2 grid h-8 w-8 place-items-center rounded-none text-[13px] font-medium text-gold/80 transition-colors hover:bg-gold/10 hover:text-gold-bright"
+        className="-ml-2 mt-2 grid h-8 w-8 place-items-center rounded-full text-[13px] font-medium text-gold/80 transition-colors hover:bg-gold/10 hover:text-gold-bright"
       >
         {open ? '−' : '+'}
       </button>
@@ -126,7 +126,7 @@ export function SpiritualPage() {
             type="button"
             onClick={() => void refresh()}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-none border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition-colors hover:border-gold/35 hover:text-gold-bright disabled:opacity-60"
           >
             <RefreshCw
               size={12}
@@ -141,7 +141,7 @@ export function SpiritualPage() {
         <div
           role="tablist"
           aria-label={t('spiritual.typeLabel')}
-          className="mt-7 inline-flex rounded-none border border-line bg-surface/55 p-0.5"
+          className="mt-7 inline-flex rounded-full border border-line bg-surface/55 p-0.5"
         >
           {TYPES.map((entry) => {
             const Icon = entry.icon;
@@ -153,10 +153,8 @@ export function SpiritualPage() {
                 aria-selected={type === entry.value}
                 onClick={() => setType(entry.value)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-none px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
-                  type === entry.value
-                    ? 'bg-gold text-[var(--nb-on-accent)]'
-                    : 'text-muted hover:text-fg',
+                  'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
+                  type === entry.value ? 'bg-gold/90 text-[#0b0f14]' : 'text-muted hover:text-fg',
                 )}
               >
                 <Icon size={12} strokeWidth={2} aria-hidden="true" />

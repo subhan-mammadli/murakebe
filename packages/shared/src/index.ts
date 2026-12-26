@@ -102,6 +102,8 @@ export const StreamInfoSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('dash'),
     manifestUrl: z.string(),
+    /** Audio-only stream used when the video keeps playing after PiP closes. */
+    audioUrl: z.string().nullable().default(null),
     maxHeight: z.number().nullable(),
     qualities: z.array(StreamQualitySchema).optional(),
     audioTracks: z.array(AudioTrackSchema).default([]),
@@ -111,6 +113,7 @@ export const StreamInfoSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('progressive'),
     url: z.string(),
+    audioUrl: z.string().nullable().default(null),
     mimeType: z.string(),
     height: z.number().nullable(),
     audioTracks: z.array(AudioTrackSchema).default([]),

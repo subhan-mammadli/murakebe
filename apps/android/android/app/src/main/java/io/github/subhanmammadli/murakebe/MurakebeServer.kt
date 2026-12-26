@@ -618,7 +618,8 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         }
 
         val range = session.headers["range"]
-        var resolved = Extractors.resolve(id)
+        val audio = audioId(session)
+        var resolved = Extractors.resolve(id, audio)
         var track = resolved.findTrack(itag)
             ?: throw NotFoundException("Unknown stream format")
 
@@ -627,7 +628,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         if (upstream.code == 403 || upstream.code == 410) {
             upstream.close()
             Extractors.invalidate(id)
-            resolved = Extractors.resolve(id)
+            resolved = Extractors.resolve(id, audio)
             track = resolved.findTrack(itag)
                 ?: throw NotFoundException("Unknown stream format")
             upstream = fetchWithRetry(track.url, range, head, REFRESH_RETRY_DELAYS)

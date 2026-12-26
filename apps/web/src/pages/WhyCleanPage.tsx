@@ -2,6 +2,7 @@ import { BookOpen, Cpu, ExternalLink, Info, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
+import { AppLink } from '@/components/AppLink';
 import { Chamfer } from '@/components/nisbet';
 import { DISPLAY_FONT, PageShell, Panel, SectionTitle } from '@/components/PageShell';
 import { SearchBar } from '@/components/SearchBar';
@@ -128,15 +129,10 @@ export function WhyCleanPage() {
         <ul className="page-list" aria-labelledby="why-clean-sources" style={{ marginTop: 8 }}>
           {SOURCES.map((source) => (
             <li key={source.key} style={{ padding: 0 }}>
-              <a
-                href={source.href}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="why-source-link"
-              >
+              <AppLink href={source.href} className="why-source-link">
                 <span>{t(`whyClean.${source.key}`)}</span>
                 <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
-              </a>
+              </AppLink>
             </li>
           ))}
         </ul>

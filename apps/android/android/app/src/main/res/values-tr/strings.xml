@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="playback_channel_name">Oynatma</string>
+    <string name="playback_channel_description">Arka planda oynatma</string>
+    <string name="playback_pause">Duraklat</string>
+    <string name="playback_play">Oynat</string>
+    <string name="playback_stop">Durdur</string>
+    <string name="playback_audio_only">Ses olarak oynatılıyor</string>
+    <string name="playback_continues">Oynatma sürüyor</string>
+
+    <string name="browser_back">Geri</string>
+    <string name="browser_close">Kapat</string>
+    <string name="browser_retry">Tekrar dene</string>
+    <string name="browser_error_title">Bu sayfa açılamadı</string>
+    <string name="browser_error_body">Bağlantı yüklenemedi. İnternetini kontrol edip tekrar dene.</string>
+</resources>

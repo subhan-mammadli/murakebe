@@ -307,7 +307,7 @@ export const en = {
     appearanceSection: 'Appearance',
     backgroundPlayLabel: 'Background play',
     backgroundPlayDescription:
-      'Keep playing when you leave the app: the video stays in a small window (picture-in-picture) and the screen stays awake while playing.',
+      'Keep playing when you leave the app: the video stays in a small window (picture-in-picture). Close that window while playing and the sound continues in the background, as audio only, with a Stop button in the notification.',
     musicModeLabel: 'Music mode',
     musicModeDescription:
       'Audio only in the background: no small window, the screen may sleep, and lock-screen, notification and headset controls work. Stops when the app is swiped away from recents.',
@@ -357,10 +357,10 @@ export const en = {
     linksSection: 'Links',
     linkHandlerLabel: 'Open links in murakebe',
     linkHandlerDescription:
-      'Android can hand YouTube, TikTok and Instagram links to murakebe. Enable “Open by default” for this app, then links tapped elsewhere open here instead of a browser.',
+      'Links inside murakebe always stay in the app: YouTube videos and playlists open their own screens, single TikTok and Instagram posts open cleanly, and every other web link opens in murakebe’s own browser overlay. For links tapped in other apps, enable “Open by default” for murakebe in Android settings.',
     linkHandlerButton: 'Link settings',
     linkHandlerNote:
-      'Since Android 12 a browser may answer first for Instagram links. In Firefox turn on “Open links in apps”, or paste the link into murakebe; the share sheet always works.',
+      'Whether a link tapped in another app (an Instagram bio, a TikTok comment, a browser) opens murakebe is decided by Android and the app that received it. On Android 12+ a browser may claim it first; in that browser enable “Open links in apps”, or choose murakebe under “Open by default”.',
   },
   kids: {
     title: 'Murakebe Kids',
@@ -653,6 +653,25 @@ export const en = {
     description: 'Caption',
     by: 'by {{uploader}}',
     openOriginal: 'Open the original post',
+  },
+  browser: {
+    eyebrow: 'In-app browser',
+    opening: 'Opening the link inside murakebe…',
+    invalidTitle: 'This link cannot be opened',
+    invalidMessage: 'The in-app browser only opens http and https links.',
+    blockedTitle: 'The in-app browser could not open',
+    blockedMessage:
+      'The link could not be opened inside murakebe. Try again or open it in the system browser.',
+    retry: 'Try again',
+    openExternal: 'Open in system browser',
+    webOnlyTitle: 'Links open inside the app',
+    webOnlyMessage:
+      'The in-app browser runs in the Android app. On the web you can open this link in a new tab.',
+    open: 'Open the link',
+    back: 'Back',
+    close: 'Close',
+    errorTitle: 'This page could not be opened',
+    errorBody: 'The link could not be loaded. Check your connection and try again.',
   },
   errors: {
     generic: 'Something went wrong.',

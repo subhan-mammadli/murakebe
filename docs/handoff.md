@@ -1,5 +1,96 @@
 # Handoff — start every new session here
 
+## 0.1.7 in progress — PiP-close audio handoff + in-app links/browser (2026-12-26)
+
+- Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
+  later session). Fourth 0.1.7 slice, after username onboarding/admin panel
+  (`be9dfec`).
+- **PiP X close → native audio-only background playback**: `PlaybackState`
+  now tracks `audioUrl`, `reportedAtMs`, `pipExitPending`, `handoffPending`,
+  native player fields and `handoffTaskRemovalGraceUntilMs`; pure helpers
+  `estimateAudioPositionMs` / `isLocalStreamUrl` are unit-tested in
+  `PlaybackStateTest.kt` (5 tests). `StreamInfoSchema` adds nullable
+  `audioUrl`; server `getStreamInfo` and Android `Extractors.streamInfoJson`
+  emit it, Android manifest representations carry `&amp;audio=...`, and both
+  `MurakebeServer.media` and server `proxyMedia` resolve/refresh with the
+  chosen `audio` itag so the handed-off track keeps the selected dubbing.
+  Server `proxyMedia`/`getManifest` gained the `audio` parameter too.
+- **MainActivity** detects PiP dismissal via `onPictureInPictureModeChanged`,
+  `onStop` (180ms check) and `onDestroy` (also handles system-removed PiP tasks
+  where `isFinishing` stays false). While `PlaybackState.playing &&
+  !musicMode && !nativeActive` it calls `triggerHandoff()`: sets handoff state
+  + grace, sends JS `pause`, starts `PlaybackService.handoff`, then finishes
+  and removes the hidden task. Expanding PiP resumes before the check and
+  cancels it; paused PiP dismissal simply stops and closes; music mode never
+  enters PiP and keeps its old path.
+- **PlaybackService** now owns an optional native `MediaPlayer` (USAGE_MEDIA /
+  CONTENT_TYPE_MUSIC, prepareAsync, estimates JS position at handoff, seeks
+  once prepared, keeps native state pause/play/seek, completion/error ends the
+  session). Native audio streams only from the loopback URL
+  (`http://127.0.0.1|localhost:<port>/api/stream/<id>/media...`, enforced by
+  `isLocalStreamUrl`). `refresh()` builds the notification/media-session from
+  state; notification has Pause/Play + **Stop** (compact indices 0,1), media
+  session supports play/pause/stop/seek and headset keys, noisy receiver
+  pauses. `onTaskRemoved` keeps the service only inside the handoff grace
+  window; otherwise stops everything. New EN/TR strings in `values/strings.xml`
+  and `values-tr/strings.xml` (`playback_*`, `browser_*`).
+- **Shared loopback server**: `MurakebePlugin` companion now owns one
+  process-wide `sharedServer`/`sharedKidsStore` (kids store shared across
+  recreated activities); `stop()`/`handleOnDestroy()` stop it only when no
+  native handoff is active, and `PlaybackService.stopPlayback()` +
+  `releaseServerIfDetached()` tear it down once playback ends and the plugin
+  is detached. `setPlaybackState` ignores JS updates while native playback
+  owns audio (except an intentional new JS play after 1.5s, which clears
+  native state and takes over), and `Player.tsx` reports exact PiP position +
+  `audioUrl` so the handoff seeks to the same spot.
+- **In-app links**: new `AppLink.tsx` sends http(s) anchors through
+  `inAppTarget` on Android: YouTube watch/shorts/youtu.be → `/watch/:id`,
+  playlists → `/playlist/:id`, single TikTok/Instagram posts → `/external`,
+  everything else → `/browser?url=...`; web keeps a new-tab anchor. Used in
+  WatchPage description links, ExternalPage "open original" (native opens
+  `/browser?url=...` overlay, not the same page), Settings source link,
+  WhyClean sources, Spiritual source links. Settings link/background copy
+  updated TR+EN (`settings.backgroundPlayDescription`,
+  `settings.linkHandlerDescription`, `settings.linkHandlerNote`).
+- **`/browser` + `InAppBrowserActivity`**: `BrowserPage.tsx` launches the
+  non-exported overlay via `openInAppBrowser` with current NISBET palette CSS
+  vars and localized labels, returns to the previous page on close, and has
+  invalid / web-only / launch-failure states (retry + system-browser fallback).
+  The Activity is a programmatic NISBET-themed WebView overlay (48dp back and
+  close, title, 2dp progress, retry error view, safe insets incl. cutout/IME),
+  allows only http/https loads, forwards mailto/tel/sms/geo to external apps,
+  blocks file/content/intent/javascript schemes, cancels SSL errors, pauses
+  media on pause, destroys WebView cleanly. `AndroidManifest.xml` registers it
+  and adds `m.instagram.com` to the intent-filter hosts. New `links.test.ts`
+  (6 tests) covers contentTarget/inAppTarget; registered in web `test` script.
+  **Note**: links tapped inside other apps still depend on Android verified
+  App Links and the other app/browser's "Open links in apps" — no
+  AccessibilityService interception.
+- **Verified here**: `pnpm typecheck`; `pnpm test` (web 40 incl. links,
+  shared 21, kids 10, telemetry 7); `biome check apps/web/src apps/server/src
+  packages/shared/src` (107 files); web build + `scripts/smoke.sh`; `cap sync
+  android`; `./gradlew :app:testStandardDebugUnitTest
+  :app:assembleStandardDebug -Dorg.gradle.jvmargs=-Xmx1024m` (29+ Android unit
+  tests incl. PlaybackStateTest; APK at
+  `apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk`,
+  verified to embed `assets/public/assets/index-CvFFkxMJ.js`). Local preview
+  `http://127.0.0.1:8787/` serves the rebuilt web bundle.
+- **Phone test steps**: (1) play a video → Home (PiP appears) → tap PiP X while
+  playing: audio should continue, notification shows Pause + Durdur (Stop),
+  lock-screen/headset controls work, Stop ends audio and removes notification;
+  screen off/reopen via notification works; (2) repeat but pause first then X:
+  playback stops and app closes, no lingering notification; (3) open a video
+  description with links, Settings source link, WhyClean/Spiritual sources:
+  YouTube/playlist links open in-app screens, TikTok/Instagram single posts
+  open the clean post page ("Orijinal gönderiyi aç" opens the overlay), other
+  sites open the in-app browser with back/close/retry; (4) links tapped in
+  Firefox/Instagram/TikTok are OS-controlled; check Settings → Link settings.
+- **Not yet done for 0.1.7**: signed live web bundle + update manifest/canary
+  automation, Today/Words/site redesigns, release cut (bump 0.1.7 /
+  versionCode 8, build/publish, update version strings in privacy page),
+  worker deploy + D1 migration. `.github/workflows/*` still cannot be pushed;
+  staged copy at `docs/ci/android.yml`.
+
 ## 0.1.7 in progress — first-run username onboarding + private admin panel (2026-12-26)
 
 - Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a

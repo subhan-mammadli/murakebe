@@ -16,6 +16,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AppLink } from '@/components/AppLink';
 import { PageShell, Panel, SectionTitle } from '@/components/PageShell';
 import { ParentPanel } from '@/components/ParentPanel';
 import { SettingsHero } from '@/components/SettingsHero';
@@ -519,15 +520,13 @@ export function SettingsPage() {
               {t('settings.source')}
             </dt>
             <dd style={{ margin: 0, fontSize: 12 }}>
-              <a
+              <AppLink
                 href={SOURCE_URL}
-                target="_blank"
-                rel="noreferrer"
                 className="page-link settings-source-link"
                 style={{ overflowWrap: 'anywhere' }}
               >
                 github.com/subhan-mammadli/murakebe
-              </a>
+              </AppLink>
             </dd>
           </div>
         </dl>

@@ -3,6 +3,7 @@ import { BookOpen, ChevronDown, Heart, Loader2, RefreshCw, Sparkles } from 'luci
 import { type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AppLink } from '@/components/AppLink';
 import { PageFooterNote, PageShell, Panel, StatusBar } from '@/components/PageShell';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -140,15 +141,13 @@ function ItemCard({ item }: { item: SpiritualItem }) {
           }}
         >
           {item.source.url ? (
-            <a
+            <AppLink
               href={item.source.url}
-              target="_blank"
-              rel="noreferrer"
               className="page-link"
               style={{ wordBreak: 'break-word' }}
             >
               {item.source.label[lang]}
-            </a>
+            </AppLink>
           ) : (
             item.source.label[lang]
           )}

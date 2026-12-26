@@ -228,6 +228,8 @@ export function ExternalPage() {
 
 function CleanPost({ info, url }: { info: ExternalInfo; url: string }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const native = isNative();
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const captionId = useId();
   const platform = info.platform === 'instagram' ? t('external.instagram') : t('external.tiktok');
@@ -286,12 +288,30 @@ function CleanPost({ info, url }: { info: ExternalInfo; url: string }) {
       <div className="external-actions">
         <ShareButton url={url} title={info.title} />
         <DownloadButton id={info.id} qualities={[]} externalUrl={url} />
-        <a href={url} target="_blank" rel="noreferrer" className="nisbet-btn nisbet-btn--secondary">
-          <span>
-            <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
-            <span>{t('external.openOriginal')}</span>
-          </span>
-        </a>
+        {native ? (
+          <button
+            type="button"
+            onClick={() => navigate(`/browser?url=${encodeURIComponent(url)}`)}
+            className="nisbet-btn nisbet-btn--secondary"
+          >
+            <span>
+              <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
+              <span>{t('external.openOriginal')}</span>
+            </span>
+          </button>
+        ) : (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="nisbet-btn nisbet-btn--secondary"
+          >
+            <span>
+              <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
+              <span>{t('external.openOriginal')}</span>
+            </span>
+          </a>
+        )}
       </div>
 
       {showCaption ? (

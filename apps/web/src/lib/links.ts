@@ -10,6 +10,9 @@ export type ContentLink =
   | { kind: 'playlist'; id: string }
   | { kind: 'external'; platform: 'tiktok' | 'instagram'; url: string };
 
+/** Any http(s) anchor inside murakebe: known content, or the in-app browser. */
+export type ContentTarget = ContentLink | { kind: 'browser'; url: string };
+
 function externalLink(host: string, url: URL): ContentLink | null {
   const parts = url.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
   const normalized = new URL(url.toString());
@@ -87,15 +90,44 @@ export function parseContentLink(input: string): ContentLink | null {
   return null;
 }
 
+function linkPath(link: ContentLink): string {
+  if (link.kind === 'video') return `/watch/${encodeURIComponent(link.id)}`;
+  if (link.kind === 'playlist') return `/playlist/${encodeURIComponent(link.id)}`;
+  return `/external?url=${encodeURIComponent(link.url)}`;
+}
+
 /** The path a search box submission should navigate to. */
 export function searchTarget(input: string): string {
   const link = parseContentLink(input);
-  if (link) {
-    if (link.kind === 'video') return `/watch/${encodeURIComponent(link.id)}`;
-    if (link.kind === 'playlist') return `/playlist/${encodeURIComponent(link.id)}`;
-    return `/external?url=${encodeURIComponent(link.url)}`;
+  return link ? linkPath(link) : `/results?q=${encodeURIComponent(input)}`;
+}
+
+/**
+ * Where an http(s) link tapped inside murakebe goes. Known content opens the
+ * matching in-app screen; every other web link opens the in-app browser.
+ * Non-http(s) links return null (the caller decides whether to ignore them).
+ */
+export function contentTarget(href: string): ContentTarget | null {
+  const value = href.trim();
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
   }
-  return `/results?q=${encodeURIComponent(input)}`;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  const known = parseContentLink(value);
+  if (known) return known;
+  return { kind: 'browser', url: value };
+}
+
+/** Router path for a link tapped inside the app, or null for non-web links. */
+export function inAppTarget(href: string): string | null {
+  const target = contentTarget(href);
+  if (!target) return null;
+  if (target.kind === 'browser') return `/browser?url=${encodeURIComponent(target.url)}`;
+  return linkPath(target);
 }
 
 /** Canonical YouTube link, used for sharing. */

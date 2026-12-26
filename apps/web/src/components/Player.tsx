@@ -405,7 +405,9 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
   // lock screen; switching to another page or ending stops the session.
   // While playing, Android extrapolates the session position itself, so a
   // five-second heartbeat is enough; seeks and pauses report immediately.
-  const positionForNative = playing ? Math.floor(current / 5) * 5 : current;
+  // In PiP the exact position is reported so closing PiP can hand the native
+  // audio player the same spot.
+  const positionForNative = playing ? (inPip ? current : Math.floor(current / 5) * 5) : current;
   const backgroundAllowed = settings.musicMode || settings.backgroundPlay;
   useEffect(() => {
     if (!isNative()) return;
@@ -423,6 +425,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       durationSeconds: Number.isFinite(duration) ? duration : 0,
       videoWidth: waiting ? 0 : (element?.videoWidth ?? 0),
       videoHeight: waiting ? 0 : (element?.videoHeight ?? 0),
+      audioUrl: stream.audioUrl ? apiUrl(stream.audioUrl) : undefined,
     }).catch(() => undefined);
   }, [
     playing,
@@ -435,6 +438,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
     video.channel.name,
     positionForNative,
     duration,
+    stream.audioUrl,
   ]);
 
   useEffect(() => {

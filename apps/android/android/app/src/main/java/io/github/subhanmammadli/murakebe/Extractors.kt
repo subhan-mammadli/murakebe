@@ -943,12 +943,21 @@ object Extractors {
                 )
             }
 
+            val audioTrack = resolved.audio
+            val encodedAudio = selectedAudio?.let {
+                java.net.URLEncoder.encode(it, "UTF-8")
+            }
             return JSONObject()
                 .put("mode", "dash")
                 .put(
                     "manifestUrl",
                     "/api/stream/$id/manifest.mpd" +
-                        (selectedAudio?.let { "?audio=${java.net.URLEncoder.encode(it, "UTF-8")}" } ?: ""),
+                        (encodedAudio?.let { "?audio=$it" } ?: ""),
+                )
+                .put(
+                    "audioUrl",
+                    "/api/stream/$id/media?itag=${audioTrack.itag}" +
+                        (encodedAudio?.let { "&audio=$it" } ?: ""),
                 )
                 .put("maxHeight", maxHeight ?: JSONObject.NULL)
                 .put("qualities", qualities)
@@ -961,9 +970,11 @@ object Extractors {
             resolved.progressive
                 ?: throw StreamUnavailableException("No playable stream was found for this video")
 
+        val progressiveUrl = "/api/stream/$id/media?itag=${progressive.itag}"
         return JSONObject()
             .put("mode", "progressive")
-            .put("url", "/api/stream/$id/media?itag=${progressive.itag}")
+            .put("url", progressiveUrl)
+            .put("audioUrl", progressiveUrl)
             .put("mimeType", progressive.mimeType)
             .put("height", progressive.height ?: JSONObject.NULL)
             .put("audioTracks", audioTracks)
@@ -1080,9 +1091,12 @@ object Extractors {
         val maxHeight = stream.video.maxOfOrNull { it.height ?: 0 } ?: 0
         val maxWidth = stream.video.maxOfOrNull { it.width ?: 0 } ?: 0
         val audio = stream.audio
+        val audioSelection = java.net.URLEncoder.encode(audio.itag, "UTF-8")
 
         val videoRepresentations =
-            stream.video.joinToString("\n") { representation(it, "v${it.height ?: it.itag}", id) }
+            stream.video.joinToString("\n") {
+                representation(it, "v${it.height ?: it.itag}", id, audioSelection)
+            }
 
         val widthAttribute = if (maxWidth > 0) " maxWidth=\"$maxWidth\"" else ""
         val heightAttribute = if (maxHeight > 0) " maxHeight=\"$maxHeight\"" else ""
@@ -1094,7 +1108,7 @@ object Extractors {
 $videoRepresentations
 </AdaptationSet>
 <AdaptationSet id="2" contentType="audio" mimeType="audio/mp4" segmentAlignment="true" startWithSAP="1" subsegmentAlignment="true" subsegmentStartsWithSAP="1">
-${representation(audio, "a${audio.itag}", id)}
+${representation(audio, "a${audio.itag}", id, audioSelection)}
 </AdaptationSet>
 </Period>
 </MPD>
@@ -1727,7 +1741,12 @@ ${representation(audio, "a${audio.itag}", id)}
     private fun readUInt64(bytes: ByteArray, offset: Int): Long =
         (readUInt32(bytes, offset) shl 32) or readUInt32(bytes, offset + 4)
 
-    private fun representation(track: Track, representationId: String, videoId: String): String {
+    private fun representation(
+        track: Track,
+        representationId: String,
+        videoId: String,
+        audioSelection: String,
+    ): String {
         val attributes = StringBuilder()
             .append("id=\"").append(representationId).append('"')
             .append(" bandwidth=\"").append(track.bandwidth).append('"')
@@ -1739,7 +1758,7 @@ ${representation(audio, "a${audio.itag}", id)}
         track.asr?.let { attributes.append(" audioSamplingRate=\"").append(it).append('"') }
 
         return """<Representation $attributes>
-<BaseURL>/api/stream/$videoId/media?itag=${track.itag}</BaseURL>
+<BaseURL>/api/stream/$videoId/media?itag=${track.itag}&amp;audio=$audioSelection</BaseURL>
 <SegmentBase indexRange="${track.indexRange}" indexRangeExact="true"><Initialization range="${track.initRange}"/></SegmentBase>
 </Representation>"""
     }

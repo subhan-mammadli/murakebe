@@ -139,3 +139,17 @@
   same-day upsert `COALESCE(username, excluded.username)`), so the panel lists
   usernames with install counts through the same retention rule as everything
   else and HTML-escapes every cell.
+- PiP X close while video is playing hands audio off to a native
+  `MediaPlayer` in `PlaybackService` streaming only the loopback server's
+  audio-only `audioUrl` (resolved with the selected dubbing itag); the WebView
+  Activity is finished/removed and JS state updates are ignored while native
+  audio owns playback so the final pause cannot cancel the handoff. The loop
+  server stays alive only while native audio/handoff is active. Paused PiP
+  dismissal and ordinary Back exits still stop playback; music mode is
+  unchanged and still stops when swiped from recents.
+- Links embedded inside murakebe always stay in the app on Android: known
+  YouTube/playlist links use their router screens, single TikTok/Instagram
+  posts use `/external`, and every other http(s) link or description link uses
+  the non-exported `InAppBrowserActivity` WebView overlay (`/browser?url=`).
+  Links tapped in other apps remain OS-controlled (verified App Links /
+  default-link settings); no AccessibilityService link hijacking is used.

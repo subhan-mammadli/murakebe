@@ -11,6 +11,7 @@ import { purgeRetiredSearchHistory } from '@/lib/storage';
 import { ensureToday } from '@/lib/tasks';
 import { sendPingIfDue } from '@/lib/telemetry';
 import { useUsername } from '@/lib/username';
+import { BrowserPage } from '@/pages/BrowserPage';
 import { ChannelPage } from '@/pages/ChannelPage';
 import { ExternalPage } from '@/pages/ExternalPage';
 import { HistoryPage } from '@/pages/HistoryPage';
@@ -56,6 +57,7 @@ export function App() {
         <Route path="/playlist/:id" element={<PlaylistPage />} />
         <Route path="/watch/:id" element={<WatchPage />} />
         <Route path="/external" element={<ExternalPage />} />
+        <Route path="/browser" element={<BrowserPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/tasks" element={<TasksPage />} />
         <Route path="/notes" element={<NotesPage />} />

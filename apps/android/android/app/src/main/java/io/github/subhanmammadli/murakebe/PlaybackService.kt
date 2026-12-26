@@ -10,8 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.media.MediaPlayer
 import android.media.session.MediaSession
 import android.media.session.PlaybackState as SystemPlaybackState
 import android.os.Build
@@ -19,20 +21,23 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 
 /**
  * Keeps playback alive while murakebe is in the background or the screen is
- * off. The audio itself comes from the WebView; this service holds a partial
- * wake lock, a foreground media-playback notification and a native
- * MediaSession so the lock screen, notification and headset buttons can
- * play/pause and (lock screen) seek.
+ * off. The audio normally comes from the WebView; this service holds a partial
+ * wake lock, a foreground media-playback notification and a native MediaSession
+ * so the lock screen, notification and headset buttons can play/pause and
+ * (lock screen) seek.
  *
- * Video mode: PiP is owned by MainActivity; the service only keeps audio
- * going while the PiP window is alive.
- * Music mode: no PiP is entered, the screen may turn off, and the media
- * session stays resumable while paused.
+ * Video mode: PiP is owned by MainActivity; the service only keeps audio going
+ * while the PiP window is alive. Closing the PiP window while playing hands the
+ * sound over to a native [MediaPlayer] streaming the local audio-only loopback
+ * URL, so audio keeps going after the Activity/WebView is gone.
+ * Music mode: no PiP is entered, the screen may turn off, and the media session
+ * stays resumable while paused.
  *
  * Swiping the task away from recents stops playback and releases everything.
  */
@@ -40,6 +45,10 @@ class PlaybackService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var session: MediaSession? = null
     private var noisyReceiver: BroadcastReceiver? = null
+
+    private var nativePlayer: MediaPlayer? = null
+    private var nativePrepared = false
+    private var nativeShouldPlay = true
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,12 +61,14 @@ class PlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_TOGGLE -> sendCommand(if (PlaybackState.playing) "pause" else "play")
-            ACTION_PAUSE -> sendCommand("pause")
-            ACTION_PLAY -> sendCommand("play")
+            ACTION_HANDOFF -> {
+                if (PlaybackState.nativeAudio && nativePlayer == null) startNativeAudio()
+            }
+            ACTION_TOGGLE -> togglePlayback()
+            ACTION_PAUSE -> pausePlayback()
+            ACTION_PLAY -> playPlayback()
             ACTION_STOP -> {
-                sendCommand("pause")
-                stopPlayback()
+                stopEverything()
                 return START_NOT_STICKY
             }
         }
@@ -70,17 +81,19 @@ class PlaybackService : Service() {
     }
 
     private fun isActive(): Boolean =
-        PlaybackState.playing || (PlaybackState.musicMode && PlaybackState.session)
+        PlaybackState.playing ||
+            (PlaybackState.musicMode && PlaybackState.session) ||
+            PlaybackState.isNativeActive()
 
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Playback",
+            getString(R.string.playback_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Background playback"
+            description = getString(R.string.playback_channel_description)
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
@@ -92,20 +105,19 @@ class PlaybackService : Service() {
         val created = MediaSession(this, "murakebe")
         created.setCallback(object : MediaSession.Callback() {
             override fun onPlay() {
-                sendCommand("play")
+                playPlayback()
             }
 
             override fun onPause() {
-                sendCommand("pause")
+                pausePlayback()
             }
 
             override fun onStop() {
-                sendCommand("pause")
-                handler.post { stopPlayback() }
+                stopEverything()
             }
 
             override fun onSeekTo(pos: Long) {
-                sendSeek(pos / 1000.0)
+                seekPlayback(pos / 1000.0)
             }
 
             @Suppress("DEPRECATION")
@@ -114,21 +126,21 @@ class PlaybackService : Service() {
                 if (key != null && key.action == KeyEvent.ACTION_DOWN) {
                     when (key.keyCode) {
                         KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                            sendCommand("play")
+                            playPlayback()
                             return true
                         }
                         KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                            sendCommand("pause")
+                            pausePlayback()
                             return true
                         }
                         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
                         KeyEvent.KEYCODE_HEADSETHOOK,
                         -> {
-                            sendCommand(if (PlaybackState.playing) "pause" else "play")
+                            togglePlayback()
                             return true
                         }
                         KeyEvent.KEYCODE_MEDIA_STOP -> {
-                            sendCommand("pause")
+                            stopEverything()
                             return true
                         }
                     }
@@ -142,7 +154,7 @@ class PlaybackService : Service() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
                         // Headphones unplugged: pause instead of blasting the speaker.
-                        sendCommand("pause")
+                        pausePlayback()
                     }
                 }
             }
@@ -168,15 +180,50 @@ class PlaybackService : Service() {
         ensureChannel()
         ensureSession()
 
-        val playing = PlaybackState.playing
-        val title = PlaybackState.title.ifBlank { "murakebe" }
+        val native = PlaybackState.nativeAudio
+        val playing = if (native) PlaybackState.nativePlaying else PlaybackState.playing
+        val activeForWake =
+            if (native) PlaybackState.nativePlaying || PlaybackState.nativePreparing else playing
+        val title = PlaybackState.title.ifBlank { getString(R.string.app_name) }
         val subtitle = when {
-            PlaybackState.channel.isNotBlank() && PlaybackState.musicMode -> PlaybackState.channel
-            PlaybackState.musicMode -> "Ses olarak oynatılıyor"
-            else -> "Oynatma sürüyor"
+            native -> PlaybackState.channel.takeIf {
+                it.isNotBlank() && PlaybackState.musicMode
+            } ?: getString(R.string.playback_audio_only)
+            PlaybackState.musicMode -> PlaybackState.channel.ifBlank {
+                getString(R.string.playback_audio_only)
+            }
+            else -> getString(R.string.playback_continues)
         }
-        val positionMs = (PlaybackState.positionSeconds.coerceAtLeast(0.0) * 1000).toLong()
-        val durationMs = (PlaybackState.durationSeconds.coerceAtLeast(0.0) * 1000).toLong()
+        val positionMs = if (native) {
+            currentNativePositionMs()
+        } else {
+            (PlaybackState.positionSeconds.coerceAtLeast(0.0) * 1000).toLong()
+        }
+        val durationMs = if (native) {
+            val playerDuration = if (nativePrepared) {
+                try {
+                    nativePlayer?.duration?.toLong() ?: 0L
+                } catch (_: Exception) {
+                    0L
+                }
+            } else {
+                0L
+            }
+            (playerDuration.takeIf { it > 0L } ?: PlaybackState.nativeDurationMs)
+                .coerceAtLeast(0L)
+        } else {
+            (PlaybackState.durationSeconds.coerceAtLeast(0.0) * 1000).toLong()
+        }
+        val sessionState = when {
+            native && PlaybackState.nativePreparing -> SystemPlaybackState.STATE_BUFFERING
+            playing -> SystemPlaybackState.STATE_PLAYING
+            else -> SystemPlaybackState.STATE_PAUSED
+        }
+        val showsPause = if (native) {
+            PlaybackState.nativePlaying || (PlaybackState.nativePreparing && nativeShouldPlay)
+        } else {
+            playing
+        }
 
         val mediaSession = session
         if (mediaSession != null) {
@@ -199,8 +246,7 @@ class PlaybackService : Service() {
                                 SystemPlaybackState.ACTION_STOP,
                         )
                         .setState(
-                            if (playing) SystemPlaybackState.STATE_PLAYING
-                            else SystemPlaybackState.STATE_PAUSED,
+                            sessionState,
                             positionMs,
                             if (playing) 1f else 0f,
                         )
@@ -223,6 +269,12 @@ class PlaybackService : Service() {
             Intent(this, PlaybackService::class.java).setAction(ACTION_TOGGLE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val stopIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, PlaybackService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
         val notification: Notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_playback)
@@ -235,16 +287,23 @@ class PlaybackService : Service() {
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .addAction(
                 Notification.Action.Builder(
-                    if (playing) android.R.drawable.ic_media_pause
+                    if (showsPause) android.R.drawable.ic_media_pause
                     else android.R.drawable.ic_media_play,
-                    if (playing) "Duraklat" else "Oynat",
+                    getString(if (showsPause) R.string.playback_pause else R.string.playback_play),
                     toggle,
+                ).build(),
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    getString(R.string.playback_stop),
+                    stopIntent,
                 ).build(),
             )
             .setStyle(
                 Notification.MediaStyle()
                     .setMediaSession(mediaSession?.sessionToken)
-                    .setShowActionsInCompactView(0),
+                    .setShowActionsInCompactView(0, 1),
             )
             .build()
 
@@ -265,7 +324,253 @@ class PlaybackService : Service() {
             return
         }
 
-        if (playing) acquireWakeLock() else releaseWakeLock()
+        if (activeForWake) acquireWakeLock() else releaseWakeLock()
+    }
+
+    private fun playerCommand(command: String) {
+        MurakebePlugin.deliverMediaCommand(command)
+    }
+
+    private fun playerSeek(seconds: Double) {
+        MurakebePlugin.deliverMediaCommand("seek", seconds)
+    }
+
+    private fun playPlayback() {
+        if (PlaybackState.nativeAudio) {
+            playNativeAudio()
+            return
+        }
+        playerCommand("play")
+    }
+
+    private fun pausePlayback() {
+        if (PlaybackState.nativeAudio) {
+            pauseNativeAudio()
+            return
+        }
+        playerCommand("pause")
+    }
+
+    private fun togglePlayback() {
+        if (PlaybackState.nativeAudio) {
+            val active = PlaybackState.nativePlaying ||
+                (PlaybackState.nativePreparing && nativeShouldPlay)
+            if (active) pauseNativeAudio() else playNativeAudio()
+            return
+        }
+        playerCommand(if (PlaybackState.playing) "pause" else "play")
+    }
+
+    private fun seekPlayback(seconds: Double) {
+        if (PlaybackState.nativeAudio) {
+            seekNativeAudio(seconds)
+            return
+        }
+        playerSeek(seconds)
+    }
+
+    private fun stopEverything() {
+        releaseNativeAudio()
+        PlaybackState.clearNativeAudio()
+        PlaybackState.playing = false
+        PlaybackState.session = false
+        playerCommand("pause")
+        stopPlayback()
+    }
+
+    private fun startNativeAudio() {
+        releaseNativeAudio()
+        val url = PlaybackState.audioUrl
+        if (!PlaybackState.isLocalStreamUrl(url)) {
+            Log.w(TAG, "native handoff skipped: no local audio source")
+            finishNativePlayback()
+            return
+        }
+
+        val player = MediaPlayer()
+        nativePlayer = player
+        nativePrepared = false
+        nativeShouldPlay = true
+        PlaybackState.nativeAudio = true
+        PlaybackState.handoffPending = false
+        PlaybackState.nativePreparing = true
+        PlaybackState.nativePlaying = false
+        PlaybackState.nativeStartedAtMs = SystemClock.elapsedRealtime()
+
+        try {
+            player.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            player.setOnPreparedListener { prepared ->
+                if (nativePlayer !== prepared) return@setOnPreparedListener
+                nativePrepared = true
+                PlaybackState.nativePreparing = false
+                val duration = try {
+                    prepared.duration.toLong()
+                } catch (_: Exception) {
+                    0L
+                }
+                if (duration > 0L) PlaybackState.nativeDurationMs = duration
+                val maxStart = if (duration > 0L) {
+                    (duration - 250L).coerceAtLeast(0L)
+                } else {
+                    PlaybackState.nativePositionMs
+                }
+                val target = PlaybackState.nativePositionMs.coerceIn(0L, maxStart)
+                if (target > 0L) {
+                    try {
+                        prepared.seekTo(target.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                    } catch (_: Exception) {
+                        // Starts from the beginning if the origin refuses the seek.
+                    }
+                }
+                if (nativeShouldPlay) {
+                    try {
+                        prepared.start()
+                        PlaybackState.nativePlaying = true
+                    } catch (error: Exception) {
+                        Log.w(TAG, "native audio could not start", error)
+                        PlaybackState.nativePlaying = false
+                    }
+                } else {
+                    PlaybackState.nativePlaying = false
+                }
+                refresh()
+            }
+            player.setOnCompletionListener { completed ->
+                if (nativePlayer !== completed) return@setOnCompletionListener
+                finishNativePlayback()
+            }
+            player.setOnErrorListener { failed, what, extra ->
+                if (nativePlayer !== failed) return@setOnErrorListener true
+                Log.w(TAG, "native audio error $what/$extra")
+                finishNativePlayback()
+                true
+            }
+            player.setOnSeekCompleteListener { seeked ->
+                if (nativePlayer === seeked) {
+                    PlaybackState.nativePositionMs = currentNativePositionMs()
+                    refresh()
+                }
+            }
+            player.setDataSource(url)
+            player.prepareAsync()
+        } catch (error: Exception) {
+            Log.w(TAG, "could not start native audio", error)
+            finishNativePlayback()
+        }
+    }
+
+    private fun playNativeAudio() {
+        val player = nativePlayer
+        if (player == null) {
+            if (PlaybackState.nativeAudio) {
+                PlaybackState.nativePreparing = true
+                startNativeAudio()
+            }
+            return
+        }
+        nativeShouldPlay = true
+        if (nativePrepared) {
+            try {
+                if (!player.isPlaying) player.start()
+                PlaybackState.nativePlaying = true
+            } catch (error: Exception) {
+                Log.w(TAG, "native audio could not resume", error)
+                PlaybackState.nativePlaying = false
+            }
+        }
+        refresh()
+    }
+
+    private fun pauseNativeAudio() {
+        nativeShouldPlay = false
+        val player = nativePlayer
+        if (nativePrepared && player != null) {
+            try {
+                if (player.isPlaying) player.pause()
+            } catch (error: Exception) {
+                Log.w(TAG, "native audio could not pause", error)
+            }
+            PlaybackState.nativePositionMs = currentNativePositionMs()
+        }
+        PlaybackState.nativePlaying = false
+        refresh()
+    }
+
+    private fun seekNativeAudio(seconds: Double) {
+        val safeSeconds = if (seconds.isFinite() && seconds > 0.0) seconds else 0.0
+        var targetMs = (safeSeconds * 1000.0).toLong().coerceAtLeast(0L)
+        val durationMs = PlaybackState.nativeDurationMs
+        if (durationMs > 0L) targetMs = targetMs.coerceAtMost(durationMs)
+        PlaybackState.nativePositionMs = targetMs
+        val player = nativePlayer
+        if (player != null && nativePrepared) {
+            try {
+                player.seekTo(targetMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            } catch (error: Exception) {
+                Log.w(TAG, "native audio could not seek", error)
+            }
+        }
+        refresh()
+    }
+
+    private fun currentNativePositionMs(): Long {
+        val player = nativePlayer
+        if (player == null || !nativePrepared) {
+            return PlaybackState.nativePositionMs.coerceAtLeast(0L)
+        }
+        return try {
+            player.currentPosition.toLong().coerceAtLeast(0L)
+        } catch (_: Exception) {
+            PlaybackState.nativePositionMs.coerceAtLeast(0L)
+        }
+    }
+
+    /** The native stream ended or failed: release it and stop the session. */
+    private fun finishNativePlayback() {
+        releaseNativeAudio()
+        PlaybackState.clearNativeAudio()
+        PlaybackState.playing = false
+        PlaybackState.session = false
+        stopPlayback()
+    }
+
+    private fun releaseNativeAudio() {
+        val player = nativePlayer
+        nativePlayer = null
+        nativePrepared = false
+        nativeShouldPlay = true
+        PlaybackState.nativePreparing = false
+        PlaybackState.nativePlaying = false
+        if (player != null) {
+            try {
+                player.setOnPreparedListener(null)
+                player.setOnCompletionListener(null)
+                player.setOnErrorListener(null)
+                player.setOnSeekCompleteListener(null)
+            } catch (_: Exception) {
+                // Listeners are already cleared.
+            }
+            try {
+                if (player.isPlaying) player.stop()
+            } catch (_: Exception) {
+                // Not started or already released.
+            }
+            try {
+                player.reset()
+            } catch (_: Exception) {
+                // Already reset.
+            }
+            try {
+                player.release()
+            } catch (_: Exception) {
+                // Already released.
+            }
+        }
     }
 
     private fun acquireWakeLock() {
@@ -286,15 +591,9 @@ class PlaybackService : Service() {
         wakeLock = null
     }
 
-    private fun sendCommand(command: String) {
-        MurakebePlugin.deliverMediaCommand(command)
-    }
-
-    private fun sendSeek(seconds: Double) {
-        MurakebePlugin.deliverMediaCommand("seek", seconds)
-    }
-
     private fun stopPlayback() {
+        releaseNativeAudio()
+        PlaybackState.clearNativeAudio()
         releaseWakeLock()
         try {
             session?.isActive = false
@@ -307,18 +606,26 @@ class PlaybackService : Service() {
             // Not in foreground (or already stopped).
         }
         stopSelf()
+        handler.post { MurakebePlugin.releaseServerIfDetached() }
     }
 
     /** Swiping the app from recents ends playback instead of leaking a session. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        sendCommand("pause")
-        PlaybackState.playing = false
-        PlaybackState.session = false
-        stopPlayback()
+        val now = SystemClock.elapsedRealtime()
+        val grace = PlaybackState.handoffTaskRemovalGraceUntilMs
+        val keepForHandoff = now < grace &&
+            (PlaybackState.pipExitPending || PlaybackState.handoffPending || PlaybackState.nativeAudio)
+        if (keepForHandoff) {
+            super.onTaskRemoved(rootIntent)
+            return
+        }
+        stopEverything()
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        releaseNativeAudio()
+        PlaybackState.clearNativeAudio()
         releaseWakeLock()
         noisyReceiver?.let { receiver ->
             try {
@@ -336,6 +643,7 @@ class PlaybackService : Service() {
         }
         session = null
         if (instance === this) instance = null
+        MurakebePlugin.releaseServerIfDetached()
         super.onDestroy()
     }
 
@@ -344,6 +652,7 @@ class PlaybackService : Service() {
         private const val CHANNEL_ID = "playback"
         private const val NOTIFICATION_ID = 4101
         private const val ACTION_START = "io.github.subhanmammadli.murakebe.START"
+        private const val ACTION_HANDOFF = "io.github.subhanmammadli.murakebe.HANDOFF"
         private const val ACTION_TOGGLE = "io.github.subhanmammadli.murakebe.TOGGLE"
         private const val ACTION_PAUSE = "io.github.subhanmammadli.murakebe.PAUSE"
         private const val ACTION_PLAY = "io.github.subhanmammadli.murakebe.PLAY"
@@ -362,27 +671,22 @@ class PlaybackService : Service() {
             val app = context.applicationContext
             handler.post {
                 val active =
-                    PlaybackState.playing || (PlaybackState.musicMode && PlaybackState.session)
+                    PlaybackState.playing ||
+                        (PlaybackState.musicMode && PlaybackState.session) ||
+                        PlaybackState.isNativeActive()
                 val existing = instance
                 if (!active) {
-                    existing?.stopPlayback()
+                    existing?.stopPlayback() ?: app.stopService(
+                        Intent(app, PlaybackService::class.java),
+                    )
                     return@post
                 }
                 if (existing != null) {
                     existing.refresh()
                     return@post
                 }
-                val intent = Intent(app, PlaybackService::class.java).setAction(ACTION_START)
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        app.startForegroundService(intent)
-                    } else {
-                        app.startService(intent)
-                    }
-                } catch (error: Exception) {
-                    // Background start restrictions on newer Android versions.
-                    Log.w(TAG, "could not start playback service", error)
-                }
+                if (PlaybackState.handoffPending && !PlaybackState.nativeAudio) return@post
+                startForegroundService(app, ACTION_START)
             }
         }
 
@@ -395,6 +699,85 @@ class PlaybackService : Service() {
                 } else {
                     app.stopService(Intent(app, PlaybackService::class.java))
                 }
+            }
+        }
+
+        /**
+         * Hands live video playback over to the native audio player when the
+         * PiP window is closed. Caller (MainActivity) already verified the
+         * playback state; the URL comes from the loopback server only.
+         */
+        fun handoff(context: Context) {
+            val app = context.applicationContext
+            if (PlaybackState.nativeAudio) return
+            val url = PlaybackState.audioUrl
+            if (!PlaybackState.isLocalStreamUrl(url)) return
+
+            val now = SystemClock.elapsedRealtime()
+            PlaybackState.handoffPending = true
+            PlaybackState.handoffTaskRemovalGraceUntilMs = now + PlaybackState.HANDOFF_GRACE_MS
+            PlaybackState.pipExitPending = false
+            PlaybackState.nativeAudio = true
+            PlaybackState.nativePreparing = true
+            PlaybackState.nativePlaying = false
+            PlaybackState.nativeStartedAtMs = now
+            PlaybackState.nativePositionMs = PlaybackState.estimateAudioPositionMs(
+                PlaybackState.positionSeconds,
+                PlaybackState.durationSeconds,
+                PlaybackState.reportedAtMs,
+                now,
+                PlaybackState.playing,
+            )
+            PlaybackState.nativeDurationMs =
+                (PlaybackState.durationSeconds.coerceAtLeast(0.0) * 1000).toLong()
+
+            handler.post {
+                if (!PlaybackState.nativeAudio) return@post
+                val existing = instance
+                if (existing != null) {
+                    existing.startNativeAudio()
+                    if (existing.nativePlayer !== null) existing.refresh()
+                    return@post
+                }
+                val intent = Intent(app, PlaybackService::class.java).setAction(ACTION_HANDOFF)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        app.startForegroundService(intent)
+                    } else {
+                        app.startService(intent)
+                    }
+                } catch (error: Exception) {
+                    Log.w(TAG, "could not start native audio handoff", error)
+                    PlaybackState.clearNativeAudio()
+                    PlaybackState.playing = false
+                    PlaybackState.session = false
+                    MurakebePlugin.releaseServerIfDetached()
+                }
+            }
+        }
+
+        /** JS started playing again: release the native player without touching JS state. */
+        fun releaseNativeForTakeover() {
+            handler.post {
+                val existing = instance
+                if (existing != null) {
+                    existing.releaseNativeAudio()
+                    existing.refresh()
+                }
+            }
+        }
+
+        private fun startForegroundService(app: Context, action: String) {
+            val intent = Intent(app, PlaybackService::class.java).setAction(action)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    app.startForegroundService(intent)
+                } else {
+                    app.startService(intent)
+                }
+            } catch (error: Exception) {
+                // Background start restrictions on newer Android versions.
+                Log.w(TAG, "could not start playback service", error)
             }
         }
     }

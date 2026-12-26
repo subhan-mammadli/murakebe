@@ -695,7 +695,11 @@ app.get('/api/stream/:id/manifest.mpd', async (request, reply) => {
 
 app.get('/api/stream/:id/media', async (request, reply) => {
   const { id } = request.params as { id: string };
-  const itag = (request.query as { itag?: unknown }).itag;
+  const query = request.query as { itag?: unknown; audio?: unknown };
+  const itag = query.itag;
+  const audio = query.audio;
+  const audioId =
+    typeof audio === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(audio) ? audio : undefined;
 
   if (!isVideoId(id) || typeof itag !== 'string' || itag.length === 0) {
     return reply.code(400).send({ error: 'invalid_request', message: 'Invalid media request' });
@@ -704,7 +708,7 @@ app.get('/api/stream/:id/media', async (request, reply) => {
   const range = typeof request.headers.range === 'string' ? request.headers.range : undefined;
 
   try {
-    const result = await proxyMedia(id, itag, range);
+    const result = await proxyMedia(id, itag, range, audioId);
     if (!result.body) {
       return reply.code(502).send({ error: 'stream_unavailable', message: 'Empty response' });
     }

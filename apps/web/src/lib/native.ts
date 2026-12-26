@@ -24,6 +24,24 @@ export interface NativePlaybackState {
   durationSeconds?: number;
   videoWidth?: number;
   videoHeight?: number;
+  /** Loopback audio-only URL used if the PiP window is closed while playing. */
+  audioUrl?: string | undefined;
+}
+
+export interface InAppBrowserOptions {
+  url: string;
+  background?: string | undefined;
+  surface?: string | undefined;
+  surfaceText?: string | undefined;
+  text?: string | undefined;
+  muted?: string | undefined;
+  line?: string | undefined;
+  dark?: boolean | undefined;
+  back?: string | undefined;
+  close?: string | undefined;
+  retry?: string | undefined;
+  errorTitle?: string | undefined;
+  errorBody?: string | undefined;
 }
 
 export type FullscreenOrientation = 'landscape' | 'portrait';
@@ -126,6 +144,7 @@ interface MurakebeBridge {
     orientation?: FullscreenOrientation;
   }): Promise<{ fullscreen: boolean }>;
   openExternal(options: { url: string }): Promise<void>;
+  openInAppBrowser(options: InAppBrowserOptions): Promise<{ closed: boolean }>;
 }
 
 const Murakebe = registerPlugin<MurakebeBridge>('Murakebe');
@@ -192,9 +211,14 @@ export function setNativeFullscreen(
   return Murakebe.setFullscreen({ active, orientation });
 }
 
-/** Open an http(s) URL in the system browser (description links on Android). */
+/** Open an http(s) URL in the system browser (fallback only). */
 export function openExternalUrl(url: string): Promise<void> {
   return Murakebe.openExternal({ url });
+}
+
+/** Open an http(s) URL in murakebe's own WebView overlay (resolves on close). */
+export function openInAppBrowser(options: InAppBrowserOptions): Promise<{ closed: boolean }> {
+  return Murakebe.openInAppBrowser(options);
 }
 
 export function onNativePipChange(

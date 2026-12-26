@@ -7,14 +7,17 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import androidx.activity.result.ActivityResult
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
@@ -22,11 +25,16 @@ import org.json.JSONObject
 
 @CapacitorPlugin(name = "Murakebe")
 class MurakebePlugin : Plugin() {
-    private var server: MurakebeServer? = null
     private var activeDownload: AndroidDownloader? = null
-    private val kidsStore: KidsStore? by lazy {
-        if (BuildConfig.KIDS_EDITION) KidsStore(context.applicationContext) else null
-    }
+    private val kidsStore: KidsStore?
+        get() {
+            if (!BuildConfig.KIDS_EDITION) return null
+            return sharedKidsStore ?: synchronized(serverLock) {
+                sharedKidsStore ?: KidsStore(context.applicationContext).also {
+                    sharedKidsStore = it
+                }
+            }
+        }
 
     override fun load() {
         super.load()
@@ -35,17 +43,22 @@ class MurakebePlugin : Plugin() {
 
     @PluginMethod
     fun start(call: PluginCall) {
-        val existing = server
-        if (existing != null && existing.isAlive) {
-            call.resolve(result(existing))
-            return
-        }
-
         try {
-            val created = MurakebeServer(kidsStore)
-            created.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-            server = created
-            Log.i("MurakebePlugin", "local API listening on 127.0.0.1:${created.listeningPort}")
+            val created = synchronized(serverLock) {
+                val existing = sharedServer
+                if (existing != null && existing.isAlive) {
+                    existing
+                } else {
+                    val fresh = MurakebeServer(kidsStore)
+                    fresh.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                    sharedServer = fresh
+                    Log.i(
+                        "MurakebePlugin",
+                        "local API listening on 127.0.0.1:${fresh.listeningPort}",
+                    )
+                    fresh
+                }
+            }
             call.resolve(result(created))
         } catch (error: Exception) {
             call.reject("Could not start the local server", error)
@@ -78,8 +91,7 @@ class MurakebePlugin : Plugin() {
     fun stop(call: PluginCall) {
         activeDownload?.cancel()
         activeDownload = null
-        server?.stop()
-        server = null
+        stopSharedServer()
         call.resolve()
     }
 
@@ -348,9 +360,26 @@ class MurakebePlugin : Plugin() {
      */
     @PluginMethod
     fun setPlaybackState(call: PluginCall) {
-        val playing = call.getBoolean("playing") ?: false
+        val now = SystemClock.elapsedRealtime()
+        val jsPlaying = call.getBoolean("playing") ?: false
         val musicMode = call.getBoolean("musicMode") ?: false
-        PlaybackState.playing = playing
+
+        if (PlaybackState.isNativeActive()) {
+            // The native MediaPlayer now owns the sound after a PiP close. The
+            // old WebView may still emit its final paused state; ignore updates
+            // during the short handoff window. Later, an explicit JS play means
+            // the user reopened the player and wants control back.
+            val sinceNative = now - PlaybackState.nativeStartedAtMs
+            if (!(jsPlaying && sinceNative >= TAKEOVER_STALE_MS)) {
+                call.resolve()
+                return
+            }
+            PlaybackState.clearNativeAudio()
+            PlaybackState.nativeStartedAtMs = 0L
+            PlaybackService.releaseNativeForTakeover()
+        }
+
+        PlaybackState.playing = jsPlaying
         PlaybackState.musicMode = musicMode
         PlaybackState.session = call.getBoolean("session") ?: false
         PlaybackState.title = call.getString("title")?.take(200) ?: ""
@@ -358,6 +387,8 @@ class MurakebePlugin : Plugin() {
         PlaybackState.kind = call.getString("kind") ?: "video"
         PlaybackState.positionSeconds = call.getDouble("positionSeconds") ?: 0.0
         PlaybackState.durationSeconds = call.getDouble("durationSeconds") ?: 0.0
+        PlaybackState.audioUrl = call.getString("audioUrl")?.trim()?.take(2048) ?: ""
+        PlaybackState.reportedAtMs = now
         PlaybackState.videoWidth = call.getInt("videoWidth") ?: 0
         PlaybackState.videoHeight = call.getInt("videoHeight") ?: 0
         val current = activity
@@ -368,12 +399,12 @@ class MurakebePlugin : Plugin() {
         }
         current.runOnUiThread {
             // Video keeps the screen awake; music mode is meant to play with the screen off.
-            if (playing && !musicMode) {
+            if (jsPlaying && !musicMode) {
                 current.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             } else {
                 current.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            if (playing) maybeAskNotificationPermission(current)
+            if (jsPlaying) maybeAskNotificationPermission(current)
         }
         PlaybackService.sync(context.applicationContext)
         call.resolve()
@@ -453,6 +484,62 @@ class MurakebePlugin : Plugin() {
         }
     }
 
+    /**
+     * Opens an http(s) link in the in-app WebView overlay. The promise resolves
+     * after the overlay Activity closes, so the web layer can return to the
+     * previous page. Falls back to the system browser if the overlay is gone.
+     */
+    @PluginMethod
+    fun openInAppBrowser(call: PluginCall) {
+        val raw = call.getString("url")?.trim().orEmpty()
+        val uri = try {
+            Uri.parse(raw)
+        } catch (_: Exception) {
+            null
+        }
+        val scheme = uri?.scheme?.lowercase()
+        if (uri == null || (scheme != "http" && scheme != "https")) {
+            call.reject("Invalid url")
+            return
+        }
+        val current = activity
+        if (current == null) {
+            call.reject("No activity to host the browser")
+            return
+        }
+        val intent = Intent(current, InAppBrowserActivity::class.java).apply {
+            putExtra(InAppBrowserActivity.EXTRA_URL, raw)
+            call.getString("background")?.let { putExtra(InAppBrowserActivity.EXTRA_BACKGROUND, it) }
+            call.getString("surface")?.let { putExtra(InAppBrowserActivity.EXTRA_SURFACE, it) }
+            call.getString("text")?.let { putExtra(InAppBrowserActivity.EXTRA_TEXT, it) }
+            call.getString("muted")?.let { putExtra(InAppBrowserActivity.EXTRA_MUTED, it) }
+            call.getString("line")?.let { putExtra(InAppBrowserActivity.EXTRA_LINE, it) }
+            call.getString("surfaceText")?.let {
+                putExtra(InAppBrowserActivity.EXTRA_SURFACE_TEXT, it)
+            }
+            putExtra(InAppBrowserActivity.EXTRA_DARK, call.getBoolean("dark") ?: true)
+            call.getString("back")?.let { putExtra(InAppBrowserActivity.EXTRA_LABEL_BACK, it) }
+            call.getString("close")?.let { putExtra(InAppBrowserActivity.EXTRA_LABEL_CLOSE, it) }
+            call.getString("retry")?.let { putExtra(InAppBrowserActivity.EXTRA_LABEL_RETRY, it) }
+            call.getString("errorTitle")?.let {
+                putExtra(InAppBrowserActivity.EXTRA_LABEL_ERROR_TITLE, it)
+            }
+            call.getString("errorBody")?.let {
+                putExtra(InAppBrowserActivity.EXTRA_LABEL_ERROR_BODY, it)
+            }
+        }
+        try {
+            startActivityForResult(call, intent, "onInAppBrowserResult")
+        } catch (error: Exception) {
+            call.reject("Could not open the in-app browser", error)
+        }
+    }
+
+    @ActivityCallback
+    fun onInAppBrowserResult(call: PluginCall?, result: ActivityResult) {
+        call?.resolve(JSObject().put("closed", true))
+    }
+
     private fun resolveOnUi(call: PluginCall, payload: JSObject) {
         val current = activity
         if (current != null) {
@@ -470,8 +557,10 @@ class MurakebePlugin : Plugin() {
     override fun handleOnDestroy() {
         activeDownload?.cancel()
         activeDownload = null
-        server?.stop()
-        server = null
+        // A PiP-close handoff (or running native audio) still streams from the
+        // loopback server after the Activity and its WebView are gone. Keep the
+        // shared server until PlaybackService releases it.
+        if (!PlaybackState.isNativeActive()) stopSharedServer()
         if (active === this) active = null
         super.handleOnDestroy()
     }
@@ -479,13 +568,44 @@ class MurakebePlugin : Plugin() {
     companion object {
         private const val TAG = "MurakebePlugin"
         private const val NOTIFICATION_PERMISSION_REQUEST = 4102
+        private const val TAKEOVER_STALE_MS = 1_500L
         private var notificationsRequested = false
 
         private var pendingShare: String? = null
         private var pendingPairingCode: String? = null
 
+        private val serverLock = Any()
+
+        @Volatile
+        private var sharedServer: MurakebeServer? = null
+
+        @Volatile
+        private var sharedKidsStore: KidsStore? = null
+
         @Volatile
         private var active: MurakebePlugin? = null
+
+        private fun stopSharedServer() {
+            synchronized(serverLock) {
+                val existing = sharedServer
+                sharedServer = null
+                try {
+                    existing?.stop()
+                } catch (error: Exception) {
+                    Log.w(TAG, "could not stop the local server", error)
+                }
+            }
+        }
+
+        /**
+         * Native audio streams from the loopback server even after the WebView
+         * is gone. Once the service has nothing left to play, release it.
+         */
+        fun releaseServerIfDetached() {
+            if (active != null) return
+            if (PlaybackState.isNativeActive()) return
+            stopSharedServer()
+        }
 
         /** Called from MainActivity when a link arrives through the share sheet. */
         fun recordShare(url: String) {

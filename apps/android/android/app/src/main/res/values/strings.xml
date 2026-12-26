@@ -4,4 +4,18 @@
     <string name="title_activity_main">murakebe</string>
     <string name="package_name">io.github.subhanmammadli.murakebe</string>
     <string name="custom_url_scheme">io.github.subhanmammadli.murakebe</string>
+
+    <string name="playback_channel_name">Playback</string>
+    <string name="playback_channel_description">Background playback</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_stop">Stop</string>
+    <string name="playback_audio_only">Playing as audio</string>
+    <string name="playback_continues">Playback continues</string>
+
+    <string name="browser_back">Back</string>
+    <string name="browser_close">Close</string>
+    <string name="browser_retry">Try again</string>
+    <string name="browser_error_title">This page could not be opened</string>
+    <string name="browser_error_body">The link could not be loaded. Check your connection and try again.</string>
 </resources>

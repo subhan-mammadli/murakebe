@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { AdPlayer } from '@/components/AdPlayer';
+import { AppLink } from '@/components/AppLink';
 import { DownloadButton } from '@/components/DownloadButton';
 import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
@@ -20,7 +21,7 @@ import { tokenizeDescription } from '@/lib/description';
 import { translateError } from '@/lib/errors';
 import { recordWatch } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
-import { isNative, onNativePipChange, openExternalUrl } from '@/lib/native';
+import { isNative, onNativePipChange } from '@/lib/native';
 
 type PlaybackMode = 'ask' | 'clean' | 'ads';
 
@@ -753,22 +754,9 @@ function DescriptionTokens({
           );
         }
         return (
-          <a
-            key={key}
-            href={token.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="watch-desc-link"
-            onClick={(event) => {
-              if (!isNative()) return;
-              event.preventDefault();
-              void openExternalUrl(token.href).catch(() => {
-                window.open(token.href, '_blank', 'noopener,noreferrer');
-              });
-            }}
-          >
+          <AppLink key={key} href={token.href} className="watch-desc-link">
             {token.value}
-          </a>
+          </AppLink>
         );
       })}
     </>

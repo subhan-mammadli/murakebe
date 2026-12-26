@@ -594,6 +594,9 @@ export async function getStreamInfo(id: string, audioId?: string): Promise<Strea
       manifestUrl: `/api/stream/${id}/manifest.mpd${
         selectedAudio ? `?audio=${encodeURIComponent(selectedAudio)}` : ''
       }`,
+      audioUrl: `/api/stream/${id}/media?itag=${encodeURIComponent(stream.audio.itag)}${
+        selectedAudio ? `&audio=${encodeURIComponent(selectedAudio)}` : ''
+      }`,
       maxHeight: maxHeight > 0 ? maxHeight : null,
       qualities: stream.video
         .filter((track) => track.height != null && track.height > 0)
@@ -609,9 +612,11 @@ export async function getStreamInfo(id: string, audioId?: string): Promise<Strea
   }
 
   if (stream.progressive) {
+    const progressiveUrl = `/api/stream/${id}/media?itag=${encodeURIComponent(stream.progressive.itag)}`;
     return {
       mode: 'progressive',
-      url: `/api/stream/${id}/media?itag=${encodeURIComponent(stream.progressive.itag)}`,
+      url: progressiveUrl,
+      audioUrl: progressiveUrl,
       mimeType: stream.progressive.mimeType,
       height: stream.progressive.height,
       audioTracks,
@@ -804,7 +809,12 @@ function durationAttribute(seconds: number | null): string {
   return `PT${value.toFixed(3)}S`;
 }
 
-function representation(track: MediaTrack, id: string, videoId: string): string {
+function representation(
+  track: MediaTrack,
+  id: string,
+  videoId: string,
+  audioSelection?: string,
+): string {
   const attrs = [
     `id="${id}"`,
     `bandwidth="${track.bandwidth}"`,
@@ -816,8 +826,9 @@ function representation(track: MediaTrack, id: string, videoId: string): string 
   if (track.fps) attrs.push(`frameRate="${track.fps}"`);
   if (track.asr) attrs.push(`audioSamplingRate="${track.asr}"`);
 
+  const audioQuery = audioSelection ? `&amp;audio=${audioSelection}` : '';
   return `<Representation ${attrs.join(' ')}>
-<BaseURL>/api/stream/${videoId}/media?itag=${encodeURIComponent(track.itag)}</BaseURL>
+<BaseURL>/api/stream/${videoId}/media?itag=${encodeURIComponent(track.itag)}${audioQuery}</BaseURL>
 <SegmentBase indexRange="${track.indexRange}" indexRangeExact="true"><Initialization range="${track.initRange}"/></SegmentBase>
 </Representation>`;
 }
@@ -831,9 +842,10 @@ export async function getManifest(id: string, audioId?: string): Promise<string>
 
   const maxHeight = Math.max(...stream.video.map((track) => track.height ?? 0));
   const maxWidth = Math.max(...stream.video.map((track) => track.width ?? 0));
+  const audioSelection = audioId ? encodeURIComponent(audioId) : undefined;
 
   const videoRepresentations = stream.video
-    .map((track) => representation(track, `v${track.height ?? track.itag}`, id))
+    .map((track) => representation(track, `v${track.height ?? track.itag}`, id, audioSelection))
     .join('\n');
 
   const audio = stream.audio;
@@ -845,7 +857,7 @@ export async function getManifest(id: string, audioId?: string): Promise<string>
 ${videoRepresentations}
 </AdaptationSet>
 <AdaptationSet id="2" contentType="audio" mimeType="audio/mp4" segmentAlignment="true" startWithSAP="1" subsegmentAlignment="true" subsegmentStartsWithSAP="1">
-${representation(audio, `a${audio.itag}`, id)}
+${representation(audio, `a${audio.itag}`, id, audioSelection)}
 </AdaptationSet>
 </Period>
 </MPD>
@@ -912,8 +924,9 @@ export async function proxyMedia(
   id: string,
   itag: string,
   range: string | undefined,
+  audioId?: string,
 ): Promise<ProxyResult & { abort: AbortController | null }> {
-  let stream = await resolveStream(id);
+  let stream = await resolveStream(id, audioId);
   let track = findTrack(stream, itag);
 
   if (!track) throw new StreamUnavailableError('Unknown stream format', 404);
@@ -922,7 +935,7 @@ export async function proxyMedia(
 
   if (upstream.response.status === 403 || upstream.response.status === 410) {
     await upstream.response.body?.cancel().catch(() => undefined);
-    stream = await refreshStream(id);
+    stream = await refreshStream(id, audioId);
     track = findTrack(stream, itag);
     if (!track) throw new StreamUnavailableError('Unknown stream format', 404);
     upstream = await fetchMediaWithRetry(track.url, range, REFRESH_RETRY_DELAYS);

@@ -306,7 +306,7 @@ export const tr = {
     appearanceSection: 'Görünüm',
     backgroundPlayLabel: 'Arka planda oynat',
     backgroundPlayDescription:
-      'Uygulamadan çıkınca oynatma sürsün: video küçük pencerede (resim içinde resim) kalır ve oynarken ekran uyumaz.',
+      'Uygulamadan çıkınca oynatma sürsün: video küçük pencerede (resim içinde resim) kalır. Oynarken bu pencereyi kapatırsan ses arka planda yalnızca ses olarak devam eder; bildirimdeki Durdur ile hemen kesebilirsin.',
     musicModeLabel: 'Müzik modu',
     musicModeDescription:
       'Yalnızca ses arka planda çalar: küçük pencere açılmaz, ekran kapanabilir; kilit ekranı, bildirim ve kulaklık kontrolleri çalışır. Uygulama son kullanılanlardan kaydırılınca durur.',
@@ -356,10 +356,10 @@ export const tr = {
     linksSection: 'Bağlantılar',
     linkHandlerLabel: 'Bağlantıları murakebe’de aç',
     linkHandlerDescription:
-      'Android, YouTube, TikTok ve Instagram bağlantılarını murakebe’ye yönlendirebilir. Bu uygulama için “Varsayılan olarak aç”ı etkinleştir; başka uygulamalarda dokunduğun bağlantılar tarayıcı yerine burada açılır.',
+      'murakebe içindeki bağlantılar hep uygulamada kalır: YouTube videoları ve oynatma listeleri kendi ekranlarında, tek TikTok ve Instagram gönderileri temiz sayfada, diğer tüm web bağlantıları murakebe’nin kendi tarayıcı katmanında açılır. Başka uygulamalarda dokunduğun bağlantılar için Android ayarlarında murakebe’ye “Varsayılan olarak aç” iznini ver.',
     linkHandlerButton: 'Bağlantı ayarları',
     linkHandlerNote:
-      'Android 12’den beri Instagram bağlantılarını önce tarayıcı açabilir. Firefox’ta “Open links in apps” seçeneğini aç ya da bağlantıyı murakebe’ye yapıştır; paylaş menüsü her zaman çalışır.',
+      'Başka bir uygulamada (Instagram bio, TikTok yorumu, tarayıcı) dokunduğun bağlantının murakebe’de açılıp açılmayacağını Android ve bağlantıyı alan uygulama belirler. Android 12+’da tarayıcı önce davranabilir; o tarayıcıda “Open links in apps” seçeneğini aç ya da “Varsayılan olarak aç” altında murakebe’yi seç.',
   },
   kids: {
     title: 'Murakebe Kids',
@@ -649,6 +649,25 @@ export const tr = {
     description: 'Açıklama',
     by: '{{uploader}}',
     openOriginal: 'Orijinal gönderiyi aç',
+  },
+  browser: {
+    eyebrow: 'Uygulama içi tarayıcı',
+    opening: 'Bağlantı murakebe içinde açılıyor…',
+    invalidTitle: 'Bu bağlantı açılamıyor',
+    invalidMessage: 'Uygulama içi tarayıcı yalnızca http ve https bağlantılarını açar.',
+    blockedTitle: 'Uygulama içi tarayıcı açılamadı',
+    blockedMessage:
+      'Bağlantı murakebe içinde açılamadı. Tekrar dene ya da sistem tarayıcısında aç.',
+    retry: 'Tekrar dene',
+    openExternal: 'Sistem tarayıcısında aç',
+    webOnlyTitle: 'Bağlantı uygulama içinde açılır',
+    webOnlyMessage:
+      'Uygulama içi tarayıcı Android uygulamasında çalışır. Web sürümünde bağlantıyı yeni sekmede açabilirsin.',
+    open: 'Bağlantıyı aç',
+    back: 'Geri',
+    close: 'Kapat',
+    errorTitle: 'Bu sayfa açılamadı',
+    errorBody: 'Bağlantı yüklenemedi. İnternetini kontrol edip tekrar dene.',
   },
   errors: {
     generic: 'Bir şeyler ters gitti.',

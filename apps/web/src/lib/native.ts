@@ -1,8 +1,38 @@
 import { App } from '@capacitor/app';
-import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import {
+  Capacitor,
+  type PluginListenerHandle,
+  registerPlugin,
+  SystemBars,
+  SystemBarsStyle,
+} from '@capacitor/core';
 
 export type ThemeMode = 'dark' | 'light';
+
+/** Matches PlaybackState.kt on Android. */
+export interface NativePlaybackState {
+  /** Actually playing right now AND allowed to continue in the background. */
+  playing: boolean;
+  title?: string;
+  kind?: 'video' | 'audio';
+  /** Audio-only background mode: no PiP, screen may sleep, lock-screen controls stay. */
+  musicMode?: boolean;
+  /** Keep a paused music-mode media session resumable from lock screen/headset. */
+  session?: boolean;
+  channel?: string;
+  positionSeconds?: number;
+  durationSeconds?: number;
+  videoWidth?: number;
+  videoHeight?: number;
+}
+
+export type FullscreenOrientation = 'landscape' | 'portrait';
+
+export interface NativeMediaCommand {
+  command: string;
+  /** Seconds; present for `seek` commands from lock-screen scrubbing. */
+  position?: number;
+}
 
 export interface NativeDownloadOptions {
   id: string;
@@ -88,13 +118,14 @@ interface MurakebeBridge {
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'mediaCommand',
-    listener: (event: { command: string }) => void,
+    listener: (event: NativeMediaCommand) => void,
   ): Promise<PluginListenerHandle>;
-  setPlaybackState(options: {
-    playing: boolean;
-    title?: string;
-    kind?: 'video' | 'audio';
-  }): Promise<void>;
+  setPlaybackState(options: NativePlaybackState): Promise<void>;
+  setFullscreen(options: {
+    active: boolean;
+    orientation?: FullscreenOrientation;
+  }): Promise<{ fullscreen: boolean }>;
+  openExternal(options: { url: string }): Promise<void>;
 }
 
 const Murakebe = registerPlugin<MurakebeBridge>('Murakebe');
@@ -145,13 +176,25 @@ export function onPairingCode(
   return Murakebe.addListener('pairingCode', listener);
 }
 
-/** Native picture-in-picture on Android (home button keeps the video). */
-export function setNativePlaybackState(options: {
-  playing: boolean;
-  title?: string;
-  kind?: 'video' | 'audio';
-}): Promise<void> {
+/** Native picture-in-picture / music-mode playback state on Android. */
+export function setNativePlaybackState(options: NativePlaybackState): Promise<void> {
   return Murakebe.setPlaybackState(options);
+}
+
+/**
+ * Native Android fullscreen: immersive system bars and a requested
+ * orientation (default landscape, portrait allowed). Resolves when applied.
+ */
+export function setNativeFullscreen(
+  active: boolean,
+  orientation: FullscreenOrientation = 'landscape',
+): Promise<{ fullscreen: boolean }> {
+  return Murakebe.setFullscreen({ active, orientation });
+}
+
+/** Open an http(s) URL in the system browser (description links on Android). */
+export function openExternalUrl(url: string): Promise<void> {
+  return Murakebe.openExternal({ url });
 }
 
 export function onNativePipChange(
@@ -160,9 +203,9 @@ export function onNativePipChange(
   return Murakebe.addListener('pipChanged', listener);
 }
 
-/** Pause/play actions from the Android playback notification. */
+/** Pause/play/seek actions from the Android media session and notification. */
 export function onNativeMediaCommand(
-  listener: (event: { command: string }) => void,
+  listener: (event: NativeMediaCommand) => void,
 ): Promise<PluginListenerHandle> {
   return Murakebe.addListener('mediaCommand', listener);
 }
@@ -241,9 +284,43 @@ export function apiUrl(path: string): string {
 
 export function syncStatusBar(theme: ThemeMode): void {
   if (!isNative()) return;
-  void StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }).catch(() => {
+  void SystemBars.setStyle({
+    style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+  }).catch(() => {
     /* the status bar is cosmetic; ignore failures */
   });
+}
+
+type NativeBackHandler = () => boolean;
+const backHandlers = new Set<NativeBackHandler>();
+
+/**
+ * Intercept the Android hardware/gesture back button before the router
+ * (used to leave native fullscreen first). Returning true consumes the back.
+ */
+export function onNativeBack(handler: NativeBackHandler): () => void {
+  backHandlers.add(handler);
+  return () => {
+    backHandlers.delete(handler);
+  };
+}
+
+/**
+ * Fires when Android sends the app to the background. Used to pause video
+ * when the user has turned background playback off.
+ */
+export function onNativeAppBackground(handler: () => void): () => void {
+  if (!isNative()) return () => {};
+  let active = true;
+  const pending = App.addListener('appStateChange', ({ isActive }) => {
+    if (!isActive) handler();
+  });
+  return () => {
+    active = false;
+    void pending
+      .then((listener) => (active ? undefined : listener.remove()))
+      .catch(() => undefined);
+  };
 }
 
 export async function bootstrapNative(): Promise<void> {
@@ -259,7 +336,8 @@ export async function bootstrapNative(): Promise<void> {
     return;
   }
 
-  void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
+  // Safe areas come from the SystemBars plugin config (insetsHandling: css)
+  // and are consumed through --safe-area-inset-* in index.css.
   syncStatusBar(document.documentElement.dataset.themeMode === 'light' ? 'light' : 'dark');
 
   try {
@@ -270,6 +348,9 @@ export async function bootstrapNative(): Promise<void> {
   }
 
   void App.addListener('backButton', ({ canGoBack }) => {
+    for (const handler of Array.from(backHandlers).reverse()) {
+      if (handler()) return;
+    }
     if (canGoBack) {
       window.history.back();
     } else {

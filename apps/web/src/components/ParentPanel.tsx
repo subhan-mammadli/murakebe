@@ -162,7 +162,7 @@ export function ParentPanel() {
     return (
       <form
         onSubmit={(event) => void setup(event)}
-        style={{ display: 'grid', gap: 12, maxWidth: 460 }}
+        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, maxWidth: 460 }}
       >
         <p
           style={{
@@ -231,7 +231,7 @@ export function ParentPanel() {
     return (
       <form
         onSubmit={(event) => void unlock(event)}
-        style={{ display: 'grid', gap: 12, maxWidth: 460 }}
+        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, maxWidth: 460 }}
       >
         <p
           style={{
@@ -359,7 +359,15 @@ export function ParentPanel() {
   return (
     <fieldset
       aria-label={t('parent.section')}
-      style={{ margin: 0, padding: 0, border: 0, minWidth: 0, display: 'grid', gap: 16 }}
+      style={{
+        margin: 0,
+        padding: 0,
+        border: 0,
+        minWidth: 0,
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 16,
+      }}
       onPointerDown={touchBlockPanel}
       onKeyDown={touchBlockPanel}
     >
@@ -461,7 +469,10 @@ export function ParentPanel() {
         )}
       </div>
 
-      <form onSubmit={addRule} style={{ display: 'grid', gap: 8 }}>
+      <form
+        onSubmit={addRule}
+        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}
+      >
         <label className="nisbet-field-label" htmlFor="parent-rule" style={labelStyle}>
           {t('parent.addLabel')}
         </label>
@@ -550,7 +561,7 @@ export function ParentPanel() {
       <form
         onSubmit={(event) => void runPreview(event)}
         className="settings-divider-top"
-        style={{ display: 'grid', gap: 8 }}
+        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}
       >
         <p
           style={{

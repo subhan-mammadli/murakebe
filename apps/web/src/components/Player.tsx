@@ -8,10 +8,12 @@ import {
   Gauge,
   Maximize,
   Minimize,
+  Music,
   Pause,
   PictureInPicture2,
   Play,
   RotateCcw,
+  RotateCw,
   Settings as SettingsIcon,
   SlidersHorizontal,
   Volume2,
@@ -32,19 +34,30 @@ import { MurakebeLogo } from '@/components/nisbet';
 import { resumePosition, saveProgress } from '@/lib/history';
 import {
   apiUrl,
+  type FullscreenOrientation,
   isNative,
+  onNativeAppBackground,
+  onNativeBack,
   onNativeMediaCommand,
   onNativePipChange,
+  setNativeFullscreen,
   setNativePlaybackState,
 } from '@/lib/native';
-import { useSettings } from '@/lib/settings';
+import { updateSettings, useSettings } from '@/lib/settings';
 import { cn, formatClock, isEditableTarget } from '@/lib/utils';
+
+export interface PlayerSeekRequest {
+  seconds: number;
+  token: number;
+}
 
 interface PlayerProps {
   video: Video;
   stream: StreamInfo;
   /** Switch the dubbed/original audio track; handled by the page query. */
   onAudioSelect?: (id: string | null) => void;
+  /** External seek request (clickable description timestamps). */
+  seekRequest?: PlayerSeekRequest | null;
 }
 
 const HIDE_DELAY_MS = 2600;
@@ -72,7 +85,7 @@ function saveVolume(value: number) {
   }
 }
 
-export function Player({ video, stream, onAudioSelect }: PlayerProps) {
+export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProps) {
   const { t, i18n } = useTranslation();
   const settings = useSettings();
 
@@ -88,6 +101,9 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
   const overControlsRef = useRef(false);
   const lastVolumeRef = useRef(1);
   const wasPlayingRef = useRef(false);
+  const controlsVisibleRef = useRef(true);
+  const lastPointerTypeRef = useRef<string>('mouse');
+  const exitFullscreenRef = useRef<() => Promise<void>>(async () => {});
 
   const [attempt, setAttempt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -99,6 +115,9 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
   const [volume, setVolume] = useState(() => readStoredVolume() ?? 1);
   const [muted, setMuted] = useState(() => readStoredVolume() === 0);
   const [fullscreen, setFullscreen] = useState(false);
+  const [nativeFs, setNativeFs] = useState(false);
+  const [fullscreenOrientation, setFullscreenOrientation] =
+    useState<FullscreenOrientation>('landscape');
   const [controlsVisible, setControlsVisible] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +131,8 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
   const [subtitleFailed, setSubtitleFailed] = useState(false);
   const [inPip, setInPip] = useState(false);
   const subtitles = stream.subtitles ?? [];
+
+  controlsVisibleRef.current = controlsVisible;
 
   const defaultQualityRef = useRef(settings.defaultQuality);
   defaultQualityRef.current = settings.defaultQuality;
@@ -313,14 +334,36 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     };
   }, []);
 
-  // The playback notification's pause action is mirrored into the page.
+  // Media session / notification / lock-screen controls (play, pause, seek)
+  // are mirrored into the page. They never add chrome in PiP.
   useEffect(() => {
     if (!isNative()) return;
     let mounted = true;
     let handle: { remove: () => Promise<void> } | undefined;
-    void onNativeMediaCommand(({ command }) => {
-      if (command !== 'pause') return;
-      videoRef.current?.pause();
+    void onNativeMediaCommand(({ command, position }) => {
+      const element = videoRef.current;
+      if (!element) return;
+      if (command === 'pause') {
+        element.pause();
+        return;
+      }
+      if (command === 'seek') {
+        if (typeof position !== 'number' || !Number.isFinite(position)) return;
+        const max =
+          Number.isFinite(element.duration) && element.duration > 0 ? element.duration : position;
+        const next = Math.min(Math.max(position, 0), max);
+        element.currentTime = next;
+        setCurrent(next);
+        return;
+      }
+      if (command === 'play') {
+        void element.play().catch(() => undefined);
+        return;
+      }
+      if (command === 'toggle') {
+        if (element.paused) void element.play().catch(() => undefined);
+        else element.pause();
+      }
     }).then((listener) => {
       if (mounted) handle = listener;
       else void listener.remove();
@@ -331,16 +374,68 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     };
   }, []);
 
-  // Tell Android whether to enter PiP when the user leaves and whether the
-  // screen must stay awake. Paused playback releases both.
+  // Native back (hardware/gesture) leaves fullscreen before the router pops.
+  useEffect(() => {
+    if (!isNative() || !nativeFs) return;
+    return onNativeBack(() => {
+      void exitFullscreenRef.current();
+      return true;
+    });
+  }, [nativeFs]);
+
+  // Native fullscreen is a fixed, full-viewport layer; keep the page behind
+  // it from scrolling while it is open.
+  useEffect(() => {
+    if (!nativeFs) return;
+    const root = document.documentElement;
+    root.classList.add('player-fullscreen');
+    return () => root.classList.remove('player-fullscreen');
+  }, [nativeFs]);
+
+  // Leaving the player must restore bars/orientation if fullscreen was on.
+  useEffect(() => {
+    return () => {
+      if (isNative()) void setNativeFullscreen(false).catch(() => undefined);
+    };
+  }, []);
+
+  // Tell Android whether to enter PiP (video), keep a music-mode media
+  // session alive (audio, no PiP, screen may sleep), and whether the screen
+  // must stay awake. Paused playback in music mode stays resumable from the
+  // lock screen; switching to another page or ending stops the session.
+  // While playing, Android extrapolates the session position itself, so a
+  // five-second heartbeat is enough; seeks and pauses report immediately.
+  const positionForNative = playing ? Math.floor(current / 5) * 5 : current;
+  const backgroundAllowed = settings.musicMode || settings.backgroundPlay;
   useEffect(() => {
     if (!isNative()) return;
+    const element = videoRef.current;
+    const active = playing && !ended && !error && backgroundAllowed;
+    const session = settings.musicMode && !ended && !error && (playing || startedRef.current);
     void setNativePlaybackState({
-      playing: playing && !ended && !error && settings.backgroundPlay,
+      playing: active,
+      musicMode: settings.musicMode,
+      session,
       title: video.title,
-      kind: 'video',
+      channel: video.channel.name,
+      kind: settings.musicMode ? 'audio' : 'video',
+      positionSeconds: positionForNative,
+      durationSeconds: Number.isFinite(duration) ? duration : 0,
+      videoWidth: waiting ? 0 : (element?.videoWidth ?? 0),
+      videoHeight: waiting ? 0 : (element?.videoHeight ?? 0),
     }).catch(() => undefined);
-  }, [playing, ended, error, video.title, settings.backgroundPlay]);
+  }, [
+    playing,
+    waiting,
+    ended,
+    error,
+    backgroundAllowed,
+    settings.musicMode,
+    video.title,
+    video.channel.name,
+    positionForNative,
+    duration,
+  ]);
 
   useEffect(() => {
     if (!isNative()) return;
@@ -348,6 +443,36 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
       void setNativePlaybackState({ playing: false }).catch(() => undefined);
     };
   }, []);
+
+  // Description timestamps ask the player to seek; wait for metadata if the
+  // stream is still loading. The request is consumed once applied.
+  useEffect(() => {
+    if (!seekRequest) return;
+    const element = videoRef.current;
+    if (!element) return;
+    let cancelled = false;
+    const apply = () => {
+      if (cancelled) return;
+      const total =
+        Number.isFinite(element.duration) && element.duration > 0
+          ? element.duration
+          : durationRef.current;
+      if (!Number.isFinite(total) || total <= 0) return;
+      const next = Math.min(Math.max(seekRequest.seconds, 0), Math.max(0, total - 0.25));
+      resumeTarget.current = null;
+      resumeApplied.current = true;
+      setShowResume(false);
+      element.currentTime = next;
+      setCurrent(next);
+      revealControls();
+    };
+    if (element.readyState >= 1) apply();
+    else element.addEventListener('loadedmetadata', apply, { once: true });
+    return () => {
+      cancelled = true;
+      element.removeEventListener('loadedmetadata', apply);
+    };
+  }, [seekRequest, revealControls]);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -509,7 +634,9 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     const timer = window.setTimeout(() => {
       const list = settingsListRef.current;
       if (!list) return;
-      const checked = list.querySelector<HTMLElement>('[aria-checked="true"]');
+      const checked = list.querySelector<HTMLElement>(
+        '[role="menuitemradio"][aria-checked="true"]',
+      );
       const first = list.querySelector<HTMLElement>('.player-menu-row');
       (settingsView === 'main' ? first : (checked ?? first))?.focus();
     }, 0);
@@ -591,6 +718,16 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
       save();
     };
   }, [video.id]);
+
+  // Background playback off: leaving the app pauses the video instead of
+  // letting the WebView soundtrack keep going without a PiP window.
+  useEffect(() => {
+    if (!isNative() || settings.backgroundPlay || settings.musicMode) return;
+    return onNativeAppBackground(() => {
+      const element = videoRef.current;
+      if (element && !element.paused) element.pause();
+    });
+  }, [settings.backgroundPlay, settings.musicMode]);
 
   const restart = useCallback(() => {
     const element = videoRef.current;
@@ -694,7 +831,41 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     if (event.pointerType !== 'mouse') setSeekHover(null);
   };
 
+  const exitFullscreen = useCallback(async () => {
+    if (isNative()) {
+      try {
+        await setNativeFullscreen(false);
+      } catch {
+        // The activity may already be gone; local state still resets.
+      }
+      setNativeFs(false);
+      setControlsVisible(true);
+      return;
+    }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    } catch {
+      // Browser refused exit; nothing else to do.
+    }
+  }, []);
+  exitFullscreenRef.current = exitFullscreen;
+
   const toggleFullscreen = useCallback(async () => {
+    if (isNative()) {
+      if (nativeFs) {
+        await exitFullscreen();
+        return;
+      }
+      try {
+        // Default entry is landscape; portrait is one rotate tap away.
+        await setNativeFullscreen(true, fullscreenOrientation);
+        setNativeFs(true);
+        revealControls();
+      } catch {
+        // Refused by the system; stay inline.
+      }
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
     try {
@@ -706,9 +877,43 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     } catch {
       // Fullscreen can be rejected (for example on some iOS browsers).
     }
-  }, []);
+  }, [exitFullscreen, fullscreenOrientation, nativeFs, revealControls]);
+
+  const rotateFullscreen = useCallback(async () => {
+    const next: FullscreenOrientation =
+      fullscreenOrientation === 'landscape' ? 'portrait' : 'landscape';
+    setFullscreenOrientation(next);
+    if (!nativeFs) return;
+    try {
+      await setNativeFullscreen(true, next);
+      revealControls();
+    } catch {
+      // Orientation request refused; fullscreen stays as it is.
+    }
+  }, [fullscreenOrientation, nativeFs, revealControls]);
+
+  /** Touch tap on the video surface only shows/hides chrome; never pauses. */
+  const toggleControls = useCallback(() => {
+    clearHideTimer();
+    if (controlsVisibleRef.current) {
+      setControlsVisible(false);
+      return;
+    }
+    setControlsVisible(true);
+    const element = videoRef.current;
+    if (element && !element.paused) {
+      hideTimer.current = window.setTimeout(() => {
+        setControlsVisible(false);
+      }, HIDE_DELAY_MS);
+    }
+  }, [clearHideTimer]);
 
   const onSurfaceClick = () => {
+    if (lastPointerTypeRef.current !== 'mouse') {
+      toggleControls();
+      return;
+    }
+    // Mouse: single click toggles play after the double-click window.
     if (clickTimer.current != null) {
       window.clearTimeout(clickTimer.current);
       clickTimer.current = null;
@@ -774,6 +979,15 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     }
   }, []);
 
+  // Android back closes the open player menu before it can leave the page.
+  useEffect(() => {
+    if (!isNative() || !settingsOpen) return;
+    return onNativeBack(() => {
+      closeSettings(true);
+      return true;
+    });
+  }, [settingsOpen, closeSettings]);
+
   const changeSpeed = (value: number) => {
     setSpeed(value);
     const element = videoRef.current;
@@ -782,6 +996,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
   };
 
   const pipSupported = typeof document !== 'undefined' && document.pictureInPictureEnabled;
+  const isFullscreen = isNative() ? nativeFs : fullscreen;
   const currentSubtitleLabel = activeSubtitle
     ? subtitleName(activeSubtitle)
     : t('player.subtitlesOff');
@@ -842,6 +1057,11 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     const handleKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableTarget(event.target)) return;
+      if (event.key === 'Escape' && isNative() && nativeFs) {
+        event.preventDefault();
+        void exitFullscreen();
+        return;
+      }
       const target = event.target;
       const interactive =
         target instanceof HTMLElement &&
@@ -883,7 +1103,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [revealControls, seekBy, toggleFullscreen, togglePlay, toggleMute]);
+  }, [exitFullscreen, nativeFs, revealControls, seekBy, toggleFullscreen, togglePlay, toggleMute]);
 
   return (
     <div
@@ -892,11 +1112,17 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
       aria-label={t('player.region')}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the player captures keyboard shortcuts
       tabIndex={0}
-      onPointerMove={revealControls}
-      onPointerDown={revealControls}
+      onPointerMove={(event) => {
+        if (event.pointerType === 'mouse') revealControls();
+      }}
+      onPointerDown={(event) => {
+        if (event.pointerType === 'mouse') revealControls();
+      }}
       className={cn(
-        'group/player relative isolate aspect-video w-full overflow-hidden bg-black',
+        'murakebe-player group/player relative isolate aspect-video w-full overflow-hidden bg-black',
         'outline-none focus-visible:border-[rgba(20,184,166,0.6)]',
+        nativeFs && 'player--native-fullscreen',
+        settingsOpen && 'player--menu-open',
       )}
     >
       {/* biome-ignore lint/a11y/useMediaCaption: videos are watched without captions */}
@@ -907,6 +1133,9 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
         preload="metadata"
         aria-label={video.title}
         className="h-full w-full bg-black object-contain"
+        onPointerDown={(event) => {
+          lastPointerTypeRef.current = event.pointerType || 'mouse';
+        }}
         onClick={onSurfaceClick}
         onDoubleClick={(event) => {
           event.preventDefault();
@@ -930,7 +1159,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
         ) : null}
       </video>
 
-      {waiting && !error ? (
+      {!inPip && waiting && !error ? (
         <div
           role="status"
           aria-label={t('player.loading')}
@@ -941,7 +1170,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
         </div>
       ) : null}
 
-      {!playing && !waiting && !error ? (
+      {!inPip && !playing && !waiting && !error ? (
         <button
           type="button"
           onClick={togglePlay}
@@ -962,7 +1191,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
         </button>
       ) : null}
 
-      {showResume && !error ? (
+      {!inPip && showResume && !error ? (
         <div className="absolute left-2.5 top-2.5 z-20 flex max-w-[calc(100%-1.25rem)] items-center gap-2 player-ctl border border-[rgba(197,168,98,0.35)] bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
           <RotateCcw size={12} className="shrink-0 text-[#C5A862]" aria-hidden="true" />
           <span className="truncate">
@@ -978,7 +1207,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
         </div>
       ) : null}
 
-      {subtitleFailed ? (
+      {!inPip && subtitleFailed ? (
         <div
           role="status"
           className="absolute bottom-16 right-2.5 z-20 max-w-[min(80%,320px)] player-menu px-3 py-1.5 text-[11px] leading-snug text-white/75 backdrop-blur sm:bottom-20 sm:right-3.5"
@@ -987,7 +1216,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
         </div>
       ) : null}
 
-      {error ? (
+      {!inPip && error ? (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center">
           <MurakebeLogo size={40} />
           <p
@@ -1030,8 +1259,8 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
             revealControls();
           }}
           className={cn(
-            'absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pb-2 pt-12 transition-opacity duration-200 sm:px-4 sm:pb-3 sm:pt-16',
-            controlsVisible || !playing || settingsOpen || dragging
+            'player-chrome absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pb-2 pt-12 transition-opacity duration-200 sm:px-4 sm:pb-3 sm:pt-16',
+            controlsVisible || settingsOpen || dragging
               ? 'opacity-100'
               : 'pointer-events-none opacity-0',
           )}
@@ -1102,12 +1331,12 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
             </div>
           </div>
 
-          <div className="mt-1.5 flex items-center gap-1.5 text-white sm:gap-2.5">
+          <div className="player-controls mt-1.5 flex items-center gap-1.5 text-white sm:gap-2.5">
             <button
               type="button"
               onClick={togglePlay}
               aria-label={playing ? t('player.pause') : playLabel}
-              className="grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+              className="player-ctl-btn grid place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
             >
               {playing ? (
                 <Pause size={17} fill="currentColor" aria-hidden="true" />
@@ -1126,7 +1355,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
                 type="button"
                 onClick={toggleMute}
                 aria-label={volumeLabel}
-                className="grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                className="player-ctl-btn grid place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {muted || volume === 0 ? (
                   <VolumeX size={17} aria-hidden="true" />
@@ -1204,7 +1433,7 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
                   aria-haspopup="menu"
                   aria-expanded={settingsOpen}
                   className={cn(
-                    'grid h-8 w-8 place-items-center player-ctl transition-colors',
+                    'player-ctl-btn grid place-items-center player-ctl transition-colors',
                     settingsOpen
                       ? 'bg-white/15 text-white'
                       : 'text-white/85 hover:bg-white/10 hover:text-white',
@@ -1214,168 +1443,243 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
                 </button>
 
                 {settingsOpen ? (
-                  <div
-                    role="menu"
-                    aria-label={t('player.settings')}
-                    onKeyDown={onSettingsKeyDown}
-                    className="player-menu player-settings absolute bottom-full right-0 z-40 mb-2"
-                  >
-                    {settingsView !== 'main' ? (
-                      <div className="player-settings-head">
-                        <button
-                          type="button"
-                          className="player-settings-back"
-                          aria-label={t('player.back')}
-                          onClick={() => setSettingsView('main')}
-                        >
-                          <ChevronLeft size={17} strokeWidth={2} aria-hidden="true" />
-                        </button>
-                        <p className="player-settings-title">{submenuTitle}</p>
-                      </div>
-                    ) : null}
-
-                    <div key={settingsView} ref={settingsListRef} className="player-settings-view">
-                      {settingsView === 'main' ? (
-                        <>
-                          {subtitles.length > 0 ? (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              aria-haspopup="menu"
-                              className="player-menu-row"
-                              onClick={() => setSettingsView('subtitles')}
-                            >
-                              <span
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
-                              >
-                                <Captions
-                                  size={15}
-                                  strokeWidth={1.8}
-                                  aria-hidden="true"
-                                  style={{ color: '#C5A862' }}
-                                />
-                                {t('player.subtitles')}
-                              </span>
-                              <span className="player-menu-meta">
-                                <span>{currentSubtitleLabel}</span>
-                                <ChevronRight size={14} aria-hidden="true" />
-                              </span>
-                            </button>
-                          ) : null}
-
-                          {audioTracks.length > 1 ? (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              aria-haspopup="menu"
-                              className="player-menu-row"
-                              onClick={() => setSettingsView('audio')}
-                            >
-                              <span
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
-                              >
-                                <Volume2
-                                  size={15}
-                                  strokeWidth={1.8}
-                                  aria-hidden="true"
-                                  style={{ color: '#C5A862' }}
-                                />
-                                {t('watch.audioLabel')}
-                              </span>
-                              <span className="player-menu-meta">
-                                <span>{currentAudio ? audioName(currentAudio) : ''}</span>
-                                <ChevronRight size={14} aria-hidden="true" />
-                              </span>
-                            </button>
-                          ) : null}
-
-                          {qualities.length > 0 ? (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              aria-haspopup="menu"
-                              className="player-menu-row"
-                              onClick={() => setSettingsView('quality')}
-                            >
-                              <span
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
-                              >
-                                <SlidersHorizontal
-                                  size={15}
-                                  strokeWidth={1.8}
-                                  aria-hidden="true"
-                                  style={{ color: '#C5A862' }}
-                                />
-                                {t('player.quality')}
-                              </span>
-                              <span className="player-menu-meta">
-                                <span>{currentQualityLabel}</span>
-                                <ChevronRight size={14} aria-hidden="true" />
-                              </span>
-                            </button>
-                          ) : null}
-
+                  <>
+                    <div
+                      className="player-settings-backdrop"
+                      aria-hidden="true"
+                      onClick={() => closeSettings()}
+                    />
+                    <div
+                      role="menu"
+                      aria-label={t('player.settings')}
+                      onKeyDown={onSettingsKeyDown}
+                      className="player-menu player-settings absolute bottom-full right-0 z-40 mb-2"
+                    >
+                      {settingsView !== 'main' ? (
+                        <div className="player-settings-head">
                           <button
                             type="button"
-                            role="menuitem"
-                            aria-haspopup="menu"
-                            className="player-menu-row"
-                            onClick={() => setSettingsView('speed')}
+                            className="player-settings-back"
+                            aria-label={t('player.back')}
+                            onClick={() => setSettingsView('main')}
                           >
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                              <Gauge
-                                size={15}
-                                strokeWidth={1.8}
-                                aria-hidden="true"
-                                style={{ color: '#C5A862' }}
-                              />
-                              {t('player.speed')}
-                            </span>
-                            <span className="player-menu-meta">
-                              <span>{speed}x</span>
-                              <ChevronRight size={14} aria-hidden="true" />
-                            </span>
+                            <ChevronLeft size={17} strokeWidth={2} aria-hidden="true" />
                           </button>
-                        </>
-                      ) : settingsView === 'subtitles' ? (
-                        <>
-                          <button
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={subtitle == null}
-                            className="player-menu-row"
-                            onClick={() => {
-                              setSubtitle(null);
-                              setSubtitleFailed(false);
-                              setSettingsView('main');
-                            }}
-                          >
-                            <span>{t('player.subtitlesOff')}</span>
-                            {subtitle == null ? (
-                              <Check
-                                size={14}
-                                strokeWidth={2.2}
-                                className="player-menu-check"
-                                aria-hidden="true"
-                              />
+                          <p className="player-settings-title">{submenuTitle}</p>
+                        </div>
+                      ) : null}
+
+                      <div
+                        key={settingsView}
+                        ref={settingsListRef}
+                        className="player-settings-view"
+                      >
+                        {settingsView === 'main' ? (
+                          <>
+                            {subtitles.length > 0 ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                aria-haspopup="menu"
+                                className="player-menu-row"
+                                onClick={() => setSettingsView('subtitles')}
+                              >
+                                <span
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
+                                >
+                                  <Captions
+                                    size={15}
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                    style={{ color: '#C5A862' }}
+                                  />
+                                  {t('player.subtitles')}
+                                </span>
+                                <span className="player-menu-meta">
+                                  <span>{currentSubtitleLabel}</span>
+                                  <ChevronRight size={14} aria-hidden="true" />
+                                </span>
+                              </button>
                             ) : null}
-                          </button>
-                          {subtitles.map((track) => {
-                            const active = subtitle === track.language;
+
+                            {audioTracks.length > 1 ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                aria-haspopup="menu"
+                                className="player-menu-row"
+                                onClick={() => setSettingsView('audio')}
+                              >
+                                <span
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
+                                >
+                                  <Volume2
+                                    size={15}
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                    style={{ color: '#C5A862' }}
+                                  />
+                                  {t('watch.audioLabel')}
+                                </span>
+                                <span className="player-menu-meta">
+                                  <span>{currentAudio ? audioName(currentAudio) : ''}</span>
+                                  <ChevronRight size={14} aria-hidden="true" />
+                                </span>
+                              </button>
+                            ) : null}
+
+                            {qualities.length > 0 ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                aria-haspopup="menu"
+                                className="player-menu-row"
+                                onClick={() => setSettingsView('quality')}
+                              >
+                                <span
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
+                                >
+                                  <SlidersHorizontal
+                                    size={15}
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                    style={{ color: '#C5A862' }}
+                                  />
+                                  {t('player.quality')}
+                                </span>
+                                <span className="player-menu-meta">
+                                  <span>{currentQualityLabel}</span>
+                                  <ChevronRight size={14} aria-hidden="true" />
+                                </span>
+                              </button>
+                            ) : null}
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              aria-haspopup="menu"
+                              className="player-menu-row"
+                              onClick={() => setSettingsView('speed')}
+                            >
+                              <span
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
+                              >
+                                <Gauge
+                                  size={15}
+                                  strokeWidth={1.8}
+                                  aria-hidden="true"
+                                  style={{ color: '#C5A862' }}
+                                />
+                                {t('player.speed')}
+                              </span>
+                              <span className="player-menu-meta">
+                                <span>{speed}x</span>
+                                <ChevronRight size={14} aria-hidden="true" />
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              role="menuitemcheckbox"
+                              aria-checked={settings.musicMode}
+                              className="player-menu-row"
+                              onClick={() => updateSettings({ musicMode: !settings.musicMode })}
+                            >
+                              <span
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}
+                              >
+                                <Music
+                                  size={15}
+                                  strokeWidth={1.8}
+                                  aria-hidden="true"
+                                  style={{ color: '#C5A862' }}
+                                />
+                                {t('player.musicMode')}
+                              </span>
+                              <span className="player-menu-meta">
+                                <span>
+                                  {settings.musicMode
+                                    ? t('settings.stateOn')
+                                    : t('settings.stateOff')}
+                                </span>
+                                {settings.musicMode ? (
+                                  <Check
+                                    size={14}
+                                    strokeWidth={2.2}
+                                    className="player-menu-check"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </span>
+                            </button>
+                          </>
+                        ) : settingsView === 'subtitles' ? (
+                          <>
+                            <button
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={subtitle == null}
+                              className="player-menu-row"
+                              onClick={() => {
+                                setSubtitle(null);
+                                setSubtitleFailed(false);
+                                setSettingsView('main');
+                              }}
+                            >
+                              <span>{t('player.subtitlesOff')}</span>
+                              {subtitle == null ? (
+                                <Check
+                                  size={14}
+                                  strokeWidth={2.2}
+                                  className="player-menu-check"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                            </button>
+                            {subtitles.map((track) => {
+                              const active = subtitle === track.language;
+                              return (
+                                <button
+                                  key={track.language}
+                                  type="button"
+                                  role="menuitemradio"
+                                  aria-checked={active}
+                                  className="player-menu-row"
+                                  onClick={() => {
+                                    setSubtitle(track.language);
+                                    setSubtitleFailed(false);
+                                    setSettingsView('main');
+                                  }}
+                                >
+                                  <span className="truncate">{subtitleName(track)}</span>
+                                  {active ? (
+                                    <Check
+                                      size={14}
+                                      strokeWidth={2.2}
+                                      className="player-menu-check"
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
+                                </button>
+                              );
+                            })}
+                          </>
+                        ) : settingsView === 'audio' ? (
+                          audioTracks.map((track) => {
+                            const active = currentAudio?.id === track.id;
                             return (
                               <button
-                                key={track.language}
+                                key={track.id}
                                 type="button"
                                 role="menuitemradio"
                                 aria-checked={active}
                                 className="player-menu-row"
                                 onClick={() => {
-                                  setSubtitle(track.language);
-                                  setSubtitleFailed(false);
-                                  setSettingsView('main');
+                                  onAudioSelect?.(track.original ? null : track.id);
+                                  closeSettings();
                                 }}
                               >
-                                <span className="truncate">{subtitleName(track)}</span>
+                                <span className="truncate">{audioName(track)}</span>
                                 {active ? (
                                   <Check
                                     size={14}
@@ -1386,92 +1690,65 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
                                 ) : null}
                               </button>
                             );
-                          })}
-                        </>
-                      ) : settingsView === 'audio' ? (
-                        audioTracks.map((track) => {
-                          const active = currentAudio?.id === track.id;
-                          return (
-                            <button
-                              key={track.id}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={active}
-                              className="player-menu-row"
-                              onClick={() => {
-                                onAudioSelect?.(track.original ? null : track.id);
-                                closeSettings();
-                              }}
-                            >
-                              <span className="truncate">{audioName(track)}</span>
-                              {active ? (
-                                <Check
-                                  size={14}
-                                  strokeWidth={2.2}
-                                  className="player-menu-check"
-                                  aria-hidden="true"
-                                />
-                              ) : null}
-                            </button>
-                          );
-                        })
-                      ) : settingsView === 'quality' ? (
-                        [
-                          { label: t('player.auto'), value: 'auto' as const },
-                          ...qualities.map((option) => ({
-                            label: `${option.height}p`,
-                            value: option.height as number,
-                          })),
-                        ].map((option) => {
-                          const active = quality === option.value;
-                          return (
-                            <button
-                              key={String(option.value)}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={active}
-                              className="player-menu-row"
-                              onClick={() => applyQuality(option.value)}
-                            >
-                              <span>{option.label}</span>
-                              {active ? (
-                                <Check
-                                  size={14}
-                                  strokeWidth={2.2}
-                                  className="player-menu-check"
-                                  aria-hidden="true"
-                                />
-                              ) : null}
-                            </button>
-                          );
-                        })
-                      ) : (
-                        PLAYBACK_SPEEDS.map((value) => {
-                          const active = Math.abs(speed - value) < 0.001;
-                          return (
-                            <button
-                              key={value}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={active}
-                              className="player-menu-row"
-                              onClick={() => changeSpeed(value)}
-                            >
-                              <span>{value}x</span>
-                              {active ? (
-                                <Check
-                                  size={14}
-                                  strokeWidth={2.2}
-                                  className="player-menu-check"
-                                  aria-hidden="true"
-                                />
-                              ) : null}
-                            </button>
-                          );
-                        })
-                      )}
+                          })
+                        ) : settingsView === 'quality' ? (
+                          [
+                            { label: t('player.auto'), value: 'auto' as const },
+                            ...qualities.map((option) => ({
+                              label: `${option.height}p`,
+                              value: option.height as number,
+                            })),
+                          ].map((option) => {
+                            const active = quality === option.value;
+                            return (
+                              <button
+                                key={String(option.value)}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={active}
+                                className="player-menu-row"
+                                onClick={() => applyQuality(option.value)}
+                              >
+                                <span>{option.label}</span>
+                                {active ? (
+                                  <Check
+                                    size={14}
+                                    strokeWidth={2.2}
+                                    className="player-menu-check"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </button>
+                            );
+                          })
+                        ) : (
+                          PLAYBACK_SPEEDS.map((value) => {
+                            const active = Math.abs(speed - value) < 0.001;
+                            return (
+                              <button
+                                key={value}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={active}
+                                className="player-menu-row"
+                                onClick={() => changeSpeed(value)}
+                              >
+                                <span>{value}x</span>
+                                {active ? (
+                                  <Check
+                                    size={14}
+                                    strokeWidth={2.2}
+                                    className="player-menu-check"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 ) : null}
               </div>
 
@@ -1481,19 +1758,39 @@ export function Player({ video, stream, onAudioSelect }: PlayerProps) {
                   onClick={() => void togglePip()}
                   aria-label={pipActive ? t('player.exitPip') : t('player.pip')}
                   aria-pressed={pipActive}
-                  className="player-pip grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                  className="player-pip player-ctl-btn grid place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <PictureInPicture2 size={16} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              ) : null}
+
+              {isNative() && nativeFs ? (
+                <button
+                  type="button"
+                  onClick={() => void rotateFullscreen()}
+                  aria-label={
+                    fullscreenOrientation === 'landscape'
+                      ? t('player.rotatePortrait')
+                      : t('player.rotateLandscape')
+                  }
+                  title={
+                    fullscreenOrientation === 'landscape'
+                      ? t('player.rotatePortrait')
+                      : t('player.rotateLandscape')
+                  }
+                  className="player-ctl-btn grid place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <RotateCw size={17} aria-hidden="true" />
                 </button>
               ) : null}
 
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
-                aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
-                className="grid h-8 w-8 place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                aria-label={isFullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
+                className="player-ctl-btn grid place-items-center player-ctl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
               >
-                {fullscreen ? (
+                {isFullscreen ? (
                   <Minimize size={17} aria-hidden="true" />
                 ) : (
                   <Maximize size={17} aria-hidden="true" />

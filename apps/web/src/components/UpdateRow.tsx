@@ -64,7 +64,7 @@ export function UpdateRow() {
   const checking = status.kind === 'checking';
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       <div
         style={{
           display: 'flex',

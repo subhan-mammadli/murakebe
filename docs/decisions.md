@@ -88,3 +88,34 @@
   and the Kids APK stores only the random device id + bearer token locally
   (no rules), so a revoked pairing or cleared data locks it. Kids does not send
   the telemetry ping.
+
+- Android safe areas use Capacitor 9 `SystemBars` (`insetsHandling: 'css'`,
+  `initialViewportFitValueHint: 'cover'`) instead of the legacy
+  `@capacitor/status-bar`: the WebView fills the screen and CSS gets
+  `--safe-area-inset-*` (native decor padding + zero vars on older WebViews).
+  `index.css` exposes `--safe-*` aliases with `env()` fallback and the header,
+  bottom nav, body gutters, sheets and fullscreen chrome consume those.
+- Native fullscreen is an Activity-owned immersive layer
+  (`WindowInsetsControllerCompat`, transient swipe bars, `SENSOR_LANDSCAPE`
+  default with `SENSOR_PORTRAIT` rotation), not the browser Fullscreen API on
+  Android; video touch taps only toggle chrome. Mobile player settings are a
+  fixed bottom sheet (chamfered top, safe-bottom padding, 52px rows) with a
+  viewport backdrop so controls stay touchable.
+- Android PiP is entered only from `onUserLeaveHint` while active video
+  playback is reported (`PlaybackState.playing`, which already requires
+  background playback allowed; default ON on Android). Music mode never enters
+  PiP. Turning background playback OFF pauses video on `appStateChange`, so
+  leaving the app cannot leak audio without a PiP window.
+- Music mode uses platform `MediaSession` + `Notification.MediaStyle` in a
+  foreground `PlaybackService` (no androidx.media dependency); JS stays the
+  audio source and receives media commands. Wake lock only while playing;
+  paused music-mode sessions remain resumable; recents swipe / finishing the
+  activity stops and clears everything. POST_NOTIFICATIONS is requested once
+  on first playback for Android 13+.
+- Description rendering is a pure plain-text tokenizer (`lib/description.ts`):
+  only `http(s)` URLs become links (opened via `openExternal` on Android),
+  timestamps become seek buttons, everything else is React text — never HTML.
+- Narrow layout rule: PageShell/Settings/ParentPanel grids use
+  `minmax(0, 1fr)` and `.nisbet-field`/`.nisbet-input` use `min-width: 0`, so
+  implicit `auto` grid/flex tracks cannot grow to form min-content and clip
+  Settings cards on 320px screens or large font scales.

@@ -171,6 +171,7 @@ export const tr = {
     watched: 'İzlendi',
   },
   watch: {
+    seekTo: '{{time}} konumuna atla',
     eyebrow: 'Şimdi gösterimde',
     placeholder: 'Ara',
     loadingDetails: 'Video bilgileri yükleniyor',
@@ -259,6 +260,9 @@ export const tr = {
     errorBlocked: 'Tarayıcı oynatmayı engelledi. Yeniden oynata bas.',
     resumeNotice: '{{time}} konumundan devam ediliyor',
     restart: 'Baştan başlat',
+    musicMode: 'Müzik modu',
+    rotatePortrait: 'Dikey çevir',
+    rotateLandscape: 'Yatay çevir',
   },
   download: {
     download: 'İndir',
@@ -291,6 +295,9 @@ export const tr = {
     backgroundPlayLabel: 'Arka planda oynat',
     backgroundPlayDescription:
       'Uygulamadan çıkınca oynatma sürsün: video küçük pencerede (resim içinde resim) kalır ve oynarken ekran uyumaz.',
+    musicModeLabel: 'Müzik modu',
+    musicModeDescription:
+      'Yalnızca ses arka planda çalar: küçük pencere açılmaz, ekran kapanabilir; kilit ekranı, bildirim ve kulaklık kontrolleri çalışır. Uygulama son kullanılanlardan kaydırılınca durur.',
     appearanceRow: 'Tema',
     appearanceDescription: 'Mürekkep (koyu) veya Aharî (açık). Renkler NISBET tokenlarından gelir.',
     playbackSection: 'Oynatma',

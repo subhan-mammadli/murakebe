@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Info, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
@@ -10,16 +10,17 @@ import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
 import { Chamfer, MurakebeLogo, Octagon } from '@/components/nisbet';
 import { PlaybackChoice } from '@/components/PlaybackChoice';
-import { Player } from '@/components/Player';
+import { Player, type PlayerSeekRequest } from '@/components/Player';
 import { SearchBar } from '@/components/SearchBar';
 import { ShareButton } from '@/components/ShareButton';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ApiError, api, shouldRetry } from '@/lib/api';
+import { tokenizeDescription } from '@/lib/description';
 import { translateError } from '@/lib/errors';
 import { recordWatch } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
-import { isNative, onNativePipChange } from '@/lib/native';
+import { isNative, onNativePipChange, openExternalUrl } from '@/lib/native';
 
 type PlaybackMode = 'ask' | 'clean' | 'ads';
 
@@ -32,6 +33,7 @@ export function WatchPage() {
   const [adFallback, setAdFallback] = useState(false);
   const [audio, setAudio] = useState<string | null>(null);
   const [inPip, setInPip] = useState(false);
+  const [seekRequest, setSeekRequest] = useState<PlayerSeekRequest | null>(null);
 
   // The same page component handles every video; a new id gets a new question.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on navigation
@@ -40,7 +42,12 @@ export function WatchPage() {
     setAdFallback(false);
     setDescriptionOpen(false);
     setAudio(null);
+    setSeekRequest(null);
   }, [id]);
+
+  const seekToTimestamp = useCallback((seconds: number) => {
+    setSeekRequest((previous) => ({ seconds, token: (previous?.token ?? 0) + 1 }));
+  }, []);
 
   const videoQuery = useQuery({
     queryKey: ['video', id],
@@ -62,6 +69,10 @@ export function WatchPage() {
 
   const video = videoQuery.data;
   useDocumentTitle(video ? `${video.title} — murakebe` : 'murakebe');
+  const descriptionTokens = useMemo(
+    () => (video?.description ? tokenizeDescription(video.description) : []),
+    [video?.description],
+  );
 
   // In PiP only the video may remain: no top bar, title, description or tabs.
   useEffect(() => {
@@ -77,6 +88,15 @@ export function WatchPage() {
       void handle?.remove();
     };
   }, []);
+
+  // While Android shows the PiP window the page must be nothing but the
+  // video: no body padding, scrollbars, shell header or safe-area bands.
+  useEffect(() => {
+    if (!inPip) return;
+    const root = document.documentElement;
+    root.classList.add('pip-active');
+    return () => root.classList.remove('pip-active');
+  }, [inPip]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset scroll on a new video
   useEffect(() => {
@@ -107,6 +127,7 @@ export function WatchPage() {
     (videoQuery.error.status === 404 || videoQuery.error.status === 400);
   const streamFiltered =
     streamQuery.error instanceof ApiError && streamQuery.error.code === 'filtered';
+  const cleanPlayerReady = mode === 'clean' && video != null && streamQuery.data != null;
 
   const theater =
     mode === 'ask' ? (
@@ -177,6 +198,7 @@ export function WatchPage() {
         key={`ads-${id}`}
         videoId={id}
         durationSeconds={video?.durationSeconds ?? null}
+        seekRequest={seekRequest}
         onFallback={() => {
           if (video) {
             setAdFallback(true);
@@ -188,7 +210,13 @@ export function WatchPage() {
         }}
       />
     ) : video && streamQuery.data ? (
-      <Player key={video.id} video={video} stream={streamQuery.data} onAudioSelect={setAudio} />
+      <Player
+        key={video.id}
+        video={video}
+        stream={streamQuery.data}
+        onAudioSelect={setAudio}
+        seekRequest={seekRequest}
+      />
     ) : streamQuery.isError ? (
       <div
         style={{
@@ -270,6 +298,7 @@ export function WatchPage() {
       )}
 
       <main
+        className={inPip ? 'watch-main watch-main--pip' : undefined}
         style={
           inPip
             ? {
@@ -278,6 +307,11 @@ export function WatchPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                width: '100%',
+                height: '100dvh',
+                padding: 0,
+                background: '#000',
+                overflow: 'hidden',
               }
             : {
                 position: 'relative',
@@ -331,7 +365,7 @@ export function WatchPage() {
           />
         ) : (
           <>
-            {adFallback && mode === 'clean' ? (
+            {!inPip && adFallback && mode === 'clean' ? (
               <div className="nisbet-frame nisbet-frame-single" style={{ marginBottom: 12 }}>
                 <div
                   className="nisbet-frame-inner"
@@ -373,7 +407,10 @@ export function WatchPage() {
               </div>
             ) : null}
 
-            {inPip ? (
+            {inPip || cleanPlayerReady ? (
+              // The clean player owns its chamfered frame and renders
+              // full-bleed overlays (bottom sheet, native fullscreen, PiP).
+              // A clipped Chamfer ancestor would clip those fixed layers.
               theater
             ) : (
               <Chamfer c={14} line="var(--nb-hairline)" surface="#090E17">
@@ -381,7 +418,7 @@ export function WatchPage() {
               </Chamfer>
             )}
 
-            {mode !== 'ask' && video ? (
+            {!inPip && mode !== 'ask' && video ? (
               <div className="watch-mode">
                 <p className="watch-mode__label">{t('watch.modeLabel')}</p>
                 <fieldset className="watch-mode__switch" aria-label={t('watch.modeLabel')}>
@@ -588,17 +625,12 @@ export function WatchPage() {
                         </button>
 
                         {descriptionOpen ? (
-                          <div
-                            style={{
-                              maxWidth: '68ch',
-                              paddingBottom: 28,
-                              whiteSpace: 'pre-wrap',
-                              fontSize: 13.5,
-                              lineHeight: 1.65,
-                              color: 'var(--nb-text-secondary)',
-                            }}
-                          >
-                            {video.description}
+                          <div className="watch-description">
+                            <DescriptionTokens
+                              tokens={descriptionTokens}
+                              onSeek={seekToTimestamp}
+                              seekLabel={(time) => t('watch.seekTo', { time })}
+                            />
                           </div>
                         ) : (
                           <p
@@ -688,6 +720,58 @@ export function WatchPage() {
         )}
       </main>
     </div>
+  );
+}
+
+function DescriptionTokens({
+  tokens,
+  onSeek,
+  seekLabel,
+}: {
+  tokens: ReturnType<typeof tokenizeDescription>;
+  onSeek: (seconds: number) => void;
+  seekLabel: (time: string) => string;
+}) {
+  let offset = 0;
+  return (
+    <>
+      {tokens.map((token) => {
+        const key = offset;
+        offset += token.value.length;
+        if (token.type === 'text') return token.value;
+        if (token.type === 'timestamp') {
+          return (
+            <button
+              key={key}
+              type="button"
+              className="watch-desc-time"
+              onClick={() => onSeek(token.seconds)}
+              aria-label={seekLabel(token.value)}
+            >
+              {token.value}
+            </button>
+          );
+        }
+        return (
+          <a
+            key={key}
+            href={token.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="watch-desc-link"
+            onClick={(event) => {
+              if (!isNative()) return;
+              event.preventDefault();
+              void openExternalUrl(token.href).catch(() => {
+                window.open(token.href, '_blank', 'noopener,noreferrer');
+              });
+            }}
+          >
+            {token.value}
+          </a>
+        );
+      })}
+    </>
   );
 }
 

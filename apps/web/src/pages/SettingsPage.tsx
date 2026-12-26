@@ -221,6 +221,16 @@ export function SettingsPage() {
             </Chip>
           </fieldset>
         </Row>
+        <Row label={t('settings.musicModeLabel')} description={t('settings.musicModeDescription')}>
+          <fieldset aria-label={t('settings.musicModeLabel')} className="settings-chips">
+            <Chip active={settings.musicMode} onClick={() => updateSettings({ musicMode: true })}>
+              {t('settings.stateOn')}
+            </Chip>
+            <Chip active={!settings.musicMode} onClick={() => updateSettings({ musicMode: false })}>
+              {t('settings.stateOff')}
+            </Chip>
+          </fieldset>
+        </Row>
         <Row
           label={t('settings.defaultQuality')}
           description={t('settings.defaultQualityDescription')}
@@ -313,7 +323,14 @@ export function SettingsPage() {
             {resetArmed ? (
               <fieldset
                 aria-label={t('settings.telemetryResetConfirm')}
-                style={{ margin: '10px 0 0', display: 'grid', gap: 8, border: 0, padding: 0 }}
+                style={{
+                  margin: '10px 0 0',
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr)',
+                  gap: 8,
+                  border: 0,
+                  padding: 0,
+                }}
               >
                 <p
                   style={{

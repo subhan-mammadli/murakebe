@@ -82,6 +82,8 @@ interface AdPlayerProps {
   /** The YouTube id is all the embed needs; metadata extraction is optional. */
   videoId: string;
   durationSeconds?: number | null;
+  /** Description timestamp click: seek the embedded player once it is ready. */
+  seekRequest?: { seconds: number; token: number } | null;
   /** Called once when the embed cannot play, so the viewer can try clean mode. */
   onFallback: () => void;
 }
@@ -93,7 +95,12 @@ interface AdPlayerProps {
  * clean player instead of leaving a black rectangle. It works from the video
  * id alone, so it stays available even when metadata extraction fails.
  */
-export function AdPlayer({ videoId, durationSeconds = null, onFallback }: AdPlayerProps) {
+export function AdPlayer({
+  videoId,
+  durationSeconds = null,
+  seekRequest = null,
+  onFallback,
+}: AdPlayerProps) {
   const { t } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
@@ -118,6 +125,16 @@ export function AdPlayer({ videoId, durationSeconds = null, onFallback }: AdPlay
     const timer = window.setTimeout(() => setShowResume(false), 8000);
     return () => window.clearTimeout(timer);
   }, [showResume]);
+
+  useEffect(() => {
+    if (!seekRequest || !ready) return;
+    const player = playerRef.current;
+    if (!player) return;
+    const reported = player.getDuration();
+    const max = Number.isFinite(reported) && reported > 0 ? reported : seekRequest.seconds;
+    player.seekTo(Math.min(Math.max(seekRequest.seconds, 0), max), true);
+    setShowResume(false);
+  }, [seekRequest, ready]);
 
   useEffect(() => {
     let cancelled = false;

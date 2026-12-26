@@ -583,6 +583,7 @@ body.nisbet,
 .nisbet-field {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 6px;
 }
 .nisbet-field-label {
@@ -600,6 +601,7 @@ body.nisbet,
   gap: 10px;
   height: 40px;
   width: 100%;
+  min-width: 0;
   padding: 1px 13px;
   background: var(--nb-hairline-slate);
   border: 0;

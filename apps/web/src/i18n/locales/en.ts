@@ -173,6 +173,7 @@ export const en = {
     watched: 'Watched',
   },
   watch: {
+    seekTo: 'Seek to {{time}}',
     eyebrow: 'Now showing',
     placeholder: 'Search',
     loadingDetails: 'Loading video details',
@@ -260,6 +261,9 @@ export const en = {
     errorBlocked: 'Playback was blocked by the browser. Press play again.',
     resumeNotice: 'Resuming at {{time}}',
     restart: 'Start over',
+    musicMode: 'Music mode',
+    rotatePortrait: 'Rotate to portrait',
+    rotateLandscape: 'Rotate to landscape',
   },
   download: {
     download: 'Download',
@@ -292,6 +296,9 @@ export const en = {
     backgroundPlayLabel: 'Background play',
     backgroundPlayDescription:
       'Keep playing when you leave the app: the video stays in a small window (picture-in-picture) and the screen stays awake while playing.',
+    musicModeLabel: 'Music mode',
+    musicModeDescription:
+      'Audio only in the background: no small window, the screen may sleep, and lock-screen, notification and headset controls work. Stops when the app is swiped away from recents.',
     appearanceRow: 'Theme',
     appearanceDescription: 'Mürekkep (dark) or Aharî (light). Colours come from the NISBET tokens.',
     playbackSection: 'Playback',

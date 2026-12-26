@@ -15,6 +15,11 @@ export interface Settings {
   defaultQuality: DefaultQuality;
   /** Keep playing (and enter PiP) when leaving the app; phones default on. */
   backgroundPlay: boolean;
+  /**
+   * Optional audio-only background mode: no PiP, screen may sleep, media
+   * session / lock-screen / headset controls stay available.
+   */
+  musicMode: boolean;
 }
 
 const STORAGE_KEY = 'murakebe-settings';
@@ -24,6 +29,7 @@ const DEFAULTS: Settings = {
   version: 1,
   defaultQuality: 'auto',
   backgroundPlay: DEFAULT_BACKGROUND_PLAY,
+  musicMode: false,
 };
 
 let cache: Settings | null = null;
@@ -43,12 +49,14 @@ function read(): Settings {
     if (parsed == null || typeof parsed !== 'object') return DEFAULTS;
     const defaultQuality = (parsed as { defaultQuality?: unknown }).defaultQuality;
     const backgroundPlay = (parsed as { backgroundPlay?: unknown }).backgroundPlay;
+    const musicMode = (parsed as { musicMode?: unknown }).musicMode;
     if (!isQuality(defaultQuality)) return DEFAULTS;
     return {
       version: 1,
       defaultQuality,
       backgroundPlay:
         typeof backgroundPlay === 'boolean' ? backgroundPlay : DEFAULT_BACKGROUND_PLAY,
+      musicMode: typeof musicMode === 'boolean' ? musicMode : false,
     };
   } catch {
     return DEFAULTS;

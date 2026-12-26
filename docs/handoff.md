@@ -1,4 +1,92 @@
-# Handoff — start every new session here
+## 0.1.7 in progress — Android runtime fixes slice (2026-12-26)
+
+- Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
+  later session). This is the second 0.1.7 slice, after hybrid extraction
+  (`d92d71e`).
+- **Safe areas / layout**: removed `@capacitor/status-bar` (package + lockfile
+  + generated Gradle/JSON) and switched to Capacitor 9 `SystemBars`
+  (`style: 'DARK'`, `hidden: false`, `insetsHandling: 'css'`,
+  `initialViewportFitValueHint: 'cover'`); `syncStatusBar` uses
+  `SystemBars.setStyle` and still follows Mürekkep/Aharî. `index.css` derives
+  `--safe-top/right/bottom/left` from the injected `--safe-area-inset-*` with
+  `env()` fallback; body pads side cutouts and (mobile) `64px + safe-bottom`;
+  header is `60px + safe-top`, bottom nav `56px + safe-bottom` with safe side
+  padding; touch chips grow (`height:auto; min-height:44px`). `PageShell`
+  content grid is `minmax(0, 1fr)`; Settings/ParentPanel/UpdateRow grids use
+  `minmax(0, 1fr)`; `.nisbet-field`/`.nisbet-input` have `min-width:0`;
+  desktop Settings rows wrap; long settings labels/descriptions wrap. Fixes
+  the clipped Settings/ParentPanel forms on 320px phones (previously 304px
+  wide inside a 220px column).
+- **Native fullscreen**: `MainActivity.setFullscreen(active, orientation)`
+  via `WindowInsetsControllerCompat` (hide/show system bars, transient swipe,
+  `SENSOR_LANDSCAPE` default, `SENSOR_PORTRAIT` on rotate; `UNSPECIFIED` on
+  exit). Player root becomes a fixed `100dvh` full-viewport layer with clip
+  removed; back button exits fullscreen first; leaving the player restores
+  bars/orientation; JS mirrors `nativeFs`. Touch tap on the video toggles
+  controls only (never pauses); mouse single click still play/pause, double
+  click fullscreen; `.player-ctl-btn` and seek bar are 44px on touch; mobile
+  `.player-settings` is a bottom sheet (fixed, full width, chamfer top, safe
+  padding, 52px rows/15px text, scrollable submenu, 44px back) with a
+  viewport backdrop that closes it; body scroll is locked under the sheet.
+- **Description links/timestamps**: new pure tokenizer `lib/description.ts`
+  (+ `description.test.ts` added to the web test script): plain text, only
+  `http(s)` URLs as links, `m:ss`/`h:mm:ss` timestamps (not inside URLs or
+  glued to words), trailing punctuation/bracket trimming. `WatchPage` renders
+  text-only tokens (no HTML), anchors open externally via the new
+  `openExternal(uint)` plugin call on Android (fallback `window.open`) with
+  `target=_blank rel=noopener noreferrer` on web; timestamps send a
+  `seekRequest` to `Player` (waits for metadata) and to `AdPlayer` (seeks the
+  YouTube embed when ready); 44px touch hit area via `::after`.
+- **PiP**: `MainActivity.onUserLeaveHint` enters PiP when video playback is
+  active, using the reported video aspect (`PlaybackState.videoWidth/Height`,
+  ratio clamped 0.42–2.38, 16:9 fallback); never in music mode. Native
+  `pipChanged` events drive `inPip` in `WatchPage` + `Player`; `html.pip-active`
+  zeros body padding/overflow/background, WatchPage hides header, pattern,
+  metadata/description/end matter, and a clean Player fills the viewport with
+  no chrome or overlays (only the video). Background playback defaults ON on
+  Android; if the user turns it OFF, leaving the app now pauses video via
+  `appStateChange` (no ghost audio).
+- **Music mode**: optional Settings/player-menu toggle (`settings.musicMode`).
+  `PlaybackService` is a foreground `mediaPlayback` service with a MediaStyle
+  notification on channel `playback` (id 4101) and a platform `MediaSession`
+  (play/pause/toggle/seek/stop callbacks + media-button keys); JS receives
+  `mediaCommand` events. Unplugging headphones pauses; wake lock is held only
+  while playing; video keeps screen on only outside music mode. Paused
+  music-mode sessions stay resumable from lock screen/notification; ending,
+  leaving the player, or swiping the task from recents (`onTaskRemoved` plus
+  `MainActivity.onDestroy` when finishing) stops playback and clears the
+  session/notification/wakelock. Android 13+ `POST_NOTIFICATIONS` is requested
+  once when playback starts (already declared in the manifest).
+- **Verified here**: `pnpm typecheck`, web tests 30 pass, `biome check` on
+  `apps/web/src` + `capacitor.config.ts` (85 files clean), web build,
+  `cap sync android` (only `@capacitor/app` remains), Gradle
+  `testStandardDebugUnitTest` + `assembleStandardDebug` (debug APK 62 MB),
+  `scripts/smoke.sh` (health/search/index/asset OK). Electron probes (390 and
+  320 CSS px, injected safe-area vars, TR/EN, all routes): no overflow on any
+  route including Settings/ParentPanel at 320px; header/nav clear safe areas;
+  touch tap hides/shows chrome without pausing while mouse click still
+  toggles play; timestamp seek lands at 1:23 (paused player unchanged after
+  tap); fullscreen/PiP CSS layers fill the viewport; bottom sheet fits with
+  52px rows/44px back and closes from backdrop; description renders one URL
+  anchor and one timestamp, strips injected HTML (`xss` undefined).
+- **Not verified on real Android hardware** (no working emulator here):
+  SystemBars inset injection on WebView ≥140 vs older, native fullscreen
+  orientation/bars, PiP transition (including PiP from fullscreen), media
+  session/notification/lockscreen/headset controls, POST_NOTIFICATIONS
+  dialog, screen-off playback, recents-swipe stop, and yt-dlp runtime. Device
+  test checklist: rotate/enter fullscreen, press Home (PiP should show only
+  video), toggle Music mode + screen off + notification/lockscreen/headset
+  buttons, swipe from recents (must stop), Settings/Forms at narrow width and
+  large system font.
+- **Next 0.1.7 sessions**: signed live web bundle + update manifest/canary
+  automation (design approved, not implemented), first-launch username
+  onboarding, private admin panel (owner-only; auth design chosen: Cloudflare
+  Access if domain, otherwise worker strong-password + HttpOnly session),
+  Today/Words/site redesigns, bump to 0.1.7 (versionCode 8), release cut.
+  `.github/workflows/*` still cannot be pushed with the current token; staged
+  copy stays at `docs/ci/android.yml`. Panel deploy also needs domain/auth
+  decision; Today/Words data source undecided; Windows `.exe` not runtime
+  tested by design.
 
 ## 0.1.7 in progress — hybrid fallback extraction slice (2026-12-26)
 

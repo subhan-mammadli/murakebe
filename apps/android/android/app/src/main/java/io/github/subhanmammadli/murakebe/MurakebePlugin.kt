@@ -1,10 +1,16 @@
 package io.github.subhanmammadli.murakebe
 
+import android.Manifest
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -343,27 +349,108 @@ class MurakebePlugin : Plugin() {
     @PluginMethod
     fun setPlaybackState(call: PluginCall) {
         val playing = call.getBoolean("playing") ?: false
+        val musicMode = call.getBoolean("musicMode") ?: false
         PlaybackState.playing = playing
+        PlaybackState.musicMode = musicMode
+        PlaybackState.session = call.getBoolean("session") ?: false
         PlaybackState.title = call.getString("title")?.take(200) ?: ""
+        PlaybackState.channel = call.getString("channel")?.take(200) ?: ""
         PlaybackState.kind = call.getString("kind") ?: "video"
+        PlaybackState.positionSeconds = call.getDouble("positionSeconds") ?: 0.0
+        PlaybackState.durationSeconds = call.getDouble("durationSeconds") ?: 0.0
+        PlaybackState.videoWidth = call.getInt("videoWidth") ?: 0
+        PlaybackState.videoHeight = call.getInt("videoHeight") ?: 0
         val current = activity
         if (current == null) {
+            PlaybackService.sync(context.applicationContext)
             call.resolve()
             return
         }
         current.runOnUiThread {
-            if (playing) {
+            // Video keeps the screen awake; music mode is meant to play with the screen off.
+            if (playing && !musicMode) {
                 current.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             } else {
                 current.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
+            if (playing) maybeAskNotificationPermission(current)
         }
-        if (playing) {
-            PlaybackService.start(context.applicationContext, PlaybackState.title)
-        } else {
-            PlaybackService.stop(context.applicationContext)
-        }
+        PlaybackService.sync(context.applicationContext)
         call.resolve()
+    }
+
+    /**
+     * Android 13+ shows the media notification and lock-screen controls only
+     * after POST_NOTIFICATIONS is granted. Ask once, when playback starts.
+     */
+    private fun maybeAskNotificationPermission(activity: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (notificationsRequested) return
+        val granted = ContextCompat.checkSelfPermission(
+            activity,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        notificationsRequested = true
+        try {
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST,
+            )
+        } catch (error: Exception) {
+            Log.w(TAG, "could not request notification permission", error)
+        }
+    }
+
+    /**
+     * Native video fullscreen: hide system bars and rotate to landscape by
+     * default; the web player may pass `orientation: "portrait"` at any time.
+     */
+    @PluginMethod
+    fun setFullscreen(call: PluginCall) {
+        val active = call.getBoolean("active") ?: false
+        val orientation = call.getString("orientation") ?: "landscape"
+        val current = activity
+        if (current == null) {
+            call.resolve(JSObject().put("fullscreen", active))
+            return
+        }
+        val main = current as? MainActivity
+        if (main == null) {
+            call.resolve(JSObject().put("fullscreen", active))
+            return
+        }
+        main.runOnUiThread {
+            main.setFullscreen(active, orientation)
+            call.resolve(JSObject().put("fullscreen", active))
+        }
+    }
+
+    /** Open an http(s) link in the system browser (used by description links). */
+    @PluginMethod
+    fun openExternal(call: PluginCall) {
+        val raw = call.getString("url")?.trim().orEmpty()
+        val uri = try {
+            Uri.parse(raw)
+        } catch (_: Exception) {
+            null
+        }
+        val scheme = uri?.scheme?.lowercase()
+        if (uri == null || (scheme != "http" && scheme != "https")) {
+            call.reject("Invalid url")
+            return
+        }
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, uri)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            call.resolve()
+        } catch (error: ActivityNotFoundException) {
+            call.reject("No browser available", error)
+        } catch (error: Exception) {
+            call.reject("Could not open link", error)
+        }
     }
 
     private fun resolveOnUi(call: PluginCall, payload: JSObject) {
@@ -391,6 +478,8 @@ class MurakebePlugin : Plugin() {
 
     companion object {
         private const val TAG = "MurakebePlugin"
+        private const val NOTIFICATION_PERMISSION_REQUEST = 4102
+        private var notificationsRequested = false
 
         private var pendingShare: String? = null
         private var pendingPairingCode: String? = null
@@ -416,16 +505,15 @@ class MurakebePlugin : Plugin() {
             }
         }
 
-        /** Media notification actions (pause) arrive through the service. */
-        fun deliverMediaCommand(command: String) {
+        /** Media session / notification actions arrive through the service. */
+        fun deliverMediaCommand(command: String, positionSeconds: Double? = null) {
             val plugin = active ?: return
             val current = plugin.activity ?: return
             current.runOnUiThread {
                 try {
-                    plugin.notifyListeners(
-                        "mediaCommand",
-                        JSObject().put("command", command),
-                    )
+                    val payload = JSObject().put("command", command)
+                    if (positionSeconds != null) payload.put("position", positionSeconds)
+                    plugin.notifyListeners("mediaCommand", payload)
                 } catch (error: Exception) {
                     Log.w(TAG, "could not deliver media command", error)
                 }

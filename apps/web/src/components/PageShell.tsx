@@ -89,7 +89,19 @@ export function PageShell({
 
         <StarDivider style={{ marginTop: 24 }} starSize={5} />
 
-        <div style={{ marginTop: 24, display: 'grid', gap: 16 }}>{children}</div>
+        <div
+          style={{
+            marginTop: 24,
+            display: 'grid',
+            // Keep the column inside the page on narrow screens: an implicit
+            // `auto` track grows to the widest child's min-content (settings
+            // chips/fieldsets) instead of wrapping inside the viewport.
+            gridTemplateColumns: 'minmax(0, 1fr)',
+            gap: 16,
+          }}
+        >
+          {children}
+        </div>
       </main>
     </div>
   );

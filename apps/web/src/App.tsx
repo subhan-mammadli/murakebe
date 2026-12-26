@@ -10,6 +10,7 @@ import { refreshCatalog } from '@/lib/spiritual';
 import { purgeRetiredSearchHistory } from '@/lib/storage';
 import { ensureToday } from '@/lib/tasks';
 import { sendPingIfDue } from '@/lib/telemetry';
+import { checkForUpdate } from '@/lib/update';
 import { useUsername } from '@/lib/username';
 import { BrowserPage } from '@/pages/BrowserPage';
 import { ChannelPage } from '@/pages/ChannelPage';
@@ -41,6 +42,12 @@ export function App() {
   useEffect(() => {
     if (!isKidsEdition() && username.asked) void sendPingIfDue();
   }, [username.asked]);
+
+  // Silent daily launch check against the signed manifest. The result is
+  // cached for a day and shown in Settings; a failure never blocks startup.
+  useEffect(() => {
+    if (!isKidsEdition()) void checkForUpdate(false);
+  }, []);
 
   if (kids.active && kids.phase !== 'ready') {
     return <KidsGate />;

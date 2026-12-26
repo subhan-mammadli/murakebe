@@ -1,5 +1,92 @@
 # Handoff — start every new session here
 
+## 0.1.7 in progress — signed live web bundle, update manifest, canary + release automation (2026-12-26)
+
+- Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
+  later session). Implements the approved signed-bundle/update-manifest/canary
+  design.
+- **Shared schemas** (`packages/shared/src/update.ts`): zod
+  `LatestManifestSchema` (`schema:1`, version, channel, minSupportedVersion,
+  publishedAt, notes.tr/en, platforms.android/windows/linux with https url +
+  size + sha256), `BundleManifestSchema` (`bundleVersion` monotonic int,
+  `minAppVersion`, relative/https url), `compareSemver`,
+  `isAllowedBundleUrl`, `UPDATE_PUBLIC_KEY_BASE64 =
+  slBSxnTxzWextwqDEnK9N8SKrmwQodIlU8ph9SGvFiA=`, `UPDATE_MANIFEST_BASE_URL`.
+  6 shared tests (27 total).
+- **Web** (`apps/web/src/lib/update.ts`, `UpdateRow.tsx`, `App.tsx`): fetches
+  `updates/latest.json` + `.sig` (beta under `updates/beta/`), verifies
+  Ed25519 with `@noble/ed25519@3.3.0` before parsing, caches per channel for
+  24h, shows localized TR/EN notes, required-update notice, releases-page link
+  on error, stable/beta toggle (also syncs the native channel). Daily silent
+  launch check is skipped for Kids. `UpdateRow` shows live web bundle status
+  and a manual check; native APK install passes sha256 + size. TR/EN i18n keys
+  added. Web tests 48 (incl. signature/status tests).
+- **Android** (`WebBundleManager.kt`, `MainActivity.kt`,
+  `MurakebeApplication.kt`, `UpdaterPlugin.kt`, `build.gradle`): Ed25519 via
+  `net.i2p.crypto:eddsa:0.3.0`; daily check 12s after launch (or Settings),
+  verifies signature, downloads with size/SHA-256 checks, safely extracts zip
+  (rejects traversal/absolute/backslash/duplicates/too many/zip bomb),
+  validates `index.html`, `bundle-version.json`, referenced `/assets/*`;
+  blocks downgrades and `minAppVersion` mismatches; atomic pointer
+  `active.json`; applies on the next launch via
+  `bridgeBuilder.setServerPath(ServerPath(BASE_PATH, dir))` with fallback to
+  APK assets; status/check/channel bridge methods. `UpdaterPlugin` verifies
+  APK size/SHA-256 and downloads on an application-context thread.
+  `vite.config.ts` emits `bundle-version.json` from
+  `MURAKEBE_BUNDLE_VERSION` (default 0). 12 Android unit tests for the bundle
+  manager (49 total Android unit tests pass).
+- **Publishing** (`scripts/publish-update.mjs`): `keygen`/`pubkey`/`publish`/
+  `verify`; deterministic zip (sorted entries, fixed 1980 timestamp, fixed
+  mode); generates signed `bundle.json` + `bundle.zip` and `latest.json` from
+  `release-artifacts/` (`murakebe.apk`, `Murakebe.exe`, `Murakebe.AppImage`);
+  refuses downgrades and key mismatches against both embedded public keys;
+  `--dry-run`. 7 tests in `scripts/publish-update.test.mjs`.
+- **Canary** (`scripts/canary.mjs`): boots the local server or uses
+  `CANARY_BASE_URL`; checks health, web shell, search (`lofi`), metadata,
+  stream info, DASH manifest (or progressive), and video/audio Range probes
+  for fixed video `jNQXAC9IVRw`; optional `CANARY_UPDATE_BASE_URL` verifies
+  both signed manifests + bundle zip size/SHA-256; nonzero exit + JSON summary
+  - optional `CANARY_WEBHOOK_URL` alert. Verified locally 9/9 checks.
+- **Release** (`scripts/release.mjs`): one command — version bump across all
+  package.json files, server VERSION, Android versionName/versionCode, docs
+  labels, desktop README; runs typecheck/tests/web build (bundle version)/
+  smoke/canary; builds the signed release APK (+ optional `--desktop`
+  Linux/Windows with pnpm wrapper + compression level 5); collects permanent
+  asset names + `SHA256SUMS.txt`; `--publish` writes signed `docs/updates`;
+  `--tag` commits + tags; never pushes. 3 tests in `scripts/release.test.mjs`.
+  Root scripts: `canary`, `publish:update`, `release`; `pnpm test` now also
+  runs script tests.
+- **CI staged** (`docs/ci/android.yml`, `docs/ci/canary.yml`): test → canary
+  → signed APK → (tags) signed manifests + GitHub release + commit to main;
+  scheduled canary every 2h. Still not pushed under `.github/workflows/*`
+  (token lacks `workflow` scope). Required secrets:
+  `MURAKABE_KEYSTORE_BASE64`, `MURAKABE_KEYSTORE_PASSWORD`,
+  `MURAKABE_KEY_ALIAS`, `MURAKABE_KEY_PASSWORD`,
+  `MURAKABE_UPDATE_KEY_BASE64` (base64 of the Ed25519 PEM),
+  `CANARY_WEBHOOK_URL`; vars: `MURAKEBE_CANARY_BASE_URL`,
+  `MURAKEBE_UPDATE_BASE_URL`.
+- **Signing key**: private Ed25519 key at
+  `~/.android-keys/murakebe-update.ed25519` (PKCS#8 PEM, 0600; outside the
+  repo, never commit). Public key `slBSxnTxzWextwqDEnK9N8SKrmwQodIlU8ph9SGvFiA=`
+  is embedded in `packages/shared/src/update.ts` and
+  `WebBundleManager.UPDATE_PUBLIC_KEY_BASE64`; `publish-update.mjs pubkey`
+  verifies they match. **Owner must back up the key and add it as a CI
+  secret.**
+- **Release notes** for the upcoming 0.1.7 cut:
+  `docs/release-notes/0.1.7.{tr,en}.md`.
+- **Verified here**: `pnpm typecheck`; `pnpm test` (shared 27, web 48, scripts
+  10, plus other packages); web build with `MURAKEBE_BUNDLE_VERSION=1` emits
+  `dist/bundle-version.json`; `bash scripts/smoke.sh`; `node scripts/canary.mjs`
+  (9/9 incl. signed temp manifests); `publish-update.mjs` real-key publish to
+  a temp dir + `unzip -t` + `verify`; `./gradlew
+  :app:testStandardDebugUnitTest :app:assembleStandardDebug
+  -Dorg.gradle.jvmargs=-Xmx1024m` (BUILD SUCCESSFUL; debug APK 66 MB at
+  `apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk`);
+  YAML parse of both staged workflows. No real device attached; live bundle
+  download/apply and APK update install still need phone verification after
+  the first signed publication. No real manifests were published into
+  `docs/updates/` yet (the release cut does that).
+
 ## 0.1.7 in progress — restore native audio session after PiP close (2026-12-26)
 
 - Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
@@ -94,10 +181,10 @@
   `onStop` (180ms check) and `onDestroy` (also handles system-removed PiP tasks
   where `isFinishing` stays false). While `PlaybackState.playing &&
   !musicMode && !nativeActive` it calls `triggerHandoff()`: sets handoff state
-  + grace, sends JS `pause`, starts `PlaybackService.handoff`, then finishes
-  and removes the hidden task. Expanding PiP resumes before the check and
-  cancels it; paused PiP dismissal simply stops and closes; music mode never
-  enters PiP and keeps its old path.
+  - grace, sends JS `pause`, starts `PlaybackService.handoff`, then finishes
+    and removes the hidden task. Expanding PiP resumes before the check and
+    cancels it; paused PiP dismissal simply stops and closes; music mode never
+    enters PiP and keeps its old path.
 - **PlaybackService** now owns an optional native `MediaPlayer` (USAGE_MEDIA /
   CONTENT_TYPE_MUSIC, prepareAsync, estimates JS position at handoff, seeks
   once prepared, keeps native state pause/play/seek, completion/error ends the
@@ -248,19 +335,19 @@
   later session). This is the second 0.1.7 slice, after hybrid extraction
   (`d92d71e`).
 - **Safe areas / layout**: removed `@capacitor/status-bar` (package + lockfile
-  + generated Gradle/JSON) and switched to Capacitor 9 `SystemBars`
-  (`style: 'DARK'`, `hidden: false`, `insetsHandling: 'css'`,
-  `initialViewportFitValueHint: 'cover'`); `syncStatusBar` uses
-  `SystemBars.setStyle` and still follows Mürekkep/Aharî. `index.css` derives
-  `--safe-top/right/bottom/left` from the injected `--safe-area-inset-*` with
-  `env()` fallback; body pads side cutouts and (mobile) `64px + safe-bottom`;
-  header is `60px + safe-top`, bottom nav `56px + safe-bottom` with safe side
-  padding; touch chips grow (`height:auto; min-height:44px`). `PageShell`
-  content grid is `minmax(0, 1fr)`; Settings/ParentPanel/UpdateRow grids use
-  `minmax(0, 1fr)`; `.nisbet-field`/`.nisbet-input` have `min-width:0`;
-  desktop Settings rows wrap; long settings labels/descriptions wrap. Fixes
-  the clipped Settings/ParentPanel forms on 320px phones (previously 304px
-  wide inside a 220px column).
+  - generated Gradle/JSON) and switched to Capacitor 9 `SystemBars`
+    (`style: 'DARK'`, `hidden: false`, `insetsHandling: 'css'`,
+    `initialViewportFitValueHint: 'cover'`); `syncStatusBar` uses
+    `SystemBars.setStyle` and still follows Mürekkep/Aharî. `index.css` derives
+    `--safe-top/right/bottom/left` from the injected `--safe-area-inset-*` with
+    `env()` fallback; body pads side cutouts and (mobile) `64px + safe-bottom`;
+    header is `60px + safe-top`, bottom nav `56px + safe-bottom` with safe side
+    padding; touch chips grow (`height:auto; min-height:44px`). `PageShell`
+    content grid is `minmax(0, 1fr)`; Settings/ParentPanel/UpdateRow grids use
+    `minmax(0, 1fr)`; `.nisbet-field`/`.nisbet-input` have `min-width:0`;
+    desktop Settings rows wrap; long settings labels/descriptions wrap. Fixes
+    the clipped Settings/ParentPanel forms on 320px phones (previously 304px
+    wide inside a 220px column).
 - **Native fullscreen**: `MainActivity.setFullscreen(active, orientation)`
   via `WindowInsetsControllerCompat` (hide/show system bars, transient swipe,
   `SENSOR_LANDSCAPE` default, `SENSOR_PORTRAIT` on rotate; `UNSPECIFIED` on
@@ -871,22 +958,22 @@
 
 ## Next single task
 
-1. **Android runtime fixes (0.1.7, in progress)**: finish the user-reported
-   defects before the next release — safe-area/layout overlap with system bars,
-   clipped Settings cards and bottom nav on narrow screens / large font scale;
-   fullscreen (landscape default + portrait, immersive bars, single-tap only
-   toggles controls, play/pause only by button/keyboard, touch-friendly mobile
-   settings sheet); safe clickable description links/timestamps; PiP mini
-   player showing only the video with no GUI and the ID-only ad fallback; music
-   mode (audio-only background play, screen-off, lockscreen/headset/notification
-   controls, stops on task swipe). The first 0.1.7 slice — hybrid yt-dlp
-   fallback + ID-only ads — is done (see top section). After the runtime fixes:
-   signed live web bundle/updates automation, first-launch username onboarding,
-   private admin panel, Today/Words/site redesigns, then 0.1.7 release.
-2. **Device/browser polish pass and release cut** for the remaining 0.1.7
-   features: verify on a real Android phone and in the browser, bump all
-   versions (`0.1.7`, Android versionCode 8), build all artifacts, publish.
-3. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
+1. **0.1.7 release cut** — all 0.1.7 slices are implemented and verified
+   locally; remaining before publishing:
+   - Owner backs up `~/.android-keys/murakebe-update.ed25519`, adds
+     `MURAKABE_UPDATE_KEY_BASE64` (base64 of the PEM) and the other CI
+     secrets, and copies `docs/ci/*.yml` into `.github/workflows/` when a
+     token with `workflow` scope is available.
+   - Test the debug/release APK on a real phone: live web bundle manual check
+     → next-launch apply → fallback on bad bundle; signed `latest.json` check
+     and one-tap APK install (size/SHA-256); re-check PiP handoff, music mode,
+     in-app browser, and first-run name prompt.
+   - Run `node scripts/release.mjs --version 0.1.7 --publish --desktop`
+     (bumps all versions + versionCode 8, builds, runs checks/canary, writes
+     signed `docs/updates/`, leaves commit/tag to `--tag` or manual), create
+     the GitHub release with permanent asset names + `SHA256SUMS.txt`, push
+     `main` + tag, then run `CANARY_UPDATE_BASE_URL=https://subhan-mammadli.github.io/murakebe/updates node scripts/canary.mjs`.
+2. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
    of the parental-filter plan): create D1, apply `schema.sql`, set
    `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy
    `apps/kids`, rebuild the Kids APK with

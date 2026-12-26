@@ -3,6 +3,8 @@ package io.github.subhanmammadli.murakebe
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.getcapacitor.JSObject
@@ -11,12 +13,18 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import okhttp3.Request
+import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 
 /**
- * Self-update helper: downloads the release APK into the app's cache and opens
- * Android's installer. The system always shows its own confirmation screen;
- * nothing is installed silently.
+ * Self-update helper: downloads the release APK into the app's cache, checks
+ * its size and SHA-256 against the signed manifest values, and opens Android's
+ * installer. The system always shows its own confirmation screen; nothing is
+ * installed silently. The download runs on an application-context thread so
+ * leaving the app does not cancel it.
+ *
+ * Also exposes the live web bundle status/check/channel methods to Settings.
  */
 @CapacitorPlugin(name = "Updater")
 class UpdaterPlugin : Plugin() {
@@ -50,9 +58,36 @@ class UpdaterPlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun webBundleStatus(call: PluginCall) {
+        call.resolve(webBundleStatusJson(WebBundleManager.status(context)))
+    }
+
+    @PluginMethod
+    fun checkWebBundle(call: PluginCall) {
+        val appContext = context.applicationContext
+        Thread {
+            val status = WebBundleManager.checkNow(appContext)
+            Handler(Looper.getMainLooper()).post {
+                call.resolve(webBundleStatusJson(status))
+            }
+        }.start()
+    }
+
+    @PluginMethod
+    fun setUpdateChannel(call: PluginCall) {
+        val channel = call.getString("channel")?.trim()?.lowercase()
+        if (channel != "stable" && channel != "beta") {
+            call.reject("Invalid update channel", "invalid_channel")
+            return
+        }
+        call.resolve(webBundleStatusJson(WebBundleManager.setChannel(context, channel)))
+    }
+
     /**
      * Download `url` (the release APK) and hand it to the installer. The call
      * resolves as soon as the download starts; progress comes as `updateProgress`.
+     * `sha256` and `size` are required and verified before the installer opens.
      */
     @PluginMethod
     fun installUpdate(call: PluginCall) {
@@ -65,40 +100,74 @@ class UpdaterPlugin : Plugin() {
             call.reject("Invalid update url", "invalid_url")
             return
         }
-        val version = call.getString("version")?.take(40) ?: "latest"
+        val sha256 = call.getString("sha256")?.trim()?.lowercase()
+        if (sha256 == null || !Regex("^[0-9a-f]{64}$").matches(sha256)) {
+            call.reject("Invalid update sha256", "invalid_sha256")
+            return
+        }
+        val expectedSize = call.getLong("size") ?: 0L
+        if (expectedSize <= 0L || expectedSize > 512L * 1024 * 1024) {
+            call.reject("Invalid update size", "invalid_size")
+            return
+        }
+        val version = (call.getString("version") ?: "latest")
+            .filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
+            .take(40)
+            .ifEmpty { "latest" }
         if (!installing.add(version)) {
             call.resolve(JSObject().put("started", false))
             return
         }
 
+        val appContext = context.applicationContext
         Thread {
+            val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
+            val target = File(dir, "murakebe-$version.apk")
+            val part = File(dir, "murakebe-$version.apk.part")
             try {
-                val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-                val target = File(dir, "murakebe-$version.apk")
-                val request = Request.Builder().url(url).header("Accept", "application/octet-stream").build()
+                val request = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/octet-stream")
+                    .build()
+                val digest = MessageDigest.getInstance("SHA-256")
+                var received = 0L
                 Http.client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IllegalStateException("HTTP ${response.code}")
                     }
                     val body = response.body
-                    val total = body.contentLength()
-                    var received = 0L
+                    val contentLength = body.contentLength()
+                    if (contentLength >= 0 && contentLength != expectedSize) {
+                        throw IllegalStateException("Size mismatch")
+                    }
                     body.byteStream().use { input ->
-                        target.outputStream().use { output ->
+                        part.outputStream().buffered().use { output ->
                             val buffer = ByteArray(256 * 1024)
                             while (true) {
                                 val read = input.read(buffer)
                                 if (read < 0) break
-                                output.write(buffer, 0, read)
                                 received += read
-                                emitProgress(version, received, total)
+                                if (received > expectedSize) {
+                                    throw IllegalStateException("Size mismatch")
+                                }
+                                digest.update(buffer, 0, read)
+                                output.write(buffer, 0, read)
+                                emitProgress(version, received, expectedSize)
                             }
                         }
                     }
                 }
-                if (target.length() <= 0) throw IllegalStateException("Empty download")
+                if (received != expectedSize) throw IllegalStateException("Size mismatch")
+                val actual = digest.digest().toHex()
+                if (!actual.equals(sha256, ignoreCase = true)) {
+                    throw IllegalStateException("SHA-256 mismatch")
+                }
+                if (target.exists()) target.delete()
+                if (!part.renameTo(target)) throw IllegalStateException("Could not finalize download")
+                if (target.length() != expectedSize) throw IllegalStateException("Size mismatch")
                 install(target, version)
             } catch (error: Exception) {
+                part.delete()
                 emitProgress(version, -1, 0)
                 android.util.Log.w("UpdaterPlugin", "update download failed", error)
             } finally {
@@ -108,6 +177,17 @@ class UpdaterPlugin : Plugin() {
 
         call.resolve(JSObject().put("started", true))
     }
+
+    private fun webBundleStatusJson(status: WebBundleManager.Status): JSObject =
+        JSObject()
+            .put("embeddedVersion", status.embeddedVersion)
+            .put("activeVersion", status.activeVersion)
+            .put("activeVersionName", status.activeVersionName ?: JSONObject.NULL)
+            .put("channel", status.channel)
+            .put("lastCheckedAt", status.lastCheckedAt)
+            .put("lastError", status.lastError ?: JSONObject.NULL)
+            .put("updated", status.updated)
+            .put("upToDate", status.upToDate)
 
     private fun emitProgress(version: String, received: Long, total: Long) {
         activity?.runOnUiThread {

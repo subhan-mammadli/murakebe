@@ -163,10 +163,29 @@ interface MurakebeBridge {
 
 const Murakebe = registerPlugin<MurakebeBridge>('Murakebe');
 
+export interface NativeWebBundleStatus {
+  embeddedVersion: number;
+  activeVersion: number;
+  activeVersionName: string | null;
+  channel: 'stable' | 'beta';
+  lastCheckedAt: number;
+  lastError: string | null;
+  updated?: boolean;
+  upToDate?: boolean;
+}
+
 interface UpdaterBridge {
   canInstall(): Promise<{ canInstall: boolean }>;
   openInstallSettings(): Promise<void>;
-  installUpdate(options: { url: string; version: string }): Promise<{ started: boolean }>;
+  installUpdate(options: {
+    url: string;
+    version: string;
+    sha256: string;
+    size: number;
+  }): Promise<{ started: boolean }>;
+  webBundleStatus(): Promise<NativeWebBundleStatus>;
+  checkWebBundle(): Promise<NativeWebBundleStatus>;
+  setUpdateChannel(options: { channel: 'stable' | 'beta' }): Promise<NativeWebBundleStatus>;
   addListener(
     eventName: 'updateProgress',
     listener: (event: { version: string; received: number; total: number }) => void,
@@ -277,8 +296,22 @@ export function openInstallSettings(): Promise<void> {
 export function installUpdate(options: {
   url: string;
   version: string;
+  sha256: string;
+  size: number;
 }): Promise<{ started: boolean }> {
   return Updater.installUpdate(options);
+}
+
+export function webBundleStatus(): Promise<NativeWebBundleStatus> {
+  return Updater.webBundleStatus();
+}
+
+export function checkWebBundle(): Promise<NativeWebBundleStatus> {
+  return Updater.checkWebBundle();
+}
+
+export function setNativeUpdateChannel(channel: 'stable' | 'beta'): Promise<NativeWebBundleStatus> {
+  return Updater.setUpdateChannel({ channel });
 }
 
 export function onUpdateProgress(

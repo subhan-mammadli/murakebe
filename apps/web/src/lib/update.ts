@@ -1,42 +1,52 @@
+import {
+  compareSemver,
+  LatestManifestSchema,
+  type LocalizedNotes,
+  UPDATE_MANIFEST_BASE_URL,
+  UPDATE_PUBLIC_KEY_BASE64,
+  type UpdateChannel,
+  type UpdatePlatform,
+} from '@murakebe/shared';
+import { verifyAsync } from '@noble/ed25519';
 import { useSyncExternalStore } from 'react';
 
 /**
- * Update check against GitHub releases.
+ * Signed update check.
  *
- * The web layer only *checks* and hands the URL to the native layer, which
- * downloads the APK and opens Android's installer. Android never installs
- * silently: the user confirms the install screen once. Nothing about the user
- * is sent; the request is the same public releases endpoint anyone can open.
+ * The app reads `updates/latest.json` (and its detached Ed25519 signature)
+ * from the GitHub Pages site instead of querying the GitHub releases API. The
+ * document carries the version, TR/EN notes, per-platform download URL, file
+ * size and SHA-256. Nothing about the user is sent; the request is a plain
+ * public file fetch. Android additionally verifies the downloaded APK's size
+ * and SHA-256 before opening the system installer.
  */
 
-export const RELEASES_URL = 'https://api.github.com/repos/subhan-mammadli/murakebe/releases/latest';
 export const RELEASES_PAGE = 'https://github.com/subhan-mammadli/murakebe/releases/latest';
+export const UPDATE_CHANNEL_STORAGE_KEY = 'murakebe-update-channel';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const STORAGE_KEY = 'murakebe-update-check';
+const STORAGE_KEY_PREFIX = 'murakebe-update-check';
+const PUBLIC_KEY = base64ToBytes(UPDATE_PUBLIC_KEY_BASE64);
 
 export type UpdateStatus =
   | { kind: 'idle' }
   | { kind: 'checking' }
   | { kind: 'current'; version: string }
-  | { kind: 'available'; version: string; url: string; notes: string | null }
+  | {
+      kind: 'available';
+      version: string;
+      url: string;
+      notes: LocalizedNotes | null;
+      sha256: string | null;
+      size: number | null;
+      channel: UpdateChannel;
+      required: boolean;
+    }
   | { kind: 'error' };
-
-interface ReleaseAsset {
-  name?: unknown;
-  browser_download_url?: unknown;
-}
-
-interface Release {
-  tag_name?: unknown;
-  body?: unknown;
-  assets?: unknown;
-}
 
 interface StoredCheck {
   checkedAt: number;
-  version: string;
-  url: string;
-  notes: string | null;
+  channel: UpdateChannel;
+  manifest: import('@murakebe/shared').LatestManifest;
 }
 
 let state: UpdateStatus = { kind: 'idle' };
@@ -59,94 +69,166 @@ export function useUpdateStatus(): UpdateStatus {
   );
 }
 
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
 /** `0.1.5` vs `v0.1.4` -> positive when the first is newer. */
 export function compareVersions(left: string, right: string): number {
-  const parse = (value: string) =>
-    value
-      .trim()
-      .replace(/^v/i, '')
-      .split('.')
-      .map((part) => Number.parseInt(part.replace(/[^0-9].*$/, ''), 10) || 0);
-  const a = parse(left);
-  const b = parse(right);
-  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-    const diff = (a[index] ?? 0) - (b[index] ?? 0);
-    if (diff !== 0) return diff > 0 ? 1 : -1;
-  }
-  return 0;
+  return compareSemver(left, right);
 }
 
 function currentVersion(): string {
   return typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
 }
 
-function readCheck(): StoredCheck | null {
+export function manifestUrl(channel: UpdateChannel): string {
+  return `${UPDATE_MANIFEST_BASE_URL}/${channel === 'beta' ? 'beta/' : ''}latest.json`;
+}
+
+function storageKey(channel: UpdateChannel): string {
+  return `${STORAGE_KEY_PREFIX}:${channel}`;
+}
+
+export function getUpdateChannel(): UpdateChannel {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(UPDATE_CHANNEL_STORAGE_KEY) === 'beta' ? 'beta' : 'stable';
+  } catch {
+    return 'stable';
+  }
+}
+
+export function setUpdateChannel(channel: UpdateChannel): void {
+  try {
+    localStorage.setItem(UPDATE_CHANNEL_STORAGE_KEY, channel);
+  } catch {
+    // The in-memory state still switches for this session.
+  }
+  state = { kind: 'idle' };
+  emit();
+}
+
+/** Best-effort platform guess for the manifest's per-platform asset block. */
+export function detectPlatform(userAgent?: string): UpdatePlatform {
+  const agent = userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  if (/Android/i.test(agent)) return 'android';
+  if (/Windows/i.test(agent)) return 'windows';
+  return 'linux';
+}
+
+/** Verify a detached Ed25519 signature over the exact manifest bytes. */
+export async function verifyManifestSignature(
+  manifestText: string,
+  signatureBase64: string,
+  publicKey: Uint8Array = PUBLIC_KEY,
+): Promise<boolean> {
+  try {
+    const signature = base64ToBytes(signatureBase64.replace(/\s+/g, ''));
+    if (signature.length !== 64) return false;
+    const message = new TextEncoder().encode(manifestText);
+    return await verifyAsync(signature, message, publicKey);
+  } catch {
+    return false;
+  }
+}
+
+/** Pure status derivation, exported for tests. */
+export function updateStatusFor(
+  manifest: import('@murakebe/shared').LatestManifest,
+  current: string,
+  platform: UpdatePlatform,
+  channel: UpdateChannel,
+): UpdateStatus {
+  if (compareSemver(manifest.version, current) <= 0) {
+    return { kind: 'current', version: current };
+  }
+  const asset = manifest.platforms[platform] ?? null;
+  return {
+    kind: 'available',
+    version: manifest.version,
+    url: asset?.url ?? RELEASES_PAGE,
+    notes: manifest.notes,
+    sha256: asset?.sha256 ?? null,
+    size: asset?.size ?? null,
+    channel,
+    required: compareSemver(current, manifest.minSupportedVersion) < 0,
+  };
+}
+
+function readCheck(channel: UpdateChannel): StoredCheck | null {
+  try {
+    const raw = localStorage.getItem(storageKey(channel));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredCheck>;
-    if (typeof parsed.checkedAt !== 'number' || typeof parsed.version !== 'string') return null;
-    return {
-      checkedAt: parsed.checkedAt,
-      version: parsed.version,
-      url: typeof parsed.url === 'string' ? parsed.url : RELEASES_PAGE,
-      notes: typeof parsed.notes === 'string' ? parsed.notes : null,
+    const parsed = JSON.parse(raw) as {
+      checkedAt?: unknown;
+      channel?: unknown;
+      manifest?: unknown;
     };
+    if (typeof parsed.checkedAt !== 'number' || parsed.channel !== channel) return null;
+    const manifest = LatestManifestSchema.safeParse(parsed.manifest);
+    if (!manifest.success || manifest.data.channel !== channel) return null;
+    return { checkedAt: parsed.checkedAt, channel, manifest: manifest.data };
   } catch {
     return null;
   }
 }
 
-function parseRelease(release: Release): StoredCheck | null {
-  const tag = typeof release.tag_name === 'string' ? release.tag_name : null;
-  if (!tag) return null;
-  const assets = Array.isArray(release.assets) ? (release.assets as ReleaseAsset[]) : [];
-  const apk = assets.find(
-    (asset) => asset.name === 'murakebe.apk' && typeof asset.browser_download_url === 'string',
-  );
-  return {
-    checkedAt: Date.now(),
-    version: tag.replace(/^v/i, ''),
-    url: typeof apk?.browser_download_url === 'string' ? apk.browser_download_url : RELEASES_PAGE,
-    notes: typeof release.body === 'string' ? release.body.slice(0, 4000) : null,
-  };
+async function fetchText(url: string, timeoutMs: number): Promise<string> {
+  const response = await fetch(url, {
+    headers: { accept: 'application/json, text/plain, */*' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) throw new Error(`http ${response.status}`);
+  const text = await response.text();
+  if (text.length > 64 * 1024) throw new Error('payload too large');
+  return text;
 }
 
-/** Fetch the latest release; the result is kept for a day. */
+/** Fetch and verify the signed manifest; the result is kept for a day per channel. */
 export async function checkForUpdate(force = false): Promise<UpdateStatus> {
-  const stored = readCheck();
-  if (!force && stored && Date.now() - stored.checkedAt < CHECK_INTERVAL_MS) {
-    const next: UpdateStatus =
-      compareVersions(stored.version, currentVersion()) > 0
-        ? { kind: 'available', version: stored.version, url: stored.url, notes: stored.notes }
-        : { kind: 'current', version: currentVersion() };
-    state = next;
-    emit();
-    return next;
+  const channel = getUpdateChannel();
+  if (!force) {
+    const stored = readCheck(channel);
+    if (stored && Date.now() - stored.checkedAt < CHECK_INTERVAL_MS) {
+      state = updateStatusFor(stored.manifest, currentVersion(), detectPlatform(), channel);
+      emit();
+      return state;
+    }
   }
 
   state = { kind: 'checking' };
   emit();
   try {
-    const response = await fetch(RELEASES_URL, {
-      headers: { accept: 'application/vnd.github+json' },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error('http');
-    const parsed = parseRelease((await response.json()) as Release);
-    if (!parsed) throw new Error('payload');
+    const url = manifestUrl(channel);
+    const [text, signature] = await Promise.all([
+      fetchText(url, 10_000),
+      fetchText(`${url}.sig`, 10_000),
+    ]);
+    if (!(await verifyManifestSignature(text, signature))) throw new Error('signature');
+    let raw: unknown;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      raw = JSON.parse(text);
+    } catch {
+      throw new Error('payload');
+    }
+    const parsed = LatestManifestSchema.safeParse(raw);
+    if (!parsed.success || parsed.data.channel !== channel) throw new Error('payload');
+
+    const stored: StoredCheck = { checkedAt: Date.now(), channel, manifest: parsed.data };
+    try {
+      localStorage.setItem(storageKey(channel), JSON.stringify(stored));
     } catch {
       // A failed cache only means another check next time.
     }
-    const next: UpdateStatus =
-      compareVersions(parsed.version, currentVersion()) > 0
-        ? { kind: 'available', version: parsed.version, url: parsed.url, notes: parsed.notes }
-        : { kind: 'current', version: currentVersion() };
-    state = next;
+    state = updateStatusFor(stored.manifest, currentVersion(), detectPlatform(), channel);
     emit();
-    return next;
+    return state;
   } catch {
     state = { kind: 'error' };
     emit();

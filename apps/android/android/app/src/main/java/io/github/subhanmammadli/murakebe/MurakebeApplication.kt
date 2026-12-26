@@ -11,5 +11,6 @@ class MurakebeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         YtDlpEngine.install(this)
+        WebBundleManager.install(this)
     }
 }

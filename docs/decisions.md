@@ -166,3 +166,22 @@
   when a WebView pause races the PiP close. Deep links/shared links keep
   priority over restore; the native player is released without stopping the
   service and the next JS state report refreshes or stops it.
+- Live web updates ship as an Ed25519-signed `bundle.json` + deterministic
+  `bundle.zip` under GitHub Pages `updates/` (beta under `updates/beta/`); the
+  APK embeds the raw public key, checks at most once a day after launch,
+  verifies signature + size + SHA-256, extracts safely, blocks downgrades and
+  `minAppVersion` mismatches, activates via an atomic pointer on the next
+  launch, and falls back to APK-bundled assets on any error. The native Kotlin
+  `/api` server stays in the APK and is not part of the bundle.
+- App updates read the signed `latest.json` manifest (version, TR/EN notes,
+  per-platform https URL, size, SHA-256, channel, minSupportedVersion) instead
+  of the unauthenticated GitHub releases API; stable and beta are separate
+  signed documents; Android verifies the downloaded APK's size and SHA-256
+  before opening the system installer. The private signing key stays outside
+  the repo (owner/CI only); publishing refuses downgrades or key mismatches.
+- Canary automation runs a fixed search (`lofi`) and fixed video
+  (`jNQXAC9IVRw`) through health, search, metadata, stream, DASH manifest and
+  video/audio Range probes (plus signed update manifests when configured),
+  exits nonzero and optionally alerts a webhook; release publishing is one
+  command (`scripts/release.mjs`) and CI order is test → canary → build/sign →
+  release.

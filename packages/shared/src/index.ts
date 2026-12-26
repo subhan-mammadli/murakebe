@@ -286,3 +286,4 @@ export function formatDuration(totalSeconds: number | null | undefined): string 
 export * from './blocking.js';
 export * from './description.js';
 export * from './spiritual.js';
+export * from './update.js';

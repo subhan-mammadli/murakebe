@@ -11,8 +11,27 @@ const packageJson = JSON.parse(
   version: string;
 };
 
+const bundleVersion = Number.parseInt(process.env.MURAKEBE_BUNDLE_VERSION ?? '0', 10);
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      // Stamped into dist/ so the APK knows which live web bundle it already
+      // ships with and never downgrades to an older downloaded bundle.
+      name: 'murakebe-bundle-version',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'bundle-version.json',
+          source: `${JSON.stringify({
+            bundleVersion: Number.isFinite(bundleVersion) && bundleVersion > 0 ? bundleVersion : 0,
+          })}\n`,
+        });
+      },
+    },
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },

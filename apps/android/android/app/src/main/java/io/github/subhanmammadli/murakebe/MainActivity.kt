@@ -14,7 +14,9 @@ import android.util.Rational
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.getcapacitor.Bridge
 import com.getcapacitor.BridgeActivity
+import com.getcapacitor.ServerPath
 
 private const val TAG = "MainActivity"
 
@@ -27,6 +29,33 @@ class MainActivity : BridgeActivity() {
     private var resumed = false
     private var pipExitPending = false
     private var pipExitCheck: Runnable? = null
+
+    /**
+     * Serve a verified live web bundle when one was activated for this launch;
+     * otherwise keep Capacitor's default APK-bundled `assets/public` UI. The
+     * check for a newer bundle runs in the background after launch, so a newly
+     * downloaded bundle only takes effect on the next start.
+     */
+    override fun load() {
+        val bundleDir = WebBundleManager.activeBundleDirForLaunch(applicationContext)
+        if (bundleDir != null) {
+            Log.i(TAG, "Loading live web bundle from ${bundleDir.name}")
+            bridgeBuilder.setServerPath(
+                ServerPath(ServerPath.PathType.BASE_PATH, bundleDir.absolutePath),
+            )
+        }
+        try {
+            super.load()
+        } catch (error: Throwable) {
+            if (bundleDir == null) throw error
+            Log.w(TAG, "Live web bundle failed to load; falling back to APK assets", error)
+            WebBundleManager.deactivate(applicationContext)
+            bridgeBuilder.setServerPath(
+                ServerPath(ServerPath.PathType.ASSET_PATH, Bridge.DEFAULT_WEB_ASSET_DIR),
+            )
+            super.load()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(MurakebePlugin::class.java)

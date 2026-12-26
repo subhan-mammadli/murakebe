@@ -9,11 +9,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.util.Rational
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.getcapacitor.BridgeActivity
+
+private const val TAG = "MainActivity"
 
 class MainActivity : BridgeActivity() {
     private var fullscreenActive = false
@@ -108,9 +111,13 @@ class MainActivity : BridgeActivity() {
     override fun onResume() {
         super.onResume()
         resumed = !isInPictureInPictureMode
+        PlaybackState.inPip = isInPictureInPictureMode
         if (resumed) {
             pipExitPending = false
             PlaybackState.pipExitPending = false
+            if (!PlaybackState.isNativeActive()) {
+                PlaybackState.handoffTaskRemovalGraceUntilMs = 0L
+            }
             cancelPipExitCheck()
         }
     }
@@ -125,6 +132,7 @@ class MainActivity : BridgeActivity() {
         if (isChangingConfigurations) return
         val leftPip = pipExitPending || (inPip && !isInPictureInPictureMode)
         if (!resumed && leftPip) {
+            beginPipExit()
             // The PiP window left without returning to full screen (close X or
             // swipe-away). Let a quick expand transition settle; onDestroy also
             // triggers immediately when the task is being finished.
@@ -141,17 +149,16 @@ class MainActivity : BridgeActivity() {
             inPip = true
             resumed = false
             pipExitPending = false
+            PlaybackState.inPip = true
             PlaybackState.pipExitPending = false
             cancelPipExitCheck()
         } else {
             val wasInPip = inPip
             inPip = false
+            PlaybackState.inPip = false
             if (wasInPip) {
                 if (!resumed) {
-                    pipExitPending = true
-                    PlaybackState.pipExitPending = true
-                    PlaybackState.handoffTaskRemovalGraceUntilMs =
-                        SystemClock.elapsedRealtime() + PlaybackState.HANDOFF_GRACE_MS
+                    beginPipExit()
                     // Expand resumes the activity; closing destroys or stops it.
                     schedulePipExitCheck(800)
                 }
@@ -165,15 +172,29 @@ class MainActivity : BridgeActivity() {
         MurakebePlugin.notifyPipChanged(isInPictureInPictureMode)
     }
 
+    /** Marks a PiP exit that has not resumed; handoff or stop will resolve it. */
+    private fun beginPipExit() {
+        if (pipExitPending) return
+        pipExitPending = true
+        PlaybackState.pipExitPending = true
+        PlaybackState.handoffTaskRemovalGraceUntilMs =
+            SystemClock.elapsedRealtime() + PlaybackState.HANDOFF_GRACE_MS
+    }
+
     private fun schedulePipExitCheck(delayMs: Long) {
         cancelPipExitCheck()
         val runnable = Runnable {
             pipExitCheck = null
             if (resumed || isFinishing || isDestroyed) return@Runnable
             if (isInPictureInPictureMode) return@Runnable
-            val nativeActive = PlaybackState.isNativeActive()
-            if (PlaybackState.playing && !PlaybackState.musicMode && !nativeActive) {
-                triggerHandoff()
+            if (!PlaybackState.isNativeActive() && !triggerHandoff()) {
+                // Paused video PiP closed: stop playback and let the task go.
+                pipExitPending = false
+                PlaybackState.pipExitPending = false
+                PlaybackState.playing = false
+                PlaybackState.session = false
+                PlaybackState.clearPlayingSnapshot()
+                PlaybackService.stop(applicationContext)
             }
             // Closing the PiP window closes the hidden app task either way.
             // Audio, when handed off, lives on in PlaybackService.
@@ -197,14 +218,11 @@ class MainActivity : BridgeActivity() {
      */
     private fun triggerHandoff(): Boolean {
         if (PlaybackState.isNativeActive()) return true
-        if (!PlaybackState.playing || PlaybackState.musicMode) return false
-        if (!PlaybackState.isLocalStreamUrl(PlaybackState.audioUrl)) return false
-        PlaybackState.handoffPending = true
-        PlaybackState.pipExitPending = false
-        PlaybackState.handoffTaskRemovalGraceUntilMs =
-            SystemClock.elapsedRealtime() + PlaybackState.HANDOFF_GRACE_MS
-        // Stop the WebView's own audio first; JS updates are ignored while the
-        // native player owns playback, so the pause cannot cancel the handoff.
+        val now = SystemClock.elapsedRealtime()
+        if (!PlaybackState.preparePipHandoff(now)) return false
+        Log.i(TAG, "PiP closed while playing: handing off to native audio")
+        // Native ownership flags are already set, so this pause (and the
+        // WebView pause it causes) cannot cancel the handoff.
         MurakebePlugin.deliverMediaCommand("pause")
         PlaybackService.handoff(applicationContext)
         return true
@@ -212,29 +230,29 @@ class MainActivity : BridgeActivity() {
 
     override fun onDestroy() {
         cancelPipExitCheck()
+        PlaybackState.inPip = false
         // SystemUI removes a dismissed PiP task without necessarily setting
         // isFinishing on the Activity, so detect the PiP exit by state too.
         val pipDismissed = (inPip || pipExitPending) && !resumed && !isChangingConfigurations
-        if (pipDismissed) {
-            if (
-                !PlaybackState.isNativeActive() &&
-                PlaybackState.playing &&
-                !PlaybackState.musicMode
-            ) {
-                triggerHandoff()
-            }
-            if (!PlaybackState.isNativeActive()) {
+        inPip = false
+        if (pipDismissed && !PlaybackState.isNativeActive()) {
+            beginPipExit()
+            if (!triggerHandoff()) {
                 // Paused PiP closed: nothing should keep playing or stay hidden.
+                pipExitPending = false
                 PlaybackState.pipExitPending = false
                 PlaybackState.playing = false
                 PlaybackState.session = false
+                PlaybackState.clearPlayingSnapshot()
                 PlaybackService.stop(applicationContext)
             }
-        } else if (isFinishing && !PlaybackState.isNativeActive()) {
+        } else if (isFinishing && !pipDismissed && !PlaybackState.isNativeActive()) {
             // Back/explicit exit closes the app: nothing should keep playing.
+            pipExitPending = false
             PlaybackState.pipExitPending = false
             PlaybackState.playing = false
             PlaybackState.session = false
+            PlaybackState.clearPlayingSnapshot()
             PlaybackService.stop(applicationContext)
         }
         super.onDestroy()

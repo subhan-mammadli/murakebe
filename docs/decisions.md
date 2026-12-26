@@ -146,7 +146,11 @@
   audio owns playback so the final pause cannot cancel the handoff. The loop
   server stays alive only while native audio/handoff is active. Paused PiP
   dismissal and ordinary Back exits still stop playback; music mode is
-  unchanged and still stops when swiped from recents.
+  unchanged and still stops when swiped from recents. Handoff is order-
+  independent: PiP-exit flags block the WebView pause, a 400ms playing snapshot
+  covers a pause that wins the race, idle service shutdown is deferred while
+  PiP playback/exit grace is live, and service task removal starts the native
+  handoff before the Activity teardown or `finishAndRemoveTask`.
 - Links embedded inside murakebe always stay in the app on Android: known
   YouTube/playlist links use their router screens, single TikTok/Instagram
   posts use `/external`, and every other http(s) link or description link uses

@@ -13,6 +13,31 @@ object PlaybackState {
     /** How long a PiP-close handoff tolerates the task-removal callback. */
     const val HANDOFF_GRACE_MS = 5_000L
 
+    /**
+     * A PiP close makes the WebView pause at roughly the same moment the
+     * Activity learns PiP ended. If that pause report lands first, the last
+     * playing snapshot still counts for this long so the close can hand off.
+     */
+    const val PIP_CLOSE_PAUSE_WINDOW_MS = 400L
+
+    /** The Activity is currently showing the picture-in-picture window. */
+    @Volatile
+    var inPip: Boolean = false
+
+    /** Latest playing video report, used if a PiP close races a JS pause. */
+    @Volatile
+    var lastPlayingSnapshot: PlayingSnapshot? = null
+
+    data class PlayingSnapshot(
+        val title: String,
+        val channel: String,
+        val audioUrl: String,
+        val positionSeconds: Double,
+        val durationSeconds: Double,
+        val reportedAtMs: Long,
+        val capturedAtMs: Long,
+    )
+
     @Volatile
     var playing: Boolean = false
 
@@ -104,6 +129,103 @@ object PlaybackState {
         handoffPending = false
         handoffTaskRemovalGraceUntilMs = 0L
         pipExitPending = false
+    }
+
+    /** Remember the last playing video report while it is current. */
+    fun recordPlayingSnapshot(nowMs: Long) {
+        if (!playing || musicMode) return
+        lastPlayingSnapshot = PlayingSnapshot(
+            title = title,
+            channel = channel,
+            audioUrl = audioUrl,
+            positionSeconds = positionSeconds,
+            durationSeconds = durationSeconds,
+            reportedAtMs = reportedAtMs,
+            capturedAtMs = nowMs,
+        )
+    }
+
+    fun clearPlayingSnapshot() {
+        lastPlayingSnapshot = null
+    }
+
+    /**
+     * While PiP is visible a JS pause might actually be the WebView reacting
+     * to the PiP window closing. Keep the foreground service alive briefly so
+     * MainActivity/onTaskRemoved can start the handoff instead of losing it.
+     */
+    fun canDeferIdleStop(nowMs: Long): Boolean {
+        if (musicMode) return false
+        if (pipExitPending) return nowMs < handoffTaskRemovalGraceUntilMs
+        if (!inPip) return false
+        val snapshot = lastPlayingSnapshot ?: return false
+        val age = nowMs - snapshot.capturedAtMs
+        return age in 0..PIP_CLOSE_PAUSE_WINDOW_MS && isLocalStreamUrl(snapshot.audioUrl)
+    }
+
+    /**
+     * Resolves the PiP-close handoff: uses the live playing report, or the
+     * very recent playing snapshot if the WebView's pause won the race. Sets
+     * native ownership and the estimated start position before the service
+     * starts its MediaPlayer, so any later JS pause is ignored as stale.
+     */
+    fun preparePipHandoff(nowMs: Long): Boolean {
+        if (isNativeActive()) return true
+        if (musicMode) return false
+
+        val chosenTitle: String
+        val chosenChannel: String
+        val chosenUrl: String
+        val chosenPosition: Double
+        val chosenDuration: Double
+        val chosenReportedAt: Long
+        if (playing) {
+            if (!isLocalStreamUrl(audioUrl)) return false
+            chosenTitle = title
+            chosenChannel = channel
+            chosenUrl = audioUrl
+            chosenPosition = positionSeconds
+            chosenDuration = durationSeconds
+            chosenReportedAt = reportedAtMs
+        } else {
+            val snapshot = lastPlayingSnapshot ?: return false
+            val age = nowMs - snapshot.capturedAtMs
+            if (age !in 0..PIP_CLOSE_PAUSE_WINDOW_MS) return false
+            if (!isLocalStreamUrl(snapshot.audioUrl)) return false
+            chosenTitle = snapshot.title
+            chosenChannel = snapshot.channel
+            chosenUrl = snapshot.audioUrl
+            chosenPosition = snapshot.positionSeconds
+            chosenDuration = snapshot.durationSeconds
+            chosenReportedAt = snapshot.reportedAtMs
+        }
+
+        title = chosenTitle
+        channel = chosenChannel
+        audioUrl = chosenUrl
+        positionSeconds = chosenPosition
+        durationSeconds = chosenDuration
+        reportedAtMs = chosenReportedAt
+        nativePositionMs = estimateAudioPositionMs(
+            positionSeconds = chosenPosition,
+            durationSeconds = chosenDuration,
+            reportedAtMs = chosenReportedAt,
+            nowMs = nowMs,
+            playing = true,
+        )
+        nativeDurationMs =
+            (chosenDuration.takeIf { it.isFinite() && it > 0.0 } ?: 0.0)
+                .times(1000.0)
+                .toLong()
+
+        handoffPending = true
+        nativeAudio = true
+        nativePreparing = true
+        nativePlaying = false
+        nativeStartedAtMs = nowMs
+        pipExitPending = false
+        handoffTaskRemovalGraceUntilMs = nowMs + HANDOFF_GRACE_MS
+        return true
     }
 
     /**

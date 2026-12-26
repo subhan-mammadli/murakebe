@@ -7,9 +7,23 @@
   (`be9dfec`).
 - **PiP X close → native audio-only background playback**: `PlaybackState`
   now tracks `audioUrl`, `reportedAtMs`, `pipExitPending`, `handoffPending`,
-  native player fields and `handoffTaskRemovalGraceUntilMs`; pure helpers
-  `estimateAudioPositionMs` / `isLocalStreamUrl` are unit-tested in
-  `PlaybackStateTest.kt` (5 tests). `StreamInfoSchema` adds nullable
+  `inPip`, a recent `PlayingSnapshot`, native player fields and
+  `handoffTaskRemovalGraceUntilMs`; pure helpers `estimateAudioPositionMs`,
+  `isLocalStreamUrl`, `recordPlayingSnapshot`, `preparePipHandoff` and
+  `canDeferIdleStop` are unit-tested in `PlaybackStateTest.kt` (9 tests).
+  **Race hardening (real-device fix)**: on PiP X the WebView pause can land
+  before MainActivity's PiP-exit callback / task removal; previously that
+  cleared `playing` and stopped `PlaybackService`, so no handoff happened.
+  Now `pipExitPending` is set as soon as PiP exit is detected and JS pause
+  reports are ignored until resume/handoff; if a pause still wins, the recent
+  playing snapshot (≤400ms) supplies title/track/position for the handoff.
+  `PlaybackService.sync` delays idle shutdown while PiP playback is still
+  fresh/exit grace is active instead of stopping the foreground service, and
+  `onTaskRemoved` starts the native handoff itself when a PiP task is removed
+  while playing (or stops when paused/music mode). `PlaybackService.handoff`
+  starts the native player immediately on the main thread when the service is
+  already alive (startForegroundService fallback only when needed), before
+  `finishAndRemoveTask`. `StreamInfoSchema` adds nullable
   `audioUrl`; server `getStreamInfo` and Android `Extractors.streamInfoJson`
   emit it, Android manifest representations carry `&amp;audio=...`, and both
   `MurakebeServer.media` and server `proxyMedia` resolve/refresh with the
@@ -74,7 +88,11 @@
   tests incl. PlaybackStateTest; APK at
   `apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk`,
   verified to embed `assets/public/assets/index-CvFFkxMJ.js`). Local preview
-  `http://127.0.0.1:8787/` serves the rebuilt web bundle.
+  `http://127.0.0.1:8787/` serves the rebuilt web bundle. Race-hardened APK
+  rebuilt 2026-12-26 (38 Android unit tests, no device attached that day;
+  logcat markers `MainActivity` "handing off to native audio" and
+  `PlaybackService` "native audio preparing/started" if a phone trace is
+  needed).
 - **Phone test steps**: (1) play a video → Home (PiP appears) → tap PiP X while
   playing: audio should continue, notification shows Pause + Durdur (Stop),
   lock-screen/headset controls work, Stop ends audio and removes notification;

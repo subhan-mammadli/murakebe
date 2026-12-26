@@ -49,6 +49,7 @@ class PlaybackService : Service() {
     private var nativePlayer: MediaPlayer? = null
     private var nativePrepared = false
     private var nativeShouldPlay = true
+    private var idleStopRunnable: Runnable? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -173,6 +174,7 @@ class PlaybackService : Service() {
     }
 
     private fun refresh() {
+        cancelIdleStop()
         if (!isActive()) {
             stopPlayback()
             return
@@ -372,6 +374,7 @@ class PlaybackService : Service() {
     private fun stopEverything() {
         releaseNativeAudio()
         PlaybackState.clearNativeAudio()
+        PlaybackState.clearPlayingSnapshot()
         PlaybackState.playing = false
         PlaybackState.session = false
         playerCommand("pause")
@@ -396,6 +399,7 @@ class PlaybackService : Service() {
         PlaybackState.nativePreparing = true
         PlaybackState.nativePlaying = false
         PlaybackState.nativeStartedAtMs = SystemClock.elapsedRealtime()
+        Log.i(TAG, "native audio preparing at ${PlaybackState.nativePositionMs}ms")
 
         try {
             player.setAudioAttributes(
@@ -431,6 +435,7 @@ class PlaybackService : Service() {
                     try {
                         prepared.start()
                         PlaybackState.nativePlaying = true
+                        Log.i(TAG, "native audio started")
                     } catch (error: Exception) {
                         Log.w(TAG, "native audio could not start", error)
                         PlaybackState.nativePlaying = false
@@ -534,6 +539,7 @@ class PlaybackService : Service() {
     private fun finishNativePlayback() {
         releaseNativeAudio()
         PlaybackState.clearNativeAudio()
+        PlaybackState.clearPlayingSnapshot()
         PlaybackState.playing = false
         PlaybackState.session = false
         stopPlayback()
@@ -591,9 +597,44 @@ class PlaybackService : Service() {
         wakeLock = null
     }
 
+    private fun cancelIdleStop() {
+        idleStopRunnable?.let { handler.removeCallbacks(it) }
+        idleStopRunnable = null
+    }
+
+    /**
+     * A JS pause while PiP is open may be the WebView dying with the PiP
+     * window rather than the user pausing. Wait a beat before tearing down the
+     * foreground service so a PiP-close handoff can still take over.
+     */
+    private fun scheduleIdleStop(delayMs: Long = IDLE_STOP_DELAY_MS) {
+        cancelIdleStop()
+        val runnable = Runnable {
+            idleStopRunnable = null
+            val now = SystemClock.elapsedRealtime()
+            val active = PlaybackState.playing ||
+                (PlaybackState.musicMode && PlaybackState.session) ||
+                PlaybackState.isNativeActive()
+            if (active) return@Runnable
+            if (PlaybackState.pipExitPending &&
+                now < PlaybackState.handoffTaskRemovalGraceUntilMs
+            ) {
+                // The Activity is still resolving the PiP exit (handoff or
+                // resume); keep the foreground service alive until it does.
+                scheduleIdleStop()
+                return@Runnable
+            }
+            stopPlayback()
+        }
+        idleStopRunnable = runnable
+        handler.postDelayed(runnable, delayMs)
+    }
+
     private fun stopPlayback() {
+        cancelIdleStop()
         releaseNativeAudio()
         PlaybackState.clearNativeAudio()
+        PlaybackState.clearPlayingSnapshot()
         releaseWakeLock()
         try {
             session?.isActive = false
@@ -609,12 +650,34 @@ class PlaybackService : Service() {
         handler.post { MurakebePlugin.releaseServerIfDetached() }
     }
 
-    /** Swiping the app from recents ends playback instead of leaking a session. */
+    /**
+     * Swiping the app from recents ends playback instead of leaking a session.
+     * When a video PiP task is removed while its video is playing, this is the
+     * PiP window closing: hand audio over to the native player even if
+     * MainActivity has not seen its own PiP-exit callback yet.
+     */
     override fun onTaskRemoved(rootIntent: Intent?) {
         val now = SystemClock.elapsedRealtime()
+        if (PlaybackState.inPip || PlaybackState.pipExitPending) {
+            if (!PlaybackState.musicMode &&
+                (PlaybackState.isNativeActive() || PlaybackState.preparePipHandoff(now))
+            ) {
+                Log.i(TAG, "PiP task removed: handing playback to native audio")
+                MurakebePlugin.deliverMediaCommand("pause")
+                if (PlaybackState.nativeAudio && nativePlayer == null) {
+                    startNativeAudio()
+                }
+                if (nativePlayer != null) refresh()
+                super.onTaskRemoved(rootIntent)
+                return
+            }
+            stopEverything()
+            super.onTaskRemoved(rootIntent)
+            return
+        }
         val grace = PlaybackState.handoffTaskRemovalGraceUntilMs
         val keepForHandoff = now < grace &&
-            (PlaybackState.pipExitPending || PlaybackState.handoffPending || PlaybackState.nativeAudio)
+            (PlaybackState.handoffPending || PlaybackState.nativeAudio)
         if (keepForHandoff) {
             super.onTaskRemoved(rootIntent)
             return
@@ -624,6 +687,7 @@ class PlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        cancelIdleStop()
         releaseNativeAudio()
         PlaybackState.clearNativeAudio()
         releaseWakeLock()
@@ -651,6 +715,7 @@ class PlaybackService : Service() {
         private const val TAG = "PlaybackService"
         private const val CHANNEL_ID = "playback"
         private const val NOTIFICATION_ID = 4101
+        private const val IDLE_STOP_DELAY_MS = 450L
         private const val ACTION_START = "io.github.subhanmammadli.murakebe.START"
         private const val ACTION_HANDOFF = "io.github.subhanmammadli.murakebe.HANDOFF"
         private const val ACTION_TOGGLE = "io.github.subhanmammadli.murakebe.TOGGLE"
@@ -670,17 +735,23 @@ class PlaybackService : Service() {
         fun sync(context: Context) {
             val app = context.applicationContext
             handler.post {
+                val now = SystemClock.elapsedRealtime()
                 val active =
                     PlaybackState.playing ||
                         (PlaybackState.musicMode && PlaybackState.session) ||
                         PlaybackState.isNativeActive()
                 val existing = instance
                 if (!active) {
-                    existing?.stopPlayback() ?: app.stopService(
-                        Intent(app, PlaybackService::class.java),
-                    )
+                    if (existing != null && PlaybackState.canDeferIdleStop(now)) {
+                        existing.scheduleIdleStop()
+                    } else {
+                        existing?.stopPlayback() ?: app.stopService(
+                            Intent(app, PlaybackService::class.java),
+                        )
+                    }
                     return@post
                 }
+                existing?.cancelIdleStop()
                 if (existing != null) {
                     existing.refresh()
                     return@post
@@ -709,35 +780,20 @@ class PlaybackService : Service() {
          */
         fun handoff(context: Context) {
             val app = context.applicationContext
-            if (PlaybackState.nativeAudio) return
-            val url = PlaybackState.audioUrl
-            if (!PlaybackState.isLocalStreamUrl(url)) return
+            if (!PlaybackState.isNativeActive() &&
+                !PlaybackState.preparePipHandoff(SystemClock.elapsedRealtime())
+            ) {
+                Log.w(TAG, "native handoff skipped: playback not eligible")
+                return
+            }
 
-            val now = SystemClock.elapsedRealtime()
-            PlaybackState.handoffPending = true
-            PlaybackState.handoffTaskRemovalGraceUntilMs = now + PlaybackState.HANDOFF_GRACE_MS
-            PlaybackState.pipExitPending = false
-            PlaybackState.nativeAudio = true
-            PlaybackState.nativePreparing = true
-            PlaybackState.nativePlaying = false
-            PlaybackState.nativeStartedAtMs = now
-            PlaybackState.nativePositionMs = PlaybackState.estimateAudioPositionMs(
-                PlaybackState.positionSeconds,
-                PlaybackState.durationSeconds,
-                PlaybackState.reportedAtMs,
-                now,
-                PlaybackState.playing,
-            )
-            PlaybackState.nativeDurationMs =
-                (PlaybackState.durationSeconds.coerceAtLeast(0.0) * 1000).toLong()
-
-            handler.post {
-                if (!PlaybackState.nativeAudio) return@post
+            val start = Runnable {
+                if (!PlaybackState.nativeAudio) return@Runnable
                 val existing = instance
                 if (existing != null) {
-                    existing.startNativeAudio()
-                    if (existing.nativePlayer !== null) existing.refresh()
-                    return@post
+                    if (existing.nativePlayer == null) existing.startNativeAudio()
+                    if (existing.nativePlayer != null) existing.refresh()
+                    return@Runnable
                 }
                 val intent = Intent(app, PlaybackService::class.java).setAction(ACTION_HANDOFF)
                 try {
@@ -749,10 +805,19 @@ class PlaybackService : Service() {
                 } catch (error: Exception) {
                     Log.w(TAG, "could not start native audio handoff", error)
                     PlaybackState.clearNativeAudio()
+                    PlaybackState.clearPlayingSnapshot()
                     PlaybackState.playing = false
                     PlaybackState.session = false
                     MurakebePlugin.releaseServerIfDetached()
                 }
+            }
+            // MainActivity calls this on the UI thread while the PiP task is
+            // being removed; start immediately instead of racing a posted task
+            // against task removal.
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                start.run()
+            } else {
+                handler.post(start)
             }
         }
 

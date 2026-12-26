@@ -378,6 +378,12 @@ class MurakebePlugin : Plugin() {
             PlaybackState.nativeStartedAtMs = 0L
             PlaybackService.releaseNativeForTakeover()
         }
+        if (PlaybackState.pipExitPending && !jsPlaying) {
+            // The PiP window is closing; the WebView pause that follows must
+            // not stop the foreground service or erase the handoff snapshot.
+            call.resolve()
+            return
+        }
 
         PlaybackState.playing = jsPlaying
         PlaybackState.musicMode = musicMode
@@ -391,6 +397,7 @@ class MurakebePlugin : Plugin() {
         PlaybackState.reportedAtMs = now
         PlaybackState.videoWidth = call.getInt("videoWidth") ?: 0
         PlaybackState.videoHeight = call.getInt("videoHeight") ?: 0
+        PlaybackState.recordPlayingSnapshot(now)
         val current = activity
         if (current == null) {
             PlaybackService.sync(context.applicationContext)

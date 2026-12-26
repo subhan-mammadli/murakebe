@@ -132,10 +132,15 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Decode release keystore
-        if: ${{ secrets.MURAKABE_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MURAKABE_KEYSTORE_BASE64 }}
         run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Missing MURAKABE_KEYSTORE_BASE64 secret" >&2
+            exit 1
+          fi
           umask 077
-          printf '%s' "${{ secrets.MURAKABE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/murakebe.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/murakebe.jks"
 
       - name: Sync Capacitor
         working-directory: apps/android
@@ -144,7 +149,7 @@ jobs:
       - name: Build signed APK
         working-directory: apps/android/android
         env:
-          MURAKABE_KEYSTORE: ${{ secrets.MURAKABE_KEYSTORE_BASE64 != '' && format('{0}/murakebe.jks', runner.temp) || '' }}
+          MURAKABE_KEYSTORE: ${{ runner.temp }}/murakebe.jks
           MURAKABE_KEYSTORE_PASSWORD: ${{ secrets.MURAKABE_KEYSTORE_PASSWORD }}
           MURAKABE_KEY_ALIAS: ${{ secrets.MURAKABE_KEY_ALIAS }}
           MURAKABE_KEY_PASSWORD: ${{ secrets.MURAKABE_KEY_PASSWORD }}
@@ -155,7 +160,7 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p release-artifacts
-          cp apps/android/android/app/build/outputs/apk/release/app-release.apk release-artifacts/murakebe.apk
+          cp apps/android/android/app/build/outputs/apk/standard/release/app-release.apk release-artifacts/murakebe.apk
           (cd release-artifacts && sha256sum murakebe.apk > SHA256SUMS.txt)
           cat release-artifacts/SHA256SUMS.txt
 
@@ -180,6 +185,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
 
       - uses: actions/download-artifact@v4
         with:

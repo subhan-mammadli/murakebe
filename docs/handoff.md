@@ -27,6 +27,15 @@
   persist in localStorage, folds open, screenshots load, no console errors.
   Contrast ratios in both themes are ≥5.2:1 (most ≥6.2:1). `xmllint` clean;
   `bumpVersions` still rewrites `vX.Y.Z` labels and the payload `"version"`.
+- Polish + cache fix (same day): stylesheet is referenced as
+  `./nisbet.css?v=2` on both pages to avoid stale-CSS mismatches under
+  GitHub Pages' 10-minute cache; mobile header is a single compact row down
+  to 320px (theme toggle icon-only, GitHub link hidden ≤680px, present in
+  footer); benefit cards center the last two; feature cards use a balanced
+  two-column flow instead of stretched equal-height rows; download rows use
+  `.dl-note` (no longer inheriting the `.note` callout box); four screenshots
+  are now eager-loaded 1200px WebP copies (`docs/screenshots/*.webp`,
+  ~156 KB total) while PNGs stay for the README.
 - Still owner-only before publishing `murakebe-kids.apk`: set Google OAuth
   Web Client ID (`GOOGLE_CLIENT_ID`) in `apps/kids/wrangler.toml`, redeploy
   Kids Worker, test pairing on a phone.

@@ -20,7 +20,7 @@
     <meta property="og:image" content="https://subhan-mammadli.github.io/murakebe/screenshots/search.png" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="stylesheet" href="./nisbet.css" />
+    <link rel="stylesheet" href="./nisbet.css?v=2" />
     <meta name="color-scheme" content="dark light" />
     <script>
       try {
@@ -53,10 +53,14 @@
           <a class="nav-link" href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
           <button
             type="button"
-            class="btn btn-muted"
+            class="btn btn-muted theme-toggle"
             data-toggle-theme
             aria-label="Tema: Mürekkep. Aharî temasına geç."
           >
+            <svg class="theme-glyph" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
+            </svg>
             <span class="tr">Tema</span><span class="en">Theme</span>
             <span data-theme-name>Mürekkep</span>
           </button>
@@ -356,25 +360,25 @@
 
           <div class="shots">
             <figure>
-              <div class="arch"><img src="./screenshots/search.png" alt="Search results" loading="lazy" /></div>
+              <div class="arch"><img src="./screenshots/search.webp" alt="Search results" /></div>
               <figcaption><span class="tr">Arama</span><span class="en">Search</span></figcaption>
             </figure>
             <figure>
-              <div class="arch"><img src="./screenshots/watch.png" alt="Clean or ad-supported choice" loading="lazy" /></div>
+              <div class="arch"><img src="./screenshots/watch.webp" alt="Clean or ad-supported choice" /></div>
               <figcaption>
                 <span class="tr">Her videoda sade / reklamlı seçimi</span>
                 <span class="en">Clean or ad-supported, every time</span>
               </figcaption>
             </figure>
             <figure>
-              <div class="arch"><img src="./screenshots/channel.png" alt="Channel page" loading="lazy" /></div>
+              <div class="arch"><img src="./screenshots/channel.webp" alt="Channel page" /></div>
               <figcaption>
                 <span class="tr">Kanal: videolar, Shorts, gönderiler</span>
                 <span class="en">Channel: videos, Shorts, posts</span>
               </figcaption>
             </figure>
             <figure>
-              <div class="arch"><img src="./screenshots/settings.png" alt="Settings" loading="lazy" /></div>
+              <div class="arch"><img src="./screenshots/settings.webp" alt="Settings" /></div>
               <figcaption><span class="tr">Ayarlar</span><span class="en">Settings</span></figcaption>
             </figure>
           </div>
@@ -815,7 +819,7 @@
                 Android 8+
                 <small>murakebe.apk · arm64 &amp; x86_64 · Play Store gerekmez</small>
               </div>
-              <div class="note">
+              <div class="dl-note">
                 <span class="tr">
                   Telefonun tarayıcısından indir, kuruluma izin ver. Play Hizmetleri ve hesap
                   istemez; imzalı canlı web paketini ve APK güncellemesini kendi içinde alır.
@@ -834,7 +838,7 @@
                 Linux x86_64 · AppImage
                 <small>Murakebe.AppImage · tek dosya · kurulum yok</small>
               </div>
-              <div class="note">
+              <div class="dl-note">
                 <span class="tr">
                   İndir, <code>chmod +x</code> yap, çift tıkla. İçinde <code>yt-dlp</code> ve
                   <code>ffmpeg</code> taşır; ayrıca kütüphane kurmak gerekmez.
@@ -853,7 +857,7 @@
                 Linux · .deb
                 <small>Murakebe.deb · Debian, Ubuntu, Mint</small>
               </div>
-              <div class="note">
+              <div class="dl-note">
                 <span class="tr">
                   Menüye kısayol ekler, <code>/opt/Murakebe</code> altına kurulur. Kaldırmak için
                   <code>apt remove murakebe</code>.
@@ -872,7 +876,7 @@
                 Windows x86_64 · taşınabilir
                 <small>Murakebe.exe · tek dosya · yönetici izni istemez</small>
               </div>
-              <div class="note">
+              <div class="dl-note">
                 <span class="tr">
                   <code>yt-dlp</code> ve <code>ffmpeg</code> Windows için de paketlenmiştir.
                   İmzasız olduğu için SmartScreen bir kez sorabilir.
@@ -891,7 +895,7 @@
                 macOS
                 <small><span class="tr">henüz yayımlanmadı</span><span class="en">not published yet</span></small>
               </div>
-              <div class="note">
+              <div class="dl-note">
                 <span class="tr">
                   İmzasız olduğu için sonraya bırakıldı; kaynaktan derleme adımları için
                   <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/desktop">apps/desktop</a>.
@@ -911,7 +915,7 @@
                 Murakebe Kids
                 <small><span class="tr">ayrı APK · ayrı applicationId</span><span class="en">separate APK · separate applicationId</span></small>
               </div>
-              <div class="note">
+              <div class="dl-note">
                 <span class="tr">
                   Ebeveyn Google hesabı, web paneli ve cihaz eşleştirmesi gerektirir. Worker
                   yayını ve

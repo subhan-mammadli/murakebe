@@ -144,7 +144,6 @@ export function SettingsPage() {
   const toolsQuery = useQuery({
     queryKey: ['tools'],
     queryFn: () => api.tools(),
-    enabled: desktop,
     staleTime: 60 * 1000,
     retry: false,
   });
@@ -362,74 +361,68 @@ export function SettingsPage() {
         </Section>
       )}
 
-      {desktop ? (
-        <Section
-          id="settings-tools"
-          title={t('settings.toolsSection')}
-          icon={<Wrench size={16} strokeWidth={1.7} />}
-        >
-          <Row label={t('settings.ytDlpVersion')} description={t('settings.toolsDescription')}>
-            <span
-              className="nisbet-mono nisbet-nums"
-              style={{ fontSize: 12, color: 'var(--nb-text-secondary)' }}
-            >
-              {tools?.ytDlp ??
-                (toolsQuery.isLoading
-                  ? '…'
-                  : toolsQuery.isError
-                    ? '—'
-                    : t('settings.ytDlpMissing'))}
+      <Section
+        id="settings-tools"
+        title={t('settings.toolsSection')}
+        icon={<Wrench size={16} strokeWidth={1.7} />}
+      >
+        <Row label={t('settings.ytDlpVersion')} description={t('settings.toolsDescription')}>
+          <span
+            className="nisbet-mono nisbet-nums"
+            style={{ fontSize: 12, color: 'var(--nb-text-secondary)' }}
+          >
+            {tools?.ytDlp ??
+              (toolsQuery.isLoading ? '…' : toolsQuery.isError ? '—' : t('settings.ytDlpMissing'))}
+          </span>
+          <button
+            type="button"
+            onClick={() => updateTools.mutate()}
+            disabled={updateTools.isPending}
+            className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+          >
+            <span>
+              {updateTools.isPending ? (
+                <Loader2 size={13} strokeWidth={2} aria-hidden="true" className="page-spin" />
+              ) : (
+                <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+              )}
+              {updateTools.isPending ? t('settings.updating') : t('settings.update')}
             </span>
-            <button
-              type="button"
-              onClick={() => updateTools.mutate()}
-              disabled={updateTools.isPending}
-              className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
-            >
-              <span>
-                {updateTools.isPending ? (
-                  <Loader2 size={13} strokeWidth={2} aria-hidden="true" className="page-spin" />
-                ) : (
-                  <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
-                )}
-                {updateTools.isPending ? t('settings.updating') : t('settings.update')}
-              </span>
-            </button>
-          </Row>
-          <Row label={t('settings.ffmpeg')}>
-            <span style={{ fontSize: 12.5, color: 'var(--nb-text-secondary)' }}>
-              {toolsQuery.isError
-                ? '—'
-                : tools?.ffmpeg
-                  ? t('settings.ffmpegReady')
-                  : t('settings.ffmpegMissing')}
-            </span>
-          </Row>
-          {toolsQuery.isError ? (
-            <p
-              role="alert"
-              className="warm-text"
-              style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.6 }}
-            >
-              {translateError(t, toolsQuery.error)}
-            </p>
-          ) : null}
-          {toolsStatus ? (
-            <p
-              role="status"
-              style={{
-                margin: '10px 0 0',
-                fontSize: 11.5,
-                lineHeight: 1.6,
-                color: updateTools.error ? undefined : 'var(--nb-text-secondary)',
-              }}
-              className={updateTools.error ? 'warm-text' : undefined}
-            >
-              {toolsStatus}
-            </p>
-          ) : null}
-        </Section>
-      ) : null}
+          </button>
+        </Row>
+        <Row label={t('settings.ffmpeg')}>
+          <span style={{ fontSize: 12.5, color: 'var(--nb-text-secondary)' }}>
+            {toolsQuery.isError
+              ? '—'
+              : tools?.ffmpeg
+                ? t('settings.ffmpegReady')
+                : t('settings.ffmpegMissing')}
+          </span>
+        </Row>
+        {toolsQuery.isError ? (
+          <p
+            role="alert"
+            className="warm-text"
+            style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: 1.6 }}
+          >
+            {translateError(t, toolsQuery.error)}
+          </p>
+        ) : null}
+        {toolsStatus ? (
+          <p
+            role="status"
+            style={{
+              margin: '10px 0 0',
+              fontSize: 11.5,
+              lineHeight: 1.6,
+              color: updateTools.error ? undefined : 'var(--nb-text-secondary)',
+            }}
+            className={updateTools.error ? 'warm-text' : undefined}
+          >
+            {toolsStatus}
+          </p>
+        ) : null}
+      </Section>
 
       {desktop ? null : (
         <Section

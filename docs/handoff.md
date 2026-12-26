@@ -1,5 +1,78 @@
 # Handoff — start every new session here
 
+## 0.1.7 in progress — hybrid fallback extraction slice (2026-12-26)
+
+- Android side of the approved resilience architecture has landed on `main`
+  (uncommitted at time of writing, version still 0.1.6; release cut is a later
+  session):
+  - **NewPipeExtractor stays primary**, **yt-dlp is the automatic fallback**
+    (`Extractors.withFallback` in `Extractors.kt`). A circuit breaker records
+    non-"video is gone" primary failures; after 2 it skips NewPipe for 10
+    minutes (probing it again only if yt-dlp also fails), and `onEngineUpdated`
+    resets it. Metadata (`video()`), streams (`resolve`/`video`/manifest/
+    downloads all route through `extract`) and subtitles now all fall back.
+  - **yt-dlp fallback engine** (`YtDlpEngine.kt` + `MurakebeApplication.kt`):
+    `io.github.junkfood02.youtubedl-android:library:0.18.1` bundles Python +
+    QuickJS inside the APK (GPL-3.0, Maven Central; no ffmpeg/aria2c modules —
+    ffmpeg-kit-audio stays). `install()` warms the runtime on a background
+    thread at process start; `info(id)` runs `--dump-single-json --no-playlist
+    --socket-timeout 20 --retries 2` against `youtube.com/watch?v=<id>` with a
+    75 s watchdog and a 10-minute cache; errors are classified into the
+    existing `not_found` / `stream_blocked` / 502 codes. Only the yt-dlp zipapp
+    (with its `yt_dlp_ejs` scripts) updates: a delayed daily `updateYoutubeDL`
+    (STABLE) plus manual update, with the bundled version read via
+    `--version` (the library only records versions in prefs after updating).
+    `-J` is run without a `-f` selector so "Requested format not available"
+    cannot be misreported. Format/audio/subtitle selection ports
+    `apps/server/src/stream.ts` (mp4 avc1 ≤1080p, m4a mp4a audio by language
+    with original first, progressive 22/18, vtt→json3 captions excluding
+    `live_chat`/`*-orig`/HLS).
+  - **Loopback API** (`MurakebeServer.kt`): `GET /api/tools` returns
+    `{ytDlp, ffmpeg}` (Android version read via `BuildConfig.VERSION_NAME` in
+    health, `ytDlp` non-blocking on first-run unpack), `POST
+    /api/tools/ytdlp/update` returns `{before, after, updated, message}` and
+    `Access-Control-Allow-Methods` includes POST. Web Settings now shows the
+    Tools section (version + Update button + ffmpeg ready) on Android too.
+  - **ID-only ad fallback** (`AdPlayer.tsx`, `WatchPage.tsx`): `AdPlayer` now
+    only needs `videoId` (+ optional duration), so "Reklamlı izle" works when
+    metadata extraction fails. On metadata error (`mode === 'ask'`) the error
+    screen offers Try again + "Reklamlı izle" (hint text); the `notFound`
+    screen adds "Reklamlı izle" next to "back to niche"; an ad-embed failure
+    without metadata returns to the error offer instead of a dead end. The
+    filtered branch still blocks ads (a blocked video never gets an ad path).
+  - Manifest: `android:name=".MurakebeApplication"`,
+    `android:extractNativeLibs="true"`; Gradle: `abiFilters 'arm64-v8a',
+    'x86_64'` and `packaging.jniLibs.useLegacyPackaging = true` (same two ABIs
+    as 0.1.6; `libpython.zip.so` ppc size 14.3 MB per ABI). Debug APK measured
+    62 MB (version 0.1.6 debug had ~50 MB); release size not yet measured.
+  - Verified: `./gradlew :app:compileStandardDebugKotlin`, Android unit tests
+    (`testStandardDebugUnitTest` passed), `:app:assembleStandardDebug` (debug
+    APK: only arm64-v8a + x86_64 libs, `res/raw/ytdlp` 3.17 MB, `libqjs.so`
+    896 KB, `libpython.zip.so` 14.3 MB each), `pnpm typecheck`, web tests (23
+    pass), `biome check` on changed files, `pnpm --filter @murakebe/web build`,
+    `bash scripts/smoke.sh` (server health shows yt-dlp version).
+  - **Not verified on real Android hardware** (no emulator here): yt-dlp
+    `--version` parsing, first-run unpack, background download of the update
+    asset, and network extraction all need a phone test. Quick check on device:
+    open Settings → Tools (version non-empty, Update reports already current),
+    then play a video (NewPipe path), and force a failure only if needed by
+    reading logcat tags `YtDlpEngine` / `Extractors`.
+- Next single task (0.1.7): the user-reported Android runtime fixes in order —
+  layout/safe-area overlap with status/nav bars and clipped Settings cards /
+  bottom nav (narrow screens + large font scale); fullscreen (default landscape
+  plus portrait option, immersive bars, single tap toggles controls only, never
+  pauses; play/pause only button/keyboard; mobile player settings as a large
+  touch-friendly sheet); description link/timestamp safety; then PiP mini
+  player (video only, no GUI, working ID-only ad fallback) and native/background
+  music mode (audio-only, screen-off, lockscreen/headset/notification controls,
+  stops when task is swiped). After those: signed live web bundle + app update
+  manifest/canary automation, first-launch username onboarding, private admin
+  panel (auth TBD), Today/Words/site redesigns, 0.1.7 release + handoff.
+- Decisions added to `docs/decisions.md`: hybrid Android extraction stack
+  (NewPipe primary + in-APK Python/QuickJS yt-dlp auto-updatable fallback +
+  ID-only ad iframe last resort) and accepted APK size growth (~+18–20 MB for
+  both ABIs) per the user's explicit approval.
+
 ## NISBET rebuild — merged to `main`, 0.1.6 (2026-12-26)
 
 - Rebuilt web/desktop/Android UI and GitHub Pages site in NISBET v1.1
@@ -466,11 +539,22 @@
 
 ## Next single task
 
-1. **Device/browser polish pass and the first release cut of the new features**
-   (last item of the feature plan): verify the new pages on Android (Kids +
-   standard APK) and in the browser, then decide the version bump and release
-   notes. The Kids Worker deployment/item 2 below still needs real secrets.
-2. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
+1. **Android runtime fixes (0.1.7, in progress)**: finish the user-reported
+   defects before the next release — safe-area/layout overlap with system bars,
+   clipped Settings cards and bottom nav on narrow screens / large font scale;
+   fullscreen (landscape default + portrait, immersive bars, single-tap only
+   toggles controls, play/pause only by button/keyboard, touch-friendly mobile
+   settings sheet); safe clickable description links/timestamps; PiP mini
+   player showing only the video with no GUI and the ID-only ad fallback; music
+   mode (audio-only background play, screen-off, lockscreen/headset/notification
+   controls, stops on task swipe). The first 0.1.7 slice — hybrid yt-dlp
+   fallback + ID-only ads — is done (see top section). After the runtime fixes:
+   signed live web bundle/updates automation, first-launch username onboarding,
+   private admin panel, Today/Words/site redesigns, then 0.1.7 release.
+2. **Device/browser polish pass and release cut** for the remaining 0.1.7
+   features: verify on a real Android phone and in the browser, bump all
+   versions (`0.1.7`, Android versionCode 8), build all artifacts, publish.
+3. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
    of the parental-filter plan): create D1, apply `schema.sql`, set
    `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy
    `apps/kids`, rebuild the Kids APK with

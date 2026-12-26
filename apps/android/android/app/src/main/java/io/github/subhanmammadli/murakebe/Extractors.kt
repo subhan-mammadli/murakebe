@@ -30,13 +30,17 @@ import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.stream.VideoStream
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class StreamUnavailableException(
     message: String,
@@ -54,6 +58,8 @@ object Extractors {
     private const val PROFILE_TTL_MS = 10L * 60 * 1000
     private const val PROFILE_TIMEOUT_MS = 8_000L
     private const val CONTINUATION_TTL_MS = 15L * 60 * 1000
+    private const val NP_BREAKER_THRESHOLD = 2
+    private const val NP_BREAKER_COOLDOWN_MS = 10L * 60 * 1000
     private const val TAG = "Extractors"
     private const val WATCH_URL = "https://www.youtube.com/watch?v="
     private const val USER_AGENT =
@@ -66,9 +72,19 @@ object Extractors {
     private val CHANNEL_ID_IN_URL = Regex("youtube\\.com/(?:channel|user|c)/([^/?#]+)")
     private val PLAYLIST_ID_IN_URL = Regex("[?&]list=([A-Za-z0-9_-]+)")
     private val SUBTITLE_LANGUAGE = Regex("^[A-Za-z0-9_-]{1,24}$")
+    private val HLS_CAPTION_URL = Regex("\\.m3u8(\\?|$)")
+    private val UPLOAD_DATE = Regex("^\\d{8}$")
 
     @Volatile
     private var initialized = false
+
+    // Circuit breaker: after repeated primary failures (for example a YouTube
+    // player change NewPipeExtractor has not caught up with yet) go straight
+    // to the updatable yt-dlp engine, probing the primary again after a rest.
+    private val npFailures = AtomicInteger(0)
+
+    @Volatile
+    private var npCooldownUntil = 0L
 
     private data class CachedMetadata(val value: JSONObject, val expiresAt: Long)
 
@@ -765,11 +781,22 @@ object Extractors {
         val now = System.currentTimeMillis()
         metadataCache[id]?.takeIf { it.expiresAt > now }?.let { return it.value }
 
+        val payload = withFallback({ newPipeVideo(id) }, { ytDlpVideo(id) })
+
+        if (metadataCache.size > 80) {
+            metadataCache.entries.removeIf { it.value.expiresAt <= now }
+            if (metadataCache.size > 80) metadataCache.clear()
+        }
+        metadataCache[id] = CachedMetadata(payload, now + METADATA_TTL_MS)
+        return payload
+    }
+
+    private fun newPipeVideo(id: String): JSONObject {
         val info = streamInfo(id)
         val title = info.name?.takeIf { it.isNotBlank() } ?: throw NotFoundException("This video is not available")
         val duration = info.duration.takeIf { it > 0 }?.toLong()
 
-        val payload = JSONObject()
+        return JSONObject()
             .put("id", id)
             .put("title", title)
             .put("description", Description.clean(info.description?.content))
@@ -783,13 +810,76 @@ object Extractors {
             .put("viewsText", viewsText(info.viewCount) ?: JSONObject.NULL)
             .put("publishedText", publishedText(info.textualUploadDate) ?: JSONObject.NULL)
             .put("live", info.streamType == StreamType.LIVE_STREAM)
+    }
 
-        if (metadataCache.size > 80) {
-            metadataCache.entries.removeIf { it.value.expiresAt <= now }
-            if (metadataCache.size > 80) metadataCache.clear()
+    private fun ytDlpVideo(id: String): JSONObject {
+        val info = YtDlpEngine.info(id)
+        val title = info.optString("title").takeIf { it.isNotBlank() }
+            ?: throw NotFoundException("This video is not available")
+        val duration = info.optDouble("duration", Double.NaN)
+            .takeIf { it.isFinite() && it > 0 }
+            ?.toLong()
+
+        val channelUrl = info.optString("channel_url").ifBlank { info.optString("uploader_url") }
+        val channelId = info.optString("channel_id").takeIf { it.isNotBlank() }
+            ?: channelId(channelUrl)
+        val channelName = info.optString("uploader").ifBlank { info.optString("channel") }
+            .ifBlank { "Unknown" }
+        val channelAvatar = bestYtDlpThumbnail(info.optJSONArray("channel_thumbnails"))
+            ?: bestYtDlpThumbnail(info.optJSONArray("uploader_thumbnails"))
+        val channel = JSONObject()
+            .put("id", channelId ?: JSONObject.NULL)
+            .put("name", channelName)
+            .put("avatar", channelAvatar ?: JSONObject.NULL)
+
+        val thumbnail = info.optString("thumbnail").takeIf { it.isNotBlank() }
+            ?: bestYtDlpThumbnail(info.optJSONArray("thumbnails"))
+            ?: "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+        val views = info.optLong("view_count", 0).takeIf { it > 0 }
+        val live = info.optBoolean("is_live", false) || info.optString("live_status") == "is_live"
+
+        return JSONObject()
+            .put("id", id)
+            .put("title", title)
+            .put("description", Description.clean(info.optString("description")))
+            .put("channel", channel)
+            .put("thumbnail", thumbnail)
+            .put("durationSeconds", duration ?: JSONObject.NULL)
+            .put("durationText", formatDuration(duration) ?: JSONObject.NULL)
+            .put("viewsText", views?.let { viewsText(it) } ?: JSONObject.NULL)
+            .put("publishedText", ytDlpPublishedText(info) ?: JSONObject.NULL)
+            .put("live", live)
+    }
+
+    private fun ytDlpPublishedText(info: JSONObject): String? {
+        val uploadDate = info.optString("upload_date")
+        if (UPLOAD_DATE.matches(uploadDate)) {
+            runCatching {
+                val instant = LocalDate.parse(uploadDate, DateTimeFormatter.BASIC_ISO_DATE)
+                    .atStartOfDay(ZoneOffset.UTC)
+                    .toInstant()
+                return relativeTime(instant)
+            }
         }
-        metadataCache[id] = CachedMetadata(payload, now + METADATA_TTL_MS)
-        return payload
+        val timestamp = info.optLong("release_timestamp", 0).takeIf { it > 0 }
+            ?: info.optLong("timestamp", 0).takeIf { it > 0 }
+        return timestamp?.let { relativeTime(Instant.ofEpochSecond(it)) }
+    }
+
+    private fun bestYtDlpThumbnail(thumbnails: JSONArray?): String? {
+        if (thumbnails == null || thumbnails.length() == 0) return null
+        var bestUrl: String? = null
+        var bestWidth = -1
+        for (index in 0 until thumbnails.length()) {
+            val item = thumbnails.optJSONObject(index) ?: continue
+            val url = item.optString("url").takeIf { it.isNotBlank() } ?: continue
+            val width = item.optInt("width", 0)
+            if (width > bestWidth) {
+                bestWidth = width
+                bestUrl = url
+            }
+        }
+        return bestUrl
     }
 
     fun playlist(id: String): JSONObject {
@@ -1034,7 +1124,16 @@ ${representation(audio, "a${audio.itag}", id)}
     }
 
     fun invalidate(id: String) {
-        cache.remove(id)
+        cache.keys.removeIf { it == id || it.startsWith("$id:") }
+        metadataCache.remove(id)
+        YtDlpEngine.invalidate(id)
+    }
+
+    /** Called after the fallback engine updates so the next attempt uses it. */
+    fun onEngineUpdated() {
+        npFailures.set(0)
+        npCooldownUntil = 0L
+        cache.clear()
     }
 
     private fun prune(now: Long) {
@@ -1048,7 +1147,90 @@ ${representation(audio, "a${audio.itag}", id)}
         }
     }
 
-    private fun extract(id: String, audioId: String? = null): Resolved {
+    private fun extract(id: String, audioId: String? = null): Resolved = withFallback(
+        primary = { extractWithNewPipe(id, audioId) },
+        fallback = { extractWithYtDlp(id, audioId) },
+    )
+
+    /**
+     * Runs NewPipeExtractor first and yt-dlp second. Repeated primary failures
+     * open a short breaker so playback does not pay two extraction round trips
+     * for every video until NewPipe is healthy again; while open, yt-dlp goes
+     * first and NewPipe is still probed when it fails.
+     */
+    private inline fun <T> withFallback(primary: () -> T, fallback: () -> T): T {
+        if (System.currentTimeMillis() < npCooldownUntil) {
+            return try {
+                fallback()
+            } catch (fallbackError: Exception) {
+                try {
+                    primary().also { noteNewPipeHealthy() }
+                } catch (primaryError: Exception) {
+                    noteNewPipeFailure(primaryError)
+                    throw chooseExtractionError(primaryError, fallbackError)
+                }
+            }
+        }
+
+        val primaryError = try {
+            return primary().also { noteNewPipeHealthy() }
+        } catch (error: Exception) {
+            error
+        }
+
+        return try {
+            fallback().also {
+                noteNewPipeFailure(primaryError)
+                Log.w(TAG, "NewPipe failed; served by yt-dlp", primaryError)
+            }
+        } catch (fallbackError: Exception) {
+            noteNewPipeFailure(primaryError)
+            throw chooseExtractionError(primaryError, fallbackError)
+        }
+    }
+
+    private fun noteNewPipeHealthy() {
+        npFailures.set(0)
+        npCooldownUntil = 0L
+    }
+
+    private fun noteNewPipeFailure(error: Throwable) {
+        if (!shouldTripBreaker(error)) return
+        if (npFailures.incrementAndGet() >= NP_BREAKER_THRESHOLD) {
+            npCooldownUntil = System.currentTimeMillis() + NP_BREAKER_COOLDOWN_MS
+        }
+    }
+
+    /** A clean "video is gone" answer is not an extractor outage. */
+    private fun shouldTripBreaker(error: Throwable): Boolean {
+        if (error is NotFoundException) return false
+        if (error is StreamUnavailableException && error.status == 404) return false
+        return !isClearlyUnavailable(error.message.orEmpty())
+    }
+
+    private fun isClearlyUnavailable(message: String): Boolean =
+        message.contains("This video is not available", ignoreCase = true) ||
+            listOf(
+                "private video",
+                "video unavailable",
+                "has been removed",
+                "removed by the uploader",
+                "does not exist",
+                "not available in your country",
+            ).any { message.contains(it, ignoreCase = true) }
+
+    private fun chooseExtractionError(primary: Exception, fallback: Exception): Exception {
+        if (fallback is StreamUnavailableException) {
+            if (fallback.status == 503 || fallback.status == 404) return fallback
+            if (primary is NotFoundException) return primary
+            if (isClearlyUnavailable(primary.message.orEmpty())) return primary
+            return fallback
+        }
+        if (fallback is NotFoundException) return fallback
+        return primary
+    }
+
+    private fun extractWithNewPipe(id: String, audioId: String? = null): Resolved {
         val info = streamInfo(id)
         val duration = info.duration.takeIf { it > 0 }?.toLong()
 
@@ -1122,6 +1304,251 @@ ${representation(audio, "a${audio.itag}", id)}
             subtitles = subtitleSources(info),
             expiresAt = System.currentTimeMillis() + CACHE_TTL_MS,
         )
+    }
+
+    private data class YtAudioCandidate(
+        val format: JSONObject,
+        val language: String,
+        val original: Boolean,
+    )
+
+    private fun extractWithYtDlp(id: String, audioId: String? = null): Resolved {
+        val info = YtDlpEngine.info(id)
+        val duration = info.optDouble("duration", Double.NaN)
+            .takeIf { it.isFinite() && it > 0 }
+            ?.toLong()
+        val formats = info.optJSONArray("formats") ?: JSONArray()
+
+        val videoFormats = pickYtDlpVideoFormats(formats)
+        val audioChoices = pickYtDlpAudioChoices(formats)
+        val selectedAudio =
+            audioChoices.firstOrNull { it.format.optString("format_id") == audioId }
+                ?: audioChoices.firstOrNull()
+
+        var video = videoFormats.mapNotNull { format ->
+            runCatching { ytDlpTrack(format, duration, "video") }.getOrNull()
+        }
+        var audio = selectedAudio?.let { choice ->
+            runCatching { ytDlpTrack(choice.format, duration, "audio") }.getOrNull()
+        }
+        if (video.isEmpty() || audio == null) {
+            video = emptyList()
+            audio = null
+        }
+
+        val progressive = pickYtDlpProgressiveFormat(formats)?.let { format ->
+            Progressive(
+                itag = format.optString("format_id"),
+                url = format.optString("url"),
+                mimeType = "video/mp4",
+                height = format.optInt("height", 0).takeIf { it > 0 },
+            )
+        }
+
+        if (video.isEmpty() && progressive == null) {
+            val live = info.optBoolean("is_live", false) ||
+                info.optString("live_status") == "is_live"
+            throw StreamUnavailableException(
+                if (live) {
+                    "Live streams are not supported yet"
+                } else {
+                    "No playable stream was found for this video"
+                },
+            )
+        }
+
+        return Resolved(
+            id = id,
+            title = info.optString("title"),
+            durationSeconds = duration,
+            video = video,
+            audio = audio,
+            audioTracks = audioChoices.map {
+                AudioChoice(
+                    id = it.format.optString("format_id"),
+                    language = it.language,
+                    original = it.original,
+                )
+            },
+            audioIds = audioChoices.associate {
+                it.format.optString("format_id") to it.format.optString("url")
+            },
+            progressive = progressive,
+            subtitles = ytDlpSubtitleSources(info),
+            expiresAt = System.currentTimeMillis() + CACHE_TTL_MS,
+        )
+    }
+
+    private fun ytDlpFormats(formats: JSONArray): List<JSONObject> =
+        (0 until formats.length()).mapNotNull { formats.optJSONObject(it) }
+
+    private fun lower(format: JSONObject, key: String): String =
+        format.optString(key).trim().lowercase(Locale.ROOT)
+
+    private fun numberOrZero(format: JSONObject, key: String): Double =
+        format.optDouble(key, 0.0).takeIf { it.isFinite() } ?: 0.0
+
+    private fun pickYtDlpVideoFormats(formats: JSONArray): List<JSONObject> {
+        val candidates = ytDlpFormats(formats).filter { format ->
+            val height = format.optInt("height", 0)
+            val protocol = format.optString("protocol").trim().lowercase(Locale.ROOT)
+            val acodec = lower(format, "acodec")
+            format.optString("url").isNotBlank() &&
+                format.optString("format_id").isNotBlank() &&
+                height in 1..1080 &&
+                (protocol.isBlank() || protocol == "https") &&
+                lower(format, "ext") == "mp4" &&
+                lower(format, "vcodec").startsWith("avc1") &&
+                (acodec.isBlank() || acodec == "none")
+        }
+        return candidates
+            .groupBy { it.optInt("height", 0) }
+            .values
+            .mapNotNull { group ->
+                group.maxByOrNull { numberOrZero(it, "tbr") }
+            }
+            .sortedByDescending { it.optInt("height", 0) }
+            .take(4)
+    }
+
+    private fun pickYtDlpAudioChoices(formats: JSONArray): List<YtAudioCandidate> {
+        val candidates = ytDlpFormats(formats).filter { format ->
+            val acodec = lower(format, "acodec")
+            val vcodec = lower(format, "vcodec")
+            format.optString("url").isNotBlank() &&
+                format.optString("format_id").isNotBlank() &&
+                lower(format, "ext") == "m4a" &&
+                acodec.startsWith("mp4a") &&
+                (vcodec.isBlank() || vcodec == "none")
+        }
+
+        val byLanguage = LinkedHashMap<String, YtAudioCandidate>()
+        for (format in candidates) {
+            val language = format.optString("language").trim().ifEmpty { "und" }
+            val note = format.optString("format_note")
+            val original = note.contains("original", ignoreCase = true)
+            val existing = byLanguage[language]
+            if (existing == null) {
+                byLanguage[language] = YtAudioCandidate(format, language, original)
+                continue
+            }
+            val keepOriginal = existing.original || original
+            val currentTbr = numberOrZero(existing.format, "tbr")
+            val candidateTbr = numberOrZero(format, "tbr")
+            val currentDrc = existing.format.optString("format_note").contains("drc", ignoreCase = true)
+            val candidateDrc = note.contains("drc", ignoreCase = true)
+            val better = candidateTbr > currentTbr ||
+                (candidateTbr == currentTbr && currentDrc && !candidateDrc)
+            if (better) {
+                byLanguage[language] = YtAudioCandidate(format, language, keepOriginal)
+            } else if (keepOriginal && !existing.original) {
+                byLanguage[language] = existing.copy(original = true)
+            }
+        }
+        return byLanguage.values.sortedWith(
+            compareByDescending<YtAudioCandidate> { it.original }.thenBy { it.language },
+        )
+    }
+
+    private fun pickYtDlpProgressiveFormat(formats: JSONArray): JSONObject? {
+        val usable = ytDlpFormats(formats).filter { format ->
+            val protocol = format.optString("protocol").trim().lowercase(Locale.ROOT)
+            val acodec = lower(format, "acodec")
+            val vcodec = lower(format, "vcodec")
+            format.optString("url").isNotBlank() &&
+                format.optString("format_id").isNotBlank() &&
+                (protocol.isBlank() || protocol == "https") &&
+                lower(format, "ext") == "mp4" &&
+                acodec.isNotBlank() && acodec != "none" &&
+                vcodec.isNotBlank() && vcodec != "none"
+        }
+        return usable.firstOrNull { it.optString("format_id") == "22" }
+            ?: usable.firstOrNull { it.optString("format_id") == "18" }
+            ?: usable.maxByOrNull { it.optInt("height", 0) }
+    }
+
+    private fun ytDlpTrack(format: JSONObject, durationSeconds: Long?, kind: String): Track? {
+        val url = format.optString("url").takeIf { it.isNotBlank() } ?: return null
+        val (initRange, indexRange) = fetchRanges(url) ?: return null
+        val tbr = numberOrZero(format, "tbr")
+        val bytes = format.optLong("filesize", 0).takeIf { it > 0 }
+            ?: format.optLong("filesize_approx", 0)
+        val estimated = when {
+            tbr > 0 -> Math.round(tbr * 1000.0)
+            bytes > 0 && durationSeconds != null && durationSeconds > 0 ->
+                Math.round(bytes * 8.0 / durationSeconds)
+            else -> 1L
+        }
+        val fps = numberOrZero(format, "fps").takeIf { it > 0 }?.let { Math.round(it).toInt() }
+
+        return Track(
+            itag = format.optString("format_id"),
+            url = url,
+            mimeType = if (kind == "video") "video/mp4" else "audio/mp4",
+            codecs = if (kind == "video") {
+                format.optString("vcodec").takeIf { it.isNotBlank() } ?: "avc1.4D401F"
+            } else {
+                format.optString("acodec").takeIf { it.isNotBlank() } ?: "mp4a.40.2"
+            },
+            height = format.optInt("height", 0).takeIf { it > 0 },
+            width = format.optInt("width", 0).takeIf { it > 0 },
+            fps = fps,
+            bandwidth = estimated.coerceAtLeast(1L).toInt(),
+            asr = format.optInt("asr", 0).takeIf { it > 0 },
+            initRange = initRange,
+            indexRange = indexRange,
+        )
+    }
+
+    private fun ytDlpSubtitleSources(info: JSONObject): List<Subtitle> {
+        val seen = HashSet<String>()
+
+        fun collect(source: JSONObject?, automatic: Boolean): List<Subtitle> {
+            if (source == null) return emptyList()
+            val tracks = ArrayList<Subtitle>()
+            val keys = source.keys()
+            while (keys.hasNext()) {
+                val code = keys.next()
+                if (code == "live_chat" || code.endsWith("-orig") || code in seen) continue
+                if (!SUBTITLE_LANGUAGE.matches(code)) continue
+                val variants = source.optJSONArray(code) ?: continue
+
+                var chosen: JSONObject? = null
+                var chosenRank = Int.MAX_VALUE
+                for (index in 0 until variants.length()) {
+                    val variant = variants.optJSONObject(index) ?: continue
+                    val url = variant.optString("url")
+                    if (url.isBlank() || HLS_CAPTION_URL.containsMatchIn(url)) continue
+                    val rank = when (lower(variant, "ext")) {
+                        "vtt" -> 0
+                        "json3" -> 1
+                        else -> 2
+                    }
+                    if (rank < chosenRank) {
+                        chosen = variant
+                        chosenRank = rank
+                    }
+                }
+                val url = chosen?.optString("url")?.takeIf { it.isNotBlank() } ?: continue
+                seen.add(code)
+                val label = chosen.optString("name").takeIf { it.isNotBlank() } ?: code
+                tracks.add(
+                    Subtitle(
+                        language = code,
+                        label = label,
+                        url = url,
+                        ext = chosen.optString("ext").ifBlank { "vtt" },
+                        automatic = automatic,
+                    ),
+                )
+            }
+            return tracks
+        }
+
+        val manual = collect(info.optJSONObject("subtitles"), false)
+        val automatic = collect(info.optJSONObject("automatic_captions"), true)
+            .sortedBy { it.label.lowercase(Locale.ROOT) }
+        return (manual + automatic).take(400)
     }
 
     private data class AudioCandidate(val stream: AudioStream, val language: String, val original: Boolean)

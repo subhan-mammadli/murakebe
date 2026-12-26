@@ -74,6 +74,14 @@
   gets account code; only Kids' blocked keywords may leave the device, and that
   is disclosed separately. Rejected: ADB/Device Owner, AppLock/settings
   locking, screen pinning.
+- Android extraction is a three-tier stack: NewPipeExtractor (primary) →
+  yt-dlp via in-APK Python + QuickJS (`youtubedl-android:library:0.18.1`,
+  GPL-3.0, only the yt-dlp zipapp + its EJS scripts auto-update from the
+  official GitHub release; NewPipe failures after 2 non-"gone" errors open a
+  10-minute circuit breaker) → ID-only "Reklamlı izle" YouTube iframe. The
+  iframe fallback needs only the video id, so it works even when metadata
+  extraction fails; filtered videos never get an ad path. APK size growth
+  (~+18–20 MB for arm64-v8a + x86_64) was explicitly accepted by the owner.
 - In the Kids Android flavor the native server is the authority: it ignores
   rule headers from the web layer and serves content only after a successful
   device-config fetch. The web layer shows a pairing/locked gate until then,

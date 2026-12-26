@@ -1,4 +1,3 @@
-import type { Video } from '@murakebe/shared';
 import { RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,8 +79,10 @@ function loadYouTubeApi(): Promise<YouTubeNamespace> {
 }
 
 interface AdPlayerProps {
-  video: Video;
-  /** Called once when the embed cannot play; the page switches to clean mode. */
+  /** The YouTube id is all the embed needs; metadata extraction is optional. */
+  videoId: string;
+  durationSeconds?: number | null;
+  /** Called once when the embed cannot play, so the viewer can try clean mode. */
   onFallback: () => void;
 }
 
@@ -89,9 +90,10 @@ interface AdPlayerProps {
  * The ad-supported path: YouTube's own embedded player, with no custom quality,
  * subtitle or download controls around it. Anything unexpected — a blocked
  * embed, a removed video, a script that never loads — hands control back to the
- * clean player instead of leaving a black rectangle.
+ * clean player instead of leaving a black rectangle. It works from the video
+ * id alone, so it stays available even when metadata extraction fails.
  */
-export function AdPlayer({ video, onFallback }: AdPlayerProps) {
+export function AdPlayer({ videoId, durationSeconds = null, onFallback }: AdPlayerProps) {
   const { t } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
@@ -102,7 +104,7 @@ export function AdPlayer({ video, onFallback }: AdPlayerProps) {
   onFallbackRef.current = onFallback;
 
   const [ready, setReady] = useState(false);
-  const [resumeFrom] = useState(() => resumePosition(video.id));
+  const [resumeFrom] = useState(() => resumePosition(videoId));
   const [showResume, setShowResume] = useState(() => resumeFrom != null);
 
   const fail = useCallback(() => {
@@ -125,9 +127,10 @@ export function AdPlayer({ video, onFallback }: AdPlayerProps) {
     const persist = () => {
       const player = playerRef.current;
       if (!player || !startedRef.current) return;
-      const duration = player.getDuration();
-      if (Number.isFinite(duration) && duration > 0) {
-        saveProgress(video.id, player.getCurrentTime(), duration);
+      const reported = player.getDuration();
+      const duration = Number.isFinite(reported) && reported > 0 ? reported : durationSeconds;
+      if (duration != null && duration > 0) {
+        saveProgress(videoId, player.getCurrentTime(), duration);
       }
     };
 
@@ -140,7 +143,7 @@ export function AdPlayer({ video, onFallback }: AdPlayerProps) {
         if (cancelled || !hostRef.current) return;
 
         playerRef.current = new YT.Player(hostRef.current, {
-          videoId: video.id,
+          videoId,
           width: '100%',
           height: '100%',
           host: 'https://www.youtube-nocookie.com',
@@ -196,13 +199,13 @@ export function AdPlayer({ video, onFallback }: AdPlayerProps) {
       playerRef.current?.destroy();
       playerRef.current = null;
     };
-  }, [video.id, resumeFrom, fail]);
+  }, [videoId, durationSeconds, resumeFrom, fail]);
 
   const restart = () => {
     playerRef.current?.seekTo(0, true);
     startedRef.current = true;
     setShowResume(false);
-    saveProgress(video.id, 0, video.durationSeconds);
+    saveProgress(videoId, 0, durationSeconds);
   };
 
   return (

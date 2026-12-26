@@ -117,16 +117,74 @@ export function WatchPage() {
           onClean={() => setMode('clean')}
           onAds={() => setMode('ads')}
         />
+      ) : videoQuery.isError ? (
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            aspectRatio: '16 / 9',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 16,
+            padding: '0 24px',
+            textAlign: 'center',
+            background: '#090E17',
+          }}
+        >
+          <MurakebeLogo size={48} />
+          <p
+            style={{ margin: 0, maxWidth: '36ch', fontSize: 13, lineHeight: 1.6, color: '#A6B4C9' }}
+          >
+            {translateError(t, videoQuery.error)}
+          </p>
+          <p
+            style={{
+              margin: 0,
+              maxWidth: '34ch',
+              fontSize: 11.5,
+              lineHeight: 1.6,
+              color: '#8B9BB4',
+            }}
+          >
+            {t('watch.adsFallbackHint')}
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => void videoQuery.refetch()}
+              className="nisbet-btn nisbet-btn--secondary"
+            >
+              <span>{t('common.tryAgain')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAdFallback(false);
+                setMode('ads');
+              }}
+              className="nisbet-btn nisbet-btn--primary"
+            >
+              {t('watch.switchToAds')}
+            </button>
+          </div>
+        </div>
       ) : (
         <TheaterLoading label={t('watch.preparing')} />
       )
-    ) : mode === 'ads' && video ? (
+    ) : mode === 'ads' ? (
       <AdPlayer
-        key={`ads-${video.id}`}
-        video={video}
+        key={`ads-${id}`}
+        videoId={id}
+        durationSeconds={video?.durationSeconds ?? null}
         onFallback={() => {
-          setAdFallback(true);
-          setMode('clean');
+          if (video) {
+            setAdFallback(true);
+            setMode('clean');
+          } else {
+            setAdFallback(false);
+            setMode('ask');
+          }
         }}
       />
     ) : video && streamQuery.data ? (
@@ -244,19 +302,31 @@ export function WatchPage() {
               </button>
             }
           />
-        ) : notFound ? (
+        ) : notFound && mode !== 'ads' ? (
           <Notice
             eyebrow={t('watch.unavailableEyebrow')}
             title={t('watch.goneTitle')}
             message={t('watch.goneMessage')}
             action={
-              <button
-                type="button"
-                className="nisbet-btn nisbet-btn--primary"
-                onClick={() => navigate('/')}
-              >
-                {t('common.backToNiche')}
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  className="nisbet-btn nisbet-btn--secondary"
+                  onClick={() => {
+                    setAdFallback(false);
+                    setMode('ads');
+                  }}
+                >
+                  {t('watch.switchToAds')}
+                </button>
+                <button
+                  type="button"
+                  className="nisbet-btn nisbet-btn--primary"
+                  onClick={() => navigate('/')}
+                >
+                  {t('common.backToNiche')}
+                </button>
+              </div>
             }
           />
         ) : (

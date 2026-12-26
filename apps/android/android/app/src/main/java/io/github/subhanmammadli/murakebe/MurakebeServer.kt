@@ -26,6 +26,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         }
 
         val segments = (session.uri ?: "/").trim('/').split('/').filter { it.isNotEmpty() }
+        val isToolUpdate = method == Method.POST && segments == listOf("api", "tools", "ytdlp", "update")
 
         // The Kids edition never trusts rules sent by the web layer: it only
         // serves requests after the family config has been fetched and verified.
@@ -37,11 +38,17 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
         return try {
             when {
-                method != Method.GET && method != Method.HEAD ->
+                method != Method.GET && method != Method.HEAD && !isToolUpdate ->
                     withCors(apiError(405, "method_not_allowed", "Method not allowed"))
 
                 segments == listOf("api", "health") ->
                     withCors(json(200, health()))
+
+                segments == listOf("api", "tools") ->
+                    withCors(json(200, tools()))
+
+                isToolUpdate ->
+                    withCors(updateYtDlp())
 
                 segments == listOf("api", "resolve") ->
                     withCors(resolve(session))
@@ -134,7 +141,29 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         JSONObject()
             .put("ok", true)
             .put("version", VERSION)
-            .put("ytDlp", JSONObject.NULL)
+            // Never block startup health on first-run Python unpacking.
+            .put("ytDlp", YtDlpEngine.versionOrNull() ?: JSONObject.NULL)
+
+    private fun tools(): JSONObject =
+        JSONObject()
+            .put("ytDlp", YtDlpEngine.version() ?: JSONObject.NULL)
+            // ffmpeg-kit-audio is compiled into the app for MP3 exports.
+            .put("ffmpeg", true)
+
+    private fun updateYtDlp(): Response = try {
+        val result = YtDlpEngine.updateNow()
+        json(
+            200,
+            JSONObject()
+                .put("before", result.before ?: JSONObject.NULL)
+                .put("after", result.after ?: JSONObject.NULL)
+                .put("updated", result.updated)
+                .put("message", result.message),
+        )
+    } catch (error: Exception) {
+        Log.w(TAG, "yt-dlp update failed", error)
+        apiError(502, "update_failed", "yt-dlp could not be updated on this device.")
+    }
 
     /** Expands short TikTok/Instagram share links so the single-post embed can open. */
     private fun resolve(session: IHTTPSession): Response {
@@ -707,7 +736,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
     private fun withCors(response: Response): Response {
         response.addHeader("Access-Control-Allow-Origin", "*")
-        response.addHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+        response.addHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
         response.addHeader(
             "Access-Control-Allow-Headers",
             "Range, Content-Type, Accept, ${Blocking.BLOCK_RULES_HEADER}, " +
@@ -729,7 +758,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
     companion object {
         private const val TAG = "MurakebeServer"
-        private const val VERSION = "0.1.0"
+        private val VERSION = BuildConfig.VERSION_NAME
         private const val JSON_MIME = "application/json; charset=utf-8"
         private const val DASH_MIME = "application/dash+xml; charset=utf-8"
         private const val VTT_MIME = "text/vtt; charset=utf-8"

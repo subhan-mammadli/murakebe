@@ -7,6 +7,18 @@ export const tr = {
       'murakebe — sakin, yerel öncelikli bir video arama uygulaması. Akış yok. Gürültü yok.',
     tagline: 'Bakmak ile görmek arasında.',
   },
+  onboarding: {
+    eyebrow: 'İlk kurulum',
+    title: 'Size nasıl hitap edelim?',
+    description: 'Kendinize bir görünen ad seçin. Bu cihazda kalır.',
+    label: 'Kullanıcı adı',
+    placeholder: 'Adınız',
+    continue: 'Devam et',
+    save: 'Kaydet ve devam et',
+    skip: 'Atla',
+    privacyNote:
+      'Adınız anonim kullanım sayacına yalnızca bir ad girdiyseniz ve sayaç açıksa eklenir. Sayacı Ayarlar’dan kapatabilirsiniz.',
+  },
   common: {
     back: 'Geri dön',
     home: 'murakebe ana sayfa',
@@ -319,20 +331,21 @@ export const tr = {
     privacySection: 'Gizlilik',
     telemetryLabel: 'Anonim kullanım sayacı',
     telemetryDescription:
-      'Günde tek istek: rastgele kurulum kimliği, platform, uygulama sürümü ve dil. Ülke bağlantıdan kenarda çıkarılır; IP adresiniz hiçbir yerde saklanmaz. Arama, video ve geçmiş gönderilmez.',
+      'Günde tek istek: rastgele kurulum kimliği, platform, uygulama sürümü, dil ve ilk kurulumda girdiğiniz kullanıcı adı. Ülke bağlantıdan kenarda çıkarılır; IP adresiniz hiçbir yerde saklanmaz. Arama, video ve geçmiş gönderilmez.',
     telemetryOn: 'Açık',
     telemetryOff: 'Kapalı',
     telemetryPayload: 'Tam olarak ne gönderiliyor?',
     telemetryPayloadNote:
-      'Gönderilen isteğin tamamı bu. Ülke kodunu sunucu ekler ve yanında IP adresi tutmaz.',
+      'Gönderilen isteğin tamamı bu. Kullanıcı adı yalnızca bir ad girdiyseniz ve sayaç açıksa görünür. Ülke kodunu sunucu ekler ve yanında IP adresi tutmaz.',
     telemetryLastSent: 'Son gönderim',
     telemetryNever: 'henüz yok',
     telemetryReset: 'Yeni kurulum kimliği',
-    telemetryResetNote: 'Sayaç kimliğini sıfırlar; sonraki istekler yeni kurulum gibi görünür.',
+    telemetryResetNote:
+      'Sayaç kimliğini sıfırlar ve kayıtlı kullanıcı adını temizler; sonraki istekler yeni kurulum gibi görünür.',
     telemetryResetConfirm: 'Sayaç kimliği yenilensin mi?',
     telemetryResetConfirmAction: 'Yenile',
     telemetryResetDone:
-      'Yeni kurulum kimliği oluşturuldu; sonraki istek yeni kurulum gibi görünecek.',
+      'Yeni kurulum kimliği oluşturuldu ve kullanıcı adı temizlendi; sonraki istek yeni kurulum gibi görünecek.',
     stateOn: 'Açık',
     stateOff: 'Kapalı',
     aboutSection: 'Hakkında',

@@ -1,3 +1,77 @@
+# Handoff — start every new session here
+
+## 0.1.7 in progress — first-run username onboarding + private admin panel (2026-12-26)
+
+- Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
+  later session). Third 0.1.7 slice, after hybrid extraction (`d92d71e`) and
+  Android runtime fixes (`684891d`).
+- **First-run username onboarding**: new `lib/username.ts` stores
+  `murakebe-username` `{ version, asked, name }` (normalised: controls removed,
+  whitespace collapsed, max 32 code points) and `UsernameOnboarding.tsx` is a
+  one-time `<dialog class="username-dialog">` mounted in `App` (hidden in Kids
+  edition). It has no "optional" label and never blocks: empty field shows
+  "Continue" (or "Devam et"), typing shows "Skip" + "Save and continue",
+  Escape/backdrop/close all mark `asked: true` forever. TR/EN copy in
+  `onboarding.*`; NISBET chamfered `.nisbet-modal`, safe-area-fit, 44px touch
+  buttons/input. First-launch telemetry ping is delayed in `App` until
+  `username.asked`, so the chosen name travels with the first ping.
+- **Telemetry payload**: `telemetryPayload()` adds `username` only when the
+  counter is enabled AND a non-empty name is stored; `sendPingIfDue` is
+  unchanged otherwise. Settings Privacy preview shows the username only while
+  it would be sent; copy updated (`settings.telemetryDescription`,
+  `telemetryPayloadNote`, `telemetryResetNote/Done`). `resetInstallId()` now
+  also clears the saved name (keeps `asked: true`) so a "new install" does not
+  keep sending the old display name. Privacy docs updated in `PRIVACY.md`,
+  `README.md`, `README.tr.md`, `docs/privacy.html` (TR/EN).
+- **Private owner panel** (`apps/telemetry/src/index.js`): `POST /v1/ping`
+  accepts optional `username` (validated server-side: string, no C0/C1
+  controls, max 32 code points, trimmed/collapsed; rejects bad types/length
+  with `bad_username`), stored in new nullable `pings.username`; same-day
+  upsert fills the name once known (`COALESCE(username, excluded.username)`)
+  while preserving the day's first row. New aggregates: `totals.named`
+  (distinct named installs, 30d) and `usernames` (name + distinct installs,
+  30d, max 100). `/admin` is a server-rendered NISBET-style panel (no JS,
+  restrictive CSP, inline CSS only): login with `ADMIN_PASSWORD` (min 12
+  chars) verified in constant time over SHA-256 hashes, signed session cookie
+  `murakebe_admin=<exp>.<hmac>` (HMAC-SHA256 via `SESSION_SECRET` min 16
+  chars; `HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`, `Secure` on
+  https), 12h expiry, `POST /admin/logout` clears it, fail-closed 503 page
+  when secrets are missing. `/admin` shows cards, daily bars, Countries,
+  Usernames, Platforms, Versions, Languages tables (all HTML-escaped) and a
+  JSON link. **Query tokens removed everywhere**: `/v1/stats` accepts only
+  the admin cookie or `Authorization: Bearer STATS_TOKEN` (header only);
+  legacy `/stats` redirects 302 to `/admin`; `GET /admin/login` redirects to
+  `/admin`. New tests `apps/telemetry/src/worker.test.js` (7 pass) plus
+  `apps/telemetry/package.json` (`pnpm test` now runs it).
+- **Schema/migration**: `schema.sql` adds nullable `username TEXT` + index
+  `idx_pings_username (day, username)`; existing D1 databases need
+  `apps/telemetry/migrations/0002-username.sql` (`ALTER TABLE ...` + index)
+  before deploying this Worker. `wrangler.toml` secret comments updated.
+  Deployment (not done here; no wrangler/Credentials in this environment):
+  run migration, `wrangler secret put ADMIN_PASSWORD` and `SESSION_SECRET`
+  (optional `STATS_TOKEN`), then `wrangler deploy`; panel at `/admin`. Old
+  0.1.6 worker + new client is compatible (unknown JSON field ignored, body
+  stays under 512 bytes).
+- **Verified here**: `pnpm typecheck`; `pnpm test` (web 34 + kids + telemetry
+  7); `biome check apps/web/src apps/web/package.json apps/telemetry` (92
+  files clean); web build; `scripts/smoke.sh`. Electron probes (fresh session,
+  telemetry network stubbed in preload to capture the body): first-launch
+  dialog open, no "optional/opsiyonel" word, 44px buttons; empty Continue
+  stores `{asked:true,name:''}`, first ping body has no `username`, reload
+  never prompts and sends no second ping; typing shows Skip + Save, save
+  stores `Deniz` and first ping carries `"username":"Deniz"`, reload never
+  prompts; Settings preview shows username only with counter On, hides it
+  Off, reset clears name and keeps asked; TR 320px (safe insets 32/20/8/8)
+  dialog within viewport, no overflow, Escape dismisses once.
+- **Not yet done for 0.1.7**: signed live web bundle + update manifest/canary
+  automation, Today/Words/site redesigns, release cut (bump 0.1.7 /
+  versionCode 8, build/publish, update version strings in privacy page),
+  worker deploy + D1 migration, Cloudflare Access optional later if a custom
+  domain exists (current password+cookie gate stands alone). Real Android
+  device test still pending for both earlier slices and the new onboarding.
+  `.github/workflows/*` still cannot be pushed; staged copy at
+  `docs/ci/android.yml`.
+
 ## 0.1.7 in progress — Android runtime fixes slice (2026-12-26)
 
 - Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a

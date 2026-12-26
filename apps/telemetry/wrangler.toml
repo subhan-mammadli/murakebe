@@ -20,6 +20,9 @@ database_id = "3f0d8579-7502-4744-9739-59da9d7259d8"
 
 [vars]
 # Endpoint: https://murakebe-telemetry.murakebe.workers.dev
+# Owner panel: https://murakebe-telemetry.murakebe.workers.dev/admin
 # Secrets (set with `wrangler secret put`, never committed):
-#   PING_SECRET  HMAC key for install ids
-#   STATS_TOKEN  bearer token for /stats and /v1/stats
+#   PING_SECRET     HMAC key for install ids
+#   ADMIN_PASSWORD  owner password for /admin (12+ characters)
+#   SESSION_SECRET  HMAC key for the HttpOnly admin session cookie (16+ characters)
+#   STATS_TOKEN     optional bearer token for GET /v1/stats (header only, never in a URL)

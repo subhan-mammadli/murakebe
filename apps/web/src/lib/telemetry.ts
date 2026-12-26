@@ -2,13 +2,15 @@ import { Capacitor } from '@capacitor/core';
 import { useSyncExternalStore } from 'react';
 
 import { readStored } from '@/lib/storage';
+import { clearUsernameName, normalizeUsername, usernameSnapshot } from '@/lib/username';
 
 /**
  * The counter.
  *
  * What leaves the device: a random install id, the platform, the app version,
- * the language and nothing else. The server derives the country from the
- * request at Cloudflare's edge and never stores the IP address. No search
+ * the language and, only when the counter is on and the user entered one, the
+ * display name chosen at first launch. The server derives the country from
+ * the request at Cloudflare's edge and never stores the IP address. No search
  * terms, no video ids, no watch history, ever.
  *
  * It is on by default and can be switched off in Settings. One request per
@@ -34,6 +36,7 @@ export interface TelemetryPayload {
   platform: string;
   version: string;
   locale: string;
+  username?: string;
 }
 
 function newInstallId(): string {
@@ -142,14 +145,23 @@ function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** Exactly what a ping would contain right now; also used by the settings view. */
+/**
+ * Exactly what a ping would contain right now; also used by the settings view.
+ * The username is added only while the counter is enabled and a name was
+ * entered, so turning the counter off never sends it.
+ */
 export function telemetryPayload(state: TelemetryState = snapshot()): TelemetryPayload {
-  return {
+  const payload: TelemetryPayload = {
     install: state.install,
     platform: platform(),
     version: __APP_VERSION__,
     locale: locale(),
   };
+  if (state.enabled) {
+    const name = normalizeUsername(usernameSnapshot().name);
+    if (name) payload.username = name;
+  }
+  return payload;
 }
 
 export function setTelemetryEnabled(enabled: boolean): void {
@@ -159,6 +171,8 @@ export function setTelemetryEnabled(enabled: boolean): void {
 
 export function resetInstallId(): void {
   persist({ ...snapshot(), install: newInstallId(), lastPing: null });
+  // A "new install" must not keep sending the old display name either.
+  clearUsernameName();
   emit();
 }
 

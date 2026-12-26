@@ -3,12 +3,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { DeepLinkHandler } from '@/components/DeepLinkHandler';
 import { KidsGate } from '@/components/KidsGate';
+import { UsernameOnboarding } from '@/components/UsernameOnboarding';
 import { useKids } from '@/lib/kids';
 import { isKidsEdition } from '@/lib/native';
 import { refreshCatalog } from '@/lib/spiritual';
 import { purgeRetiredSearchHistory } from '@/lib/storage';
 import { ensureToday } from '@/lib/tasks';
 import { sendPingIfDue } from '@/lib/telemetry';
+import { useUsername } from '@/lib/username';
 import { ChannelPage } from '@/pages/ChannelPage';
 import { ExternalPage } from '@/pages/ExternalPage';
 import { HistoryPage } from '@/pages/HistoryPage';
@@ -25,13 +27,19 @@ import { WordsPage } from '@/pages/WordsPage';
 
 export function App() {
   const kids = useKids();
+  const username = useUsername();
 
   useEffect(() => {
     purgeRetiredSearchHistory();
-    if (!isKidsEdition()) void sendPingIfDue();
     ensureToday();
     void refreshCatalog();
   }, []);
+
+  // The first ping waits for the one-time name prompt so the chosen name can
+  // travel with it when the counter is on. Kids edition never pings.
+  useEffect(() => {
+    if (!isKidsEdition() && username.asked) void sendPingIfDue();
+  }, [username.asked]);
 
   if (kids.active && kids.phase !== 'ready') {
     return <KidsGate />;
@@ -40,6 +48,7 @@ export function App() {
   return (
     <>
       <DeepLinkHandler />
+      <UsernameOnboarding />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/results" element={<ResultsPage />} />

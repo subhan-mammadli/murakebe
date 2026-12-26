@@ -119,3 +119,23 @@
   `minmax(0, 1fr)` and `.nisbet-field`/`.nisbet-input` use `min-width: 0`, so
   implicit `auto` grid/flex tracks cannot grow to form min-content and clip
   Settings cards on 320px screens or large font scales.
+
+- First-launch username: stored locally under `murakebe-username` with an
+  `asked` flag so the prompt appears once (including once for installs
+  upgrading past 0.1.6) and never blocks — empty/Skip/Escape all close it for
+  good; Kids edition hides it. Telemetry includes `username` only when the
+  counter is enabled and the name is non-empty; the first ping is deferred
+  until onboarding is answered. Resetting the counter id also clears the name.
+- Telemetry Worker admin: owner-only `/admin` uses a strong password
+  (`ADMIN_PASSWORD`, min 12) verified via SHA-256 constant-time comparison and
+  a 12h HMAC-signed `HttpOnly; SameSite=Strict; Secure` cookie keyed by
+  `SESSION_SECRET`; no access token is accepted in query strings
+  (`/v1/stats` takes the cookie or an `Authorization: Bearer STATS_TOKEN`
+  header only; legacy `/stats` redirects to `/admin`). Missing secrets fail
+  closed with a setup page. The panel is dependency-free, server-rendered HTML
+  with a restrictive CSP. Cloudflare Access remains an optional outer layer
+  only if a custom domain is added later.
+- Usernames are stored on the daily `pings` row (nullable, 90-day retention,
+  same-day upsert `COALESCE(username, excluded.username)`), so the panel lists
+  usernames with install counts through the same retention rule as everything
+  else and HTML-escapes every cell.

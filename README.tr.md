@@ -358,7 +358,8 @@ murakebe'de hesap yok, akış yok ve kim olduğunu bilen bir sunucu yok. Aramala
 videolar, kanallar, indirmeler ve izleme geçmişi yalnızca cihazda saklanır.
 
 Ana uygulamadaki tek istisna anonim kullanım sayacıdır: **günde bir istek**;
-rastgele kurulum kimliği, platform, sürüm ve dil gönderilir. Ülke Cloudflare'in
+rastgele kurulum kimliği, platform, sürüm, dil ve yalnızca ilk açılışta bir ad
+girdiyseniz ve sayaç açıksa görünen adınız gönderilir. Ülke Cloudflare'in
 kenarında çözülür ve iki harfli kod olarak saklanır; IP adresi hiç okunmaz,
 saklanmaz veya loglanmaz ve kurulum kimliği veritabanına ulaşmadan önce hash'lenir.
 Varsayılan açıktır; Ayarlar → Gizlilik'te kapatma anahtarı ve tam yükün canlı

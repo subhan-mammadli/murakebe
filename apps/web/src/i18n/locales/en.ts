@@ -9,6 +9,18 @@ export const en = {
     description: 'murakebe — a quiet, local-first video search app. No feed. No noise.',
     tagline: 'Between looking and seeing.',
   },
+  onboarding: {
+    eyebrow: 'First run',
+    title: 'What should we call you?',
+    description: 'Choose a display name for yourself. It stays on this device.',
+    label: 'Username',
+    placeholder: 'Your name',
+    continue: 'Continue',
+    save: 'Save and continue',
+    skip: 'Skip',
+    privacyNote:
+      'Your name is added to the anonymous usage counter only when you entered one and the counter is on. The counter can be switched off in Settings.',
+  },
   common: {
     back: 'Go back',
     home: 'murakebe home',
@@ -320,19 +332,21 @@ export const en = {
     privacySection: 'Privacy',
     telemetryLabel: 'Anonymous usage counter',
     telemetryDescription:
-      'One request a day carrying a random install id, the platform, the app version and the language. The country is derived from the connection at the edge; your IP address is stored nowhere. No searches, no videos, no history.',
+      'One request a day carrying a random install id, the platform, the app version, the language and the username you entered at first run. The country is derived from the connection at the edge; your IP address is stored nowhere. No searches, no videos, no history.',
     telemetryOn: 'On',
     telemetryOff: 'Off',
     telemetryPayload: 'What exactly is sent?',
     telemetryPayloadNote:
-      'That is the whole request body. The server adds the country code and keeps no IP address alongside it.',
+      'That is the whole request body. The username appears only when you entered one and the counter is on. The server adds the country code and keeps no IP address alongside it.',
     telemetryLastSent: 'Last sent',
     telemetryNever: 'not yet',
     telemetryReset: 'New install id',
-    telemetryResetNote: 'Resets the counter id, so later requests look like a fresh install.',
+    telemetryResetNote:
+      'Resets the counter id and clears the saved username, so later requests look like a fresh install.',
     telemetryResetConfirm: 'Reset the counter id?',
     telemetryResetConfirmAction: 'Reset',
-    telemetryResetDone: 'New install id created; the next request looks like a fresh install.',
+    telemetryResetDone:
+      'New install id created and username cleared; the next request looks like a fresh install.',
     stateOn: 'On',
     stateOff: 'Off',
     aboutSection: 'About',

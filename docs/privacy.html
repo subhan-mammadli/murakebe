@@ -64,13 +64,16 @@
           <p class="lead">
             <span class="tr">
               murakebe'de hesap yok, akış yok, öneri yok. Arama terimlerin, izlediğin videolar,
-              kanallar, indirmeler ve izleme geçmişin cihazından çıkmaz. Tek istisna aşağıdaki
+              kanallar, indirmeler ve izleme geçmişin cihazından çıkmaz. Uygulamadan çıkabilen tek
+              serbest metin, ilk açılışta yazmayı seçtiğin görünen addır. Tek istisna aşağıdaki
               anonim kullanım sayacıdır ve bu sayfa onu tamamen anlatır.
             </span>
             <span class="en">
               murakebe has no account, no feed, no recommendations. Your search terms, watched
-              videos, channels, downloads and watch history never leave your device. The one
-              exception is the anonymous usage counter below, and this page describes it in full.
+              videos, channels, downloads and watch history never leave your device. The only free
+              text that can ever leave the app is a display name if you choose to type one on first
+              launch. The one exception is the anonymous usage counter below, and this page
+              describes it in full.
             </span>
           </p>
 
@@ -95,7 +98,8 @@
   <span class="k">"install"</span>: "4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e",
   <span class="k">"platform"</span>: "android",
   <span class="k">"version"</span>: "0.1.6",
-  <span class="k">"locale"</span>: "tr"
+  <span class="k">"locale"</span>: "tr",
+  <span class="k">"username"</span>: "deniz"   <span class="c">// boş bırakıldıysa veya sayaç kapalıysa hiç yok · omitted if empty or counter off</span>
 }
 
 <span class="c">// sunucunun eklediği tek alan · the only field the server adds</span>
@@ -117,6 +121,10 @@
             <li>
               <span class="tr"><strong>locale</strong> — arayüz dili.</span>
               <span class="en"><strong>locale</strong> — the interface language.</span>
+            </li>
+            <li>
+              <span class="tr"><strong>username</strong> — ilk açılışta seçtiğin görünen ad; yalnızca bir ad girdiysen ve sayaç açıksa gönderilir. Günlük satırla birlikte en fazla 90 gün saklanır ve yalnızca parola + HttpOnly oturum çereziyle korunan sahibe özel sayaç panelinde görünür; erişim belirteci hiçbir zaman URL'ye konmaz. Bir takma ad yazabilir veya boş bırakabilirsin.</span>
+              <span class="en"><strong>username</strong> — the display name you chose at first launch, only when you entered one and the counter is on. It is stored with the daily row for at most 90 days and shown only in the owner-only counter panel, protected by a password and an HttpOnly session cookie (no access token is ever placed in a URL). Type a nickname or leave it empty.</span>
             </li>
           </ul>
 
@@ -145,12 +153,16 @@
             <span class="tr">
               Arama sorguları, video adları veya kimlikleri, kanallar, oynatma listeleri, izleme
               geçmişi, izleme konumları, indirmeler, dosya adları, cihaz modeli, reklam kimlikleri,
-              e-posta, kesin veya yaklaşık konum ve IP adresi.
+              e-posta, kesin veya yaklaşık konum ve IP adresi. Sayacın taşıyabileceği tek serbest
+              metin görünen addır ve onu da yalnızca kendin yazdığın için taşır; kişisel bilgi
+              yerine bir takma ad seç.
             </span>
             <span class="en">
               Search queries, video titles or IDs, channels, playlists, watch history, watch
               positions, downloads, file names, device model, advertising identifiers, e-mail,
-              precise or coarse location, and the IP address.
+              precise or coarse location, and the IP address. The display name is the only
+              free-form text the counter can carry, and only because you typed it yourself; choose
+              a nickname rather than personal details.
             </span>
           </p>
 
@@ -162,14 +174,16 @@
             <span class="tr">
               Ayarlar → Gizlilik → <strong>Anonim kullanım sayacı</strong> → <em>Kapalı</em>.
               Seçim cihazda saklanır, güncellemelerden sonra da geçerlidir ve bir daha istek
-              gönderilmez. İstediğin an kimliği de sıfırlayabilirsin; bundan sonraki istekler yepyeni
-              bir kurulum gibi görünür.
+              gönderilmez. İstediğin an kimliği de sıfırlayabilirsin; bu işlem kayıtlı görünen adı
+              da temizler, böylece sonraki istekler yepyeni bir kurulum gibi görünür. Ayarlar ayrıca
+              tam yükün canlı önizlemesini gösterir; kullanıcı adı yalnızca gönderilecekse görünür.
             </span>
             <span class="en">
               Settings → Privacy → <strong>Anonymous usage counter</strong> → <em>Off</em>. The
               choice is stored on the device, survives updates, and no request is sent again. You
-              can also reset the identifier at any time, which makes future requests look like a
-              brand new install.
+              can also reset the identifier at any time; this also clears the saved display name,
+              so future requests look like a brand new install. Settings also shows a live preview
+              of the exact payload, including the username only when it would be sent.
             </span>
           </p>
 
@@ -180,13 +194,13 @@
           <p>
             <span class="tr">
               Günlük ham satırlar <strong>90 gün</strong> sonra otomatik olarak silinir. Bu süre
-              boyunca yalnızca günlük sayı, ülke kodu, platform, sürüm ve dil tutulur; daha eskisi
-              yaşamaz.
+              boyunca yalnızca günlük sayı, ülke kodu, platform, sürüm, dil ve isteğe bağlı görünen
+              ad tutulur; daha eskisi yaşamaz.
             </span>
             <span class="en">
               Raw daily rows are deleted automatically after <strong>90 days</strong>. Only the
-              daily count, the country code, the platform, the version and the language are kept
-              for that long; nothing older survives.
+              daily count, the country code, the platform, the version, the language and the
+              optional display name are kept for that long; nothing older survives.
             </span>
           </p>
 
@@ -197,14 +211,18 @@
           <p>
             <span class="tr">
               Sayaç, Cloudflare Workers ve D1 ücretsiz katmanında çalışır. Cloudflare o istek için
-              veri işleyicidir. Worker kaynak kodu
+              veri işleyicidir. Sahibe özel panel <code>/admin</code> yolunda güçlü bir parola ve
+              imzalı, HttpOnly, SameSite=Strict bir çerezle korunur; erişim belirteçleri sorgu
+              dizelerinde hiçbir zaman kabul edilmez. Worker kaynak kodu
               <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/telemetry">apps/telemetry</a>
               altındadır ve kendi sunucunda çalıştırılabilir; uygulamanın uç noktası derleme
               sırasında <code>VITE_TELEMETRY_ENDPOINT</code> ile değiştirilebilir.
             </span>
             <span class="en">
               The counter runs on a Cloudflare Worker with a D1 database, in the free tier.
-              Cloudflare is the data processor for that request. The worker source is in
+              Cloudflare is the data processor for that request. The owner-only panel at
+              <code>/admin</code> uses a strong password and a signed HttpOnly, SameSite=Strict
+              cookie; access tokens are never accepted in query strings. The worker source is in
               <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/telemetry">apps/telemetry</a>
               and can be self-hosted; the app's endpoint is configurable with
               <code>VITE_TELEMETRY_ENDPOINT</code> at build time.

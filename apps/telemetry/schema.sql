@@ -7,8 +7,16 @@ CREATE TABLE IF NOT EXISTS pings (
   platform     TEXT NOT NULL,  -- android | linux | windows | macos | web
   version      TEXT NOT NULL,
   locale       TEXT NOT NULL,
+  -- Display name chosen at first launch; NULL when left empty or the counter
+  -- was off. Never overwritten by an empty ping, dropped with the row.
+  username     TEXT,
   PRIMARY KEY (install_hash, day)
 );
 
 CREATE INDEX IF NOT EXISTS idx_pings_day ON pings (day);
 CREATE INDEX IF NOT EXISTS idx_pings_country ON pings (day, country);
+CREATE INDEX IF NOT EXISTS idx_pings_username ON pings (day, username);
+
+-- Existing databases created before 0.1.7 also need:
+--   ALTER TABLE pings ADD COLUMN username TEXT;
+-- (see migrations/0002-username.sql for the full update)

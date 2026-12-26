@@ -1,0 +1,9 @@
+{
+  "name": "@murakebe/telemetry",
+  "private": true,
+  "version": "0.1.6",
+  "type": "module",
+  "scripts": {
+    "test": "node --test src/worker.test.js"
+  }
+}

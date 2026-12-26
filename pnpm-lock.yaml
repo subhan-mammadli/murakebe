@@ -270,6 +270,8 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/telemetry: {}
+
   apps/web:
     dependencies:
       '@capacitor/app':

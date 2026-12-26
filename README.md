@@ -373,8 +373,9 @@ Searches, videos, channels, downloads and watch history are stored locally and
 nowhere else.
 
 The one exception in the main app is an anonymous usage counter: **one request
-per day** carrying a random install id, the platform, the version and the
-language. The country is resolved at Cloudflare's edge and stored as a
+per day** carrying a random install id, the platform, the version, the
+language and — only if you entered one at first launch and the counter is on —
+your display name. The country is resolved at Cloudflare's edge and stored as a
 two-letter code; the IP address is never read, stored or logged, and the
 install id is hashed before it reaches the database. It is on by default and
 has an off switch in Settings → Privacy, next to a live preview of the exact

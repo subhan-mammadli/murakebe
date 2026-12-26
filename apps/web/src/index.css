@@ -3077,3 +3077,63 @@ html.pip-active .watch-main--pip {
     inset: -10px -4px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   First-run username prompt (0.1.7). One-time, never blocking: a NISBET
+   dialog with chamfered frame, safe-area-fit on every side, and 44px touch
+   controls via the shared `.nisbet-btn` rules.
+   -------------------------------------------------------------------------- */
+.username-dialog {
+  width: min(440px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+  max-width: none;
+  max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--nb-text-primary);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.username-dialog::backdrop {
+  background: rgba(9, 14, 23, 0.72);
+}
+
+.username-dialog .nisbet-modal {
+  width: 100%;
+}
+
+.username-form {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.username-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--nb-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.username-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .username-actions > .nisbet-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .username-dialog .nisbet-input {
+    height: 48px;
+  }
+}

@@ -14,6 +14,8 @@ class PlaybackStateTest {
         PlaybackState.session = false
         PlaybackState.title = ""
         PlaybackState.channel = ""
+        PlaybackState.videoId = ""
+        PlaybackState.audioId = ""
         PlaybackState.audioUrl = ""
         PlaybackState.positionSeconds = 0.0
         PlaybackState.durationSeconds = 0.0
@@ -126,6 +128,8 @@ class PlaybackStateTest {
     @Test
     fun prepareHandoffUsesLivePlayingReport() {
         PlaybackState.playing = true
+        PlaybackState.videoId = "dQw4w9WgXcQ"
+        PlaybackState.audioId = "140"
         PlaybackState.title = "Test video"
         PlaybackState.channel = "Test channel"
         PlaybackState.audioUrl = "http://127.0.0.1:41234/api/stream/dQw4w9WgXcQ/media?itag=140"
@@ -138,6 +142,8 @@ class PlaybackStateTest {
         assertTrue(PlaybackState.handoffPending)
         assertTrue(PlaybackState.isNativeActive())
         assertFalse(PlaybackState.pipExitPending)
+        assertEquals("dQw4w9WgXcQ", PlaybackState.videoId)
+        assertEquals("140", PlaybackState.audioId)
         assertEquals(12_000L, PlaybackState.nativePositionMs)
         assertEquals(100_000L, PlaybackState.nativeDurationMs)
         assertEquals(8_000L, PlaybackState.handoffTaskRemovalGraceUntilMs)
@@ -146,6 +152,8 @@ class PlaybackStateTest {
     @Test
     fun prepareHandoffFallsBackToRecentSnapshotWhenPauseRacesClose() {
         PlaybackState.playing = true
+        PlaybackState.videoId = "dQw4w9WgXcQ"
+        PlaybackState.audioId = "140"
         PlaybackState.title = "Snapshot video"
         PlaybackState.channel = "Snapshot channel"
         PlaybackState.audioUrl = "http://127.0.0.1:41234/api/stream/dQw4w9WgXcQ/media?itag=140"
@@ -156,12 +164,16 @@ class PlaybackStateTest {
 
         // The WebView pause lands first and clears the live playing report.
         PlaybackState.playing = false
+        PlaybackState.videoId = ""
+        PlaybackState.audioId = ""
         PlaybackState.title = ""
         PlaybackState.audioUrl = ""
 
         assertTrue(PlaybackState.preparePipHandoff(nowMs = 1_300L))
         assertTrue(PlaybackState.nativeAudio)
         assertEquals(30_300L, PlaybackState.nativePositionMs)
+        assertEquals("dQw4w9WgXcQ", PlaybackState.videoId)
+        assertEquals("140", PlaybackState.audioId)
         assertEquals("Snapshot video", PlaybackState.title)
         assertEquals("Snapshot channel", PlaybackState.channel)
         assertEquals(120.0, PlaybackState.durationSeconds, 0.0)

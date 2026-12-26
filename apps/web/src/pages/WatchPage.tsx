@@ -21,7 +21,7 @@ import { tokenizeDescription } from '@/lib/description';
 import { translateError } from '@/lib/errors';
 import { recordWatch } from '@/lib/history';
 import { searchTarget } from '@/lib/links';
-import { isNative, onNativePipChange } from '@/lib/native';
+import { isNative, onNativePipChange, restoredSessionFor } from '@/lib/native';
 
 type PlaybackMode = 'ask' | 'clean' | 'ads';
 
@@ -30,19 +30,21 @@ export function WatchPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const [descriptionOpen, setDescriptionOpen] = useState(false);
-  const [mode, setMode] = useState<PlaybackMode>('ask');
+  const restored = restoredSessionFor(id);
+  const [mode, setMode] = useState<PlaybackMode>(() => (restored ? 'clean' : 'ask'));
   const [adFallback, setAdFallback] = useState(false);
-  const [audio, setAudio] = useState<string | null>(null);
+  const [audio, setAudio] = useState<string | null>(() => restored?.audioId ?? null);
   const [inPip, setInPip] = useState(false);
   const [seekRequest, setSeekRequest] = useState<PlayerSeekRequest | null>(null);
 
-  // The same page component handles every video; a new id gets a new question.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on navigation
+  // The same page component handles every video; a new id gets a new question,
+  // unless native background audio was restored for exactly this video.
   useEffect(() => {
-    setMode('ask');
+    const active = restoredSessionFor(id);
+    setMode(active ? 'clean' : 'ask');
     setAdFallback(false);
     setDescriptionOpen(false);
-    setAudio(null);
+    setAudio(active?.audioId ?? null);
     setSeekRequest(null);
   }, [id]);
 

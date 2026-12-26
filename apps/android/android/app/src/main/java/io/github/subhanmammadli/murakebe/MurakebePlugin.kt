@@ -394,6 +394,8 @@ class MurakebePlugin : Plugin() {
         PlaybackState.positionSeconds = call.getDouble("positionSeconds") ?: 0.0
         PlaybackState.durationSeconds = call.getDouble("durationSeconds") ?: 0.0
         PlaybackState.audioUrl = call.getString("audioUrl")?.trim()?.take(2048) ?: ""
+        PlaybackState.videoId = call.getString("videoId")?.trim()?.take(64) ?: ""
+        PlaybackState.audioId = call.getString("audioId")?.trim()?.take(64) ?: ""
         PlaybackState.reportedAtMs = now
         PlaybackState.videoWidth = call.getInt("videoWidth") ?: 0
         PlaybackState.videoHeight = call.getInt("videoHeight") ?: 0
@@ -415,6 +417,84 @@ class MurakebePlugin : Plugin() {
         }
         PlaybackService.sync(context.applicationContext)
         call.resolve()
+    }
+
+    /**
+     * Snapshot of native audio playback so a freshly opened app can return to
+     * the same video/player after the PiP task was removed. Inactive fields are
+     * still present so the web bridge always gets the same shape.
+     */
+    @PluginMethod
+    fun playbackSession(call: PluginCall) {
+        if (!PlaybackState.nativeAudio) {
+            call.resolve(inactivePlaybackSession())
+            return
+        }
+        onMain {
+            val active = PlaybackState.nativeAudio
+            val positionMs = if (active) PlaybackService.nativePositionMs() else 0L
+            val durationMs = if (active) PlaybackService.nativeDurationMs() else 0L
+            if (!active) {
+                call.resolve(inactivePlaybackSession())
+                return@onMain
+            }
+            call.resolve(
+                JSObject()
+                    .put("active", true)
+                    .put("playing", PlaybackService.nativeIsPlaying())
+                    .put("videoId", PlaybackState.videoId)
+                    .put("audioId", PlaybackState.audioId)
+                    .put("title", PlaybackState.title)
+                    .put("channel", PlaybackState.channel)
+                    .put("positionSeconds", positionMs / 1000.0)
+                    .put("durationSeconds", durationMs / 1000.0),
+            )
+        }
+    }
+
+    /**
+     * The reopened web player asks for control back: reports where the native
+     * player is, clears native ownership and releases its MediaPlayer right
+     * away so the WebView can continue from the same position. Does not stop
+     * the service; the next JS state report refreshes or stops it.
+     */
+    @PluginMethod
+    fun takeoverNativePlayback(call: PluginCall) {
+        onMain {
+            val active = PlaybackState.nativeAudio
+            val positionMs = if (active) PlaybackService.nativePositionMs() else 0L
+            val wasPlaying = active && PlaybackService.nativeIsPlaying()
+            if (active) {
+                PlaybackState.clearNativeAudio()
+                PlaybackState.nativeStartedAtMs = 0L
+                PlaybackState.playing = false
+                PlaybackState.session = false
+                PlaybackState.clearPlayingSnapshot()
+                PlaybackService.releaseNativeImmediately()
+            }
+            call.resolve(
+                JSObject()
+                    .put("active", active)
+                    .put("playing", wasPlaying)
+                    .put("positionSeconds", positionMs / 1000.0),
+            )
+        }
+    }
+
+    private fun inactivePlaybackSession(): JSObject =
+        JSObject()
+            .put("active", false)
+            .put("playing", false)
+            .put("videoId", "")
+            .put("audioId", "")
+            .put("title", "")
+            .put("channel", "")
+            .put("positionSeconds", 0.0)
+            .put("durationSeconds", 0.0)
+
+    private fun onMain(block: () -> Unit) {
+        val current = activity
+        if (current != null) current.runOnUiThread(block) else block()
     }
 
     /**

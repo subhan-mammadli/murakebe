@@ -82,7 +82,14 @@ class MainActivity : BridgeActivity() {
      */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (!PlaybackState.playing || PlaybackState.musicMode || isInPictureInPictureMode) return
+        if (
+            !PlaybackState.playing ||
+                PlaybackState.isNativeActive() ||
+                PlaybackState.musicMode ||
+                isInPictureInPictureMode
+        ) {
+            return
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         try {
             val params = PictureInPictureParams.Builder()
@@ -221,10 +228,11 @@ class MainActivity : BridgeActivity() {
         val now = SystemClock.elapsedRealtime()
         if (!PlaybackState.preparePipHandoff(now)) return false
         Log.i(TAG, "PiP closed while playing: handing off to native audio")
-        // Native ownership flags are already set, so this pause (and the
+        // Start preparing the native stream first to shorten the audible gap.
+        // Native ownership flags are already set, so the JS pause (and the
         // WebView pause it causes) cannot cancel the handoff.
-        MurakebePlugin.deliverMediaCommand("pause")
         PlaybackService.handoff(applicationContext)
+        MurakebePlugin.deliverMediaCommand("pause")
         return true
     }
 

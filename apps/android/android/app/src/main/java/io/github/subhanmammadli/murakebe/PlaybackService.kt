@@ -535,6 +535,24 @@ class PlaybackService : Service() {
         }
     }
 
+    private fun currentNativeDurationMs(): Long {
+        val player = nativePlayer
+        if (player != null && nativePrepared) {
+            try {
+                val duration = player.duration.toLong()
+                if (duration > 0L) return duration
+            } catch (_: Exception) {
+                // Fall back to the last known duration.
+            }
+        }
+        return PlaybackState.nativeDurationMs.coerceAtLeast(0L)
+    }
+
+    /** True when the native player is playing or about to start playing. */
+    private fun nativeIsPlayingIntent(): Boolean =
+        PlaybackState.nativePlaying ||
+            (PlaybackState.nativePreparing && nativeShouldPlay)
+
     /** The native stream ended or failed: release it and stop the session. */
     private fun finishNativePlayback() {
         releaseNativeAudio()
@@ -716,6 +734,7 @@ class PlaybackService : Service() {
         private const val CHANNEL_ID = "playback"
         private const val NOTIFICATION_ID = 4101
         private const val IDLE_STOP_DELAY_MS = 450L
+        private const val TAKEOVER_IDLE_STOP_MS = 3_000L
         private const val ACTION_START = "io.github.subhanmammadli.murakebe.START"
         private const val ACTION_HANDOFF = "io.github.subhanmammadli.murakebe.HANDOFF"
         private const val ACTION_TOGGLE = "io.github.subhanmammadli.murakebe.TOGGLE"
@@ -829,6 +848,40 @@ class PlaybackService : Service() {
                     existing.releaseNativeAudio()
                     existing.refresh()
                 }
+            }
+        }
+
+        /**
+         * Current native position in milliseconds. Call from the main thread
+         * while the native player is alive; falls back to the handoff estimate.
+         */
+        fun nativePositionMs(): Long =
+            instance?.currentNativePositionMs() ?: PlaybackState.nativePositionMs.coerceAtLeast(0L)
+
+        /** Current native duration in milliseconds, or the last known duration. */
+        fun nativeDurationMs(): Long =
+            instance?.currentNativeDurationMs() ?: PlaybackState.nativeDurationMs.coerceAtLeast(0L)
+
+        /** Whether native audio is playing (or preparing to play) right now. */
+        fun nativeIsPlaying(): Boolean =
+            instance?.nativeIsPlayingIntent() ?: PlaybackState.nativePlaying
+
+        /**
+         * Releases the native MediaPlayer immediately (runs on the main thread
+         * when called there) without refreshing or stopping the service. Used
+         * when the reopened app explicitly takes playback back into the WebView;
+         * the service keeps a short idle stop in case the WebView never reports.
+         */
+        fun releaseNativeImmediately() {
+            val release = Runnable {
+                val existing = instance ?: return@Runnable
+                existing.releaseNativeAudio()
+                existing.scheduleIdleStop(TAKEOVER_IDLE_STOP_MS)
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                release.run()
+            } else {
+                handler.post(release)
             }
         }
 

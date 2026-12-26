@@ -157,3 +157,12 @@
   the non-exported `InAppBrowserActivity` WebView overlay (`/browser?url=`).
   Links tapped in other apps remain OS-controlled (verified App Links /
   default-link settings); no AccessibilityService link hijacking is used.
+- After a PiP-close handoff the native audio session is restorable: the
+  reopened app asks the plugin for `playbackSession`, redirects only a root
+  launch to `/watch/<videoId>` in clean mode with the same `audioId`, and the
+  player explicitly calls `takeoverNativePlayback` on `canplay` to release the
+  native `MediaPlayer` and continue at its position (paused native audio
+  restores paused). `videoId`/`audioId` are part of the playing snapshot used
+  when a WebView pause races the PiP close. Deep links/shared links keep
+  priority over restore; the native player is released without stopping the
+  service and the next JS state report refreshes or stops it.

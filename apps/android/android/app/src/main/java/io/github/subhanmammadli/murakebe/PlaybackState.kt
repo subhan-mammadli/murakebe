@@ -29,6 +29,8 @@ object PlaybackState {
     var lastPlayingSnapshot: PlayingSnapshot? = null
 
     data class PlayingSnapshot(
+        val videoId: String,
+        val audioId: String,
         val title: String,
         val channel: String,
         val audioUrl: String,
@@ -40,6 +42,13 @@ object PlaybackState {
 
     @Volatile
     var playing: Boolean = false
+
+    /** Video and selected audio track ids, used to restore the player after PiP close. */
+    @Volatile
+    var videoId: String = ""
+
+    @Volatile
+    var audioId: String = ""
 
     @Volatile
     var title: String = ""
@@ -135,6 +144,8 @@ object PlaybackState {
     fun recordPlayingSnapshot(nowMs: Long) {
         if (!playing || musicMode) return
         lastPlayingSnapshot = PlayingSnapshot(
+            videoId = videoId,
+            audioId = audioId,
             title = title,
             channel = channel,
             audioUrl = audioUrl,
@@ -173,6 +184,8 @@ object PlaybackState {
         if (isNativeActive()) return true
         if (musicMode) return false
 
+        val chosenVideoId: String
+        val chosenAudioId: String
         val chosenTitle: String
         val chosenChannel: String
         val chosenUrl: String
@@ -181,6 +194,8 @@ object PlaybackState {
         val chosenReportedAt: Long
         if (playing) {
             if (!isLocalStreamUrl(audioUrl)) return false
+            chosenVideoId = videoId
+            chosenAudioId = audioId
             chosenTitle = title
             chosenChannel = channel
             chosenUrl = audioUrl
@@ -192,6 +207,8 @@ object PlaybackState {
             val age = nowMs - snapshot.capturedAtMs
             if (age !in 0..PIP_CLOSE_PAUSE_WINDOW_MS) return false
             if (!isLocalStreamUrl(snapshot.audioUrl)) return false
+            chosenVideoId = snapshot.videoId
+            chosenAudioId = snapshot.audioId
             chosenTitle = snapshot.title
             chosenChannel = snapshot.channel
             chosenUrl = snapshot.audioUrl
@@ -200,6 +217,8 @@ object PlaybackState {
             chosenReportedAt = snapshot.reportedAtMs
         }
 
+        videoId = chosenVideoId
+        audioId = chosenAudioId
         title = chosenTitle
         channel = chosenChannel
         audioUrl = chosenUrl

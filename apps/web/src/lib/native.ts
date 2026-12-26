@@ -7,6 +7,15 @@ import {
   SystemBarsStyle,
 } from '@capacitor/core';
 
+import {
+  type NativePlaybackSession,
+  type NativePlaybackTakeover,
+  parseNativePlaybackSession,
+  restoreWatchPath,
+} from '@/lib/playback-session';
+
+export type { NativePlaybackSession, NativePlaybackTakeover } from '@/lib/playback-session';
+
 export type ThemeMode = 'dark' | 'light';
 
 /** Matches PlaybackState.kt on Android. */
@@ -26,6 +35,9 @@ export interface NativePlaybackState {
   videoHeight?: number;
   /** Loopback audio-only URL used if the PiP window is closed while playing. */
   audioUrl?: string | undefined;
+  /** Video id and selected audio track, used to restore the player after PiP close. */
+  videoId?: string;
+  audioId?: string | null;
 }
 
 export interface InAppBrowserOptions {
@@ -139,6 +151,8 @@ interface MurakebeBridge {
     listener: (event: NativeMediaCommand) => void,
   ): Promise<PluginListenerHandle>;
   setPlaybackState(options: NativePlaybackState): Promise<void>;
+  playbackSession(): Promise<NativePlaybackSession>;
+  takeoverNativePlayback(): Promise<NativePlaybackTakeover>;
   setFullscreen(options: {
     active: boolean;
     orientation?: FullscreenOrientation;
@@ -167,6 +181,7 @@ const Updater = registerPlugin<UpdaterBridge>('Updater');
 
 let apiBase = '';
 let kidsEdition = false;
+let restoredSession: NativePlaybackSession | null = null;
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -198,6 +213,22 @@ export function onPairingCode(
 /** Native picture-in-picture / music-mode playback state on Android. */
 export function setNativePlaybackState(options: NativePlaybackState): Promise<void> {
   return Murakebe.setPlaybackState(options);
+}
+
+/** Native audio that survived a PiP-close handoff, if it belongs to this video. */
+export function restoredSessionFor(videoId: string): NativePlaybackSession | null {
+  if (!restoredSession || restoredSession.videoId !== videoId) return null;
+  return restoredSession;
+}
+
+/** The reopened player has claimed the native session; do not restore it again. */
+export function clearRestoredNativeSession(): void {
+  restoredSession = null;
+}
+
+/** Ask the reopened player to take playback back from the native audio player. */
+export function takeoverNativePlayback(): Promise<NativePlaybackTakeover> {
+  return Murakebe.takeoverNativePlayback();
 }
 
 /**
@@ -369,6 +400,19 @@ export async function bootstrapNative(): Promise<void> {
     kidsEdition = edition.kids === true;
   } catch {
     kidsEdition = false;
+  }
+
+  // A PiP-close handoff removed the task but kept native audio alive. Reopen
+  // the same watch page so the player can take playback back at its position.
+  try {
+    const session = parseNativePlaybackSession(await Murakebe.playbackSession());
+    if (session) {
+      restoredSession = session;
+      const path = restoreWatchPath(window.location.pathname, session);
+      if (path) window.history.replaceState(null, '', path);
+    }
+  } catch {
+    restoredSession = null;
   }
 
   void App.addListener('backButton', ({ canGoBack }) => {

@@ -34,14 +34,17 @@ import { MurakebeLogo } from '@/components/nisbet';
 import { resumePosition, saveProgress } from '@/lib/history';
 import {
   apiUrl,
+  clearRestoredNativeSession,
   type FullscreenOrientation,
   isNative,
   onNativeAppBackground,
   onNativeBack,
   onNativeMediaCommand,
   onNativePipChange,
+  restoredSessionFor,
   setNativeFullscreen,
   setNativePlaybackState,
+  takeoverNativePlayback,
 } from '@/lib/native';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { cn, formatClock, isEditableTarget } from '@/lib/utils';
@@ -137,11 +140,16 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
   const defaultQualityRef = useRef(settings.defaultQuality);
   defaultQualityRef.current = settings.defaultQuality;
 
+  // A reopened app may return to this video while native audio is still
+  // playing from a PiP-close handoff; take playback back once the video can play.
+  const [restoredSession] = useState(() => restoredSessionFor(video.id));
+  const takeoverStartedRef = useRef(false);
+
   // Read once per video (the page remounts the player with a key).
-  const [resumeFrom] = useState(() => resumePosition(video.id));
+  const [resumeFrom] = useState(() => (restoredSession ? null : resumePosition(video.id)));
   const [showResume, setShowResume] = useState(() => resumeFrom != null);
   const resumeTarget = useRef<number | null>(resumeFrom);
-  const resumeApplied = useRef(false);
+  const resumeApplied = useRef(restoredSession != null);
 
   const currentRef = useRef(0);
   const durationRef = useRef(video.durationSeconds ?? 0);
@@ -229,7 +237,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
     setEnded(false);
     setCurrent(0);
     setBuffered(0);
-    resumeApplied.current = false;
+    resumeApplied.current = restoredSession != null && !takeoverStartedRef.current;
 
     if (stream.mode === 'progressive') {
       element.src = apiUrl(stream.url);
@@ -316,7 +324,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       player?.reset();
       playerRef.current = null;
     };
-  }, [stream, attempt, t]);
+  }, [stream, attempt, t, restoredSession]);
 
   // The native layer owns the Android PiP window; mirror it here so the
   // player chrome can disappear while the video is in the small window.
@@ -426,6 +434,8 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       videoWidth: waiting ? 0 : (element?.videoWidth ?? 0),
       videoHeight: waiting ? 0 : (element?.videoHeight ?? 0),
       audioUrl: stream.audioUrl ? apiUrl(stream.audioUrl) : undefined,
+      videoId: video.id,
+      audioId: stream.selectedAudio ?? null,
     }).catch(() => undefined);
   }, [
     playing,
@@ -434,11 +444,13 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
     error,
     backgroundAllowed,
     settings.musicMode,
+    video.id,
     video.title,
     video.channel.name,
     positionForNative,
     duration,
     stream.audioUrl,
+    stream.selectedAudio,
   ]);
 
   useEffect(() => {
@@ -603,6 +615,88 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       element.removeEventListener('error', onError);
     };
   }, [clearHideTimer, revealControls, stream.mode, t, video.id]);
+
+  // Native audio can outlive the PiP task. When the app reopens on this video,
+  // wait until the media element can play, then take the stream back from the
+  // native player at the same position and keep its play/pause state.
+  useEffect(() => {
+    if (!restoredSession || !isNative()) return;
+    const element = videoRef.current;
+    if (!element) return;
+    let cancelled = false;
+
+    const takeBack = () => {
+      if (cancelled || takeoverStartedRef.current) return;
+      if (!videoRef.current) return;
+      takeoverStartedRef.current = true;
+      resumeApplied.current = true;
+      resumeTarget.current = null;
+      setShowResume(false);
+      void takeoverNativePlayback()
+        .then((result) => {
+          clearRestoredNativeSession();
+          if (cancelled) {
+            void setNativePlaybackState({ playing: false }).catch(() => undefined);
+            return;
+          }
+          const target = videoRef.current;
+          if (!target) return;
+          const rawPosition = result.active
+            ? result.positionSeconds
+            : restoredSession.positionSeconds;
+          const safeRaw = Number.isFinite(rawPosition) && rawPosition > 0 ? rawPosition : 0;
+          const mediaDuration =
+            Number.isFinite(target.duration) && target.duration > 0
+              ? target.duration
+              : Math.max(restoredSession.durationSeconds, 0);
+          const position =
+            mediaDuration > 0 ? Math.min(safeRaw, Math.max(0, mediaDuration - 0.25)) : safeRaw;
+          startedRef.current = true;
+          resumeApplied.current = true;
+          resumeTarget.current = null;
+          target.currentTime = position;
+          setCurrent(position);
+          if (result.active && result.playing) {
+            setPlaying(true);
+            void target.play().catch(() => {
+              setPlaying(false);
+              void setNativePlaybackState({ playing: false }).catch(() => undefined);
+            });
+          } else {
+            setPlaying(false);
+            void setNativePlaybackState({ playing: false }).catch(() => undefined);
+          }
+        })
+        .catch(() => {
+          clearRestoredNativeSession();
+          void setNativePlaybackState({ playing: false }).catch(() => undefined);
+          if (cancelled) return;
+          const target = videoRef.current;
+          if (!target) return;
+          // Native takeover failed; keep the position as a paused fallback.
+          const fallback = restoredSession.positionSeconds;
+          if (Number.isFinite(fallback) && fallback > 0) {
+            const mediaDuration =
+              Number.isFinite(target.duration) && target.duration > 0 ? target.duration : fallback;
+            const position = Math.min(fallback, Math.max(0, mediaDuration - 0.25));
+            target.currentTime = position;
+            setCurrent(position);
+          }
+        });
+    };
+
+    if (element.readyState >= 3) {
+      takeBack();
+      return () => {
+        cancelled = true;
+      };
+    }
+    element.addEventListener('canplay', takeBack);
+    return () => {
+      cancelled = true;
+      element.removeEventListener('canplay', takeBack);
+    };
+  }, [restoredSession]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));

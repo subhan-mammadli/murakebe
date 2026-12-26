@@ -1,5 +1,66 @@
 # Handoff — start every new session here
 
+## 0.1.7 in progress — restore native audio session after PiP close (2026-12-26)
+
+- Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
+  later session). Follow-up to the PiP-close handoff (`b56fea7` / `4c471cb`).
+- **Problem**: PiP X removes the Android task, so reopening the app loaded `/`
+  (Home) as if no video had been opened, while native audio kept playing in
+  `PlaybackService`. Opening another video then took over and stopped the old
+  audio without ever showing the old player again.
+- **Native session bridge**: `PlaybackState` now stores `videoId`/`audioId`
+  (also in `PlayingSnapshot` and copied by `preparePipHandoff`, so the pause
+  race fallback keeps them). `MurakebePlugin.setPlaybackState` stores them;
+  new `playbackSession` returns `{active, playing, videoId, audioId, title,
+  channel, positionSeconds, durationSeconds}` from the live native player
+  (`PlaybackService.nativePositionMs/nativeDurationMs/nativeIsPlaying`).
+  New `takeoverNativePlayback` returns `{active, playing, positionSeconds}`,
+  clears native ownership and releases the native `MediaPlayer` immediately on
+  the main thread (`PlaybackService.releaseNativeImmediately`, which schedules
+  a 3s idle-stop fallback) without stopping the service itself. The existing
+  stale-guard path still uses `releaseNativeForTakeover`. `MainActivity`
+  now starts `PlaybackService.handoff` before sending the JS pause to shorten
+  the audible gap.
+- **Web restore/takeover**: new pure `lib/playback-session.ts`
+  (`parseNativePlaybackSession`, `restoreWatchPath`; 3 tests in
+  `playback-session.test.ts`, added to the web test script). `bootstrapNative`
+  calls `playbackSession()` after `start()`; an active session redirects only
+  a root/`index.html` launch to `/watch/<videoId>` and is kept in memory for
+  the matching page (deep links/shared links still win). `WatchPage` starts in
+  clean mode with the restored `audioId`. `Player` reports `videoId` and
+  `audioId`, hides the history-resume notice, skips history resume for the
+  restored load, and on `canplay` calls `takeoverNativePlayback()` once, seeks
+  the video to the returned native position and resumes only if native was
+  playing (paused native audio restores paused). If native is already inactive
+  or takeover fails, it falls back to the last session position paused. The
+  restored session is cleared after takeover.
+- **Verified here**: `pnpm typecheck`; `pnpm test` (web 43 incl. 3
+  playback-session, shared 21, kids 10, telemetry 7); `biome check apps/web/src
+  apps/server/src packages/shared/src apps/web/package.json` (110 files clean);
+  web build + `scripts/smoke.sh`; `cap sync android`; `./gradlew
+  :app:testStandardDebugUnitTest :app:assembleStandardDebug
+  -Dorg.gradle.jvmargs=-Xmx1024m` (38 Android unit tests, PlaybackStateTest 9;
+  APK at `apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk`
+  embeds `assets/public/assets/index-CdQXtGmo.js`). No device was attached;
+  real-device test still needed.
+- **Phone test steps (restore slice)**: (1) play a video → Home (PiP) → X
+  while playing → audio continues; reopen app from launcher (or notification):
+  it should open the same video player in clean mode with the same audio track
+  at the current position, audio continuing without restarting (a short gap is
+  expected while the WebView buffers); play/pause/seek and notification work;
+  (2) pause from notification after PiP X, then reopen app: same video paused
+  at the same position, tapping play resumes from there; (3) from the restored
+  player open another video and play it: old background audio stops and the new
+  video plays; (4) Stop from notification, then open app: normal Home, no
+  restore; (5) re-check paused PiP X stops with no notification, music mode
+  unchanged and stops when swiped from recents, and in-app links still open
+  in-app.
+- **Not yet done for 0.1.7**: signed live web bundle + update manifest/canary
+  automation, Today/Words/site redesigns, release cut (bump 0.1.7 /
+  versionCode 8, build/publish, update version strings in privacy page),
+  worker deploy + D1 migration. `.github/workflows/*` still cannot be pushed;
+  staged copy at `docs/ci/android.yml`.
+
 ## 0.1.7 in progress — PiP-close audio handoff + in-app links/browser (2026-12-26)
 
 - Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a

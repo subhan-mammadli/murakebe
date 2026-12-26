@@ -1,5 +1,47 @@
 # Handoff — start every new session here
 
+## Infra deployed — telemetry + Kids Worker (2026-12-26)
+
+- **Telemetry Worker** redeployed from current `apps/telemetry` to
+  `https://murakebe-telemetry.murakebe.workers.dev`; D1 `murakebe-telemetry`
+  migrated with `migrations/0002-username.sql` (`username` column + index).
+  Existing `PING_SECRET`/`STATS_TOKEN` kept; generated and set
+  `ADMIN_PASSWORD` + `SESSION_SECRET` (saved outside the repo in
+  `~/.android-keys/murakebe-telemetry.env`, mode 0600). Verified
+  `/v1/health`, `/admin` login page, POST `/admin/login` (303 + HttpOnly
+  Secure SameSite=Strict `murakebe_admin` cookie), `/admin` dashboard 200,
+  and `/v1/stats`.
+- **Kids Worker** deployed to `https://murakebe-kids.murakebe.workers.dev`:
+  created D1 `murakebe-kids` (`9d5e2a20-841e-47af-90b5-7032098d1a42`, written
+  to `apps/kids/wrangler.toml`), applied `schema.sql` (5 tables), set
+  `PAIRING_SECRET` (saved in `~/.android-keys/murakebe-kids.env`, mode 0600).
+  `/api/health` currently returns `configured:false, database:true` because
+  `GOOGLE_CLIENT_ID` is still empty; parent page, `/api/client`, `/api/pair`
+  (invalid-code path) and `/vendor/qrcode.js` respond.
+- Built signed Kids release APK with
+  `MURAKABE_KIDS_API_URL=https://murakebe-kids.murakebe.workers.dev`:
+  `apps/android/android/app/build/outputs/apk/kids/release/murakebe-kids.apk`
+  (0.1.7, versionCode 8, `io.github.subhanmammadli.murakebe.kids`, embedded
+  worker URL verified, sha256
+  `84530c8f5d80a8533ff4d4da964c25e3738e5e3b2eca4e1b7c18a2657ea30289`).
+  Not released yet.
+- **Remaining for live Kids pairing**: create a Google Cloud OAuth Web client
+  with Authorized JavaScript origin
+  `https://murakebe-kids.murakebe.workers.dev`, put `GOOGLE_CLIENT_ID` in
+  `apps/kids/wrangler.toml`, run `npx wrangler deploy` in `apps/kids`, and
+  test pairing on a phone. Add the Kids privacy disclosure to the public site
+  before publishing `murakebe-kids.apk`.
+- **CI**: set repo secrets `MURAKABE_KEYSTORE_BASE64`,
+  `MURAKABE_KEYSTORE_PASSWORD`, `MURAKABE_KEY_ALIAS`,
+  `MURAKABE_KEY_PASSWORD`, `MURAKABE_UPDATE_KEY_BASE64`, and variable
+  `MURAKEBE_UPDATE_BASE_URL=https://subhan-mammadli.github.io/murakebe/updates`.
+  Fixed staged `docs/ci/android.yml`: keystore decode no longer uses
+  `secrets` in a step `if`, collects
+  `apk/standard/release/app-release.apk`, and downloads `web-dist` in the
+  release job. `.github/workflows/*` still cannot be pushed with the current
+  token (lacks `workflow` scope). `CANARY_WEBHOOK_URL` not set yet (owner
+  must provide the webhook).
+
 ## 0.1.7 release cut — signed artifacts + manifests (2026-12-26)
 
 - `node scripts/release.mjs --version 0.1.7 --publish --desktop` ran clean:
@@ -22,11 +64,11 @@
   `v0.1.7` with permanent assets `murakebe.apk`, `Murakebe.AppImage`,
   `Murakebe.deb`, `Murakebe.exe`, `SHA256SUMS.txt`.
 - Still owner-only: back up `~/.android-keys/murakebe-update.ed25519`; add
-  CI secrets (`MURAKABE_UPDATE_KEY_BASE64`, keystore vars,
-  `CANARY_WEBHOOK_URL`) and copy `docs/ci/*.yml` to `.github/workflows/`
-  with a `workflow`-scoped token; install/test the APK on a real phone
-  (live bundle apply/fallback, signed `latest.json` one-tap APK install,
-  PiP handoff, music mode, in-app browser, first-run name prompt).
+  `CANARY_WEBHOOK_URL`; push `docs/ci/*.yml` to `.github/workflows/` with a
+  `workflow`-scoped token (keystore/update secrets and
+  `MURAKEBE_UPDATE_BASE_URL` are already set); install/test the APK on a real
+  phone (live bundle apply/fallback, signed `latest.json` one-tap APK
+  install, PiP handoff, music mode, in-app browser, first-run name prompt).
 
 ## 0.1.7 in progress — signed live web bundle, update manifest, canary + release automation (2026-12-26)
 
@@ -997,14 +1039,14 @@
      browser, and first-run name prompt.
    - `release-artifacts/` holds the uploaded files; `node scripts/release.mjs
      --version 0.1.8 --publish --desktop --tag` is the next release flow.
-2. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
-   of the parental-filter plan): create D1, apply `schema.sql`, set
-   `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy
-   `apps/kids`, rebuild the Kids APK with
-   `MURAKABE_KIDS_API_URL=https://…`, and test on a phone: parent Google
-   sign-in, rule save, pairing code/QR, device config, revoke → locked screen,
-   app-data clear → locked screen. Add the Kids disclosure to the public site
-   before releasing `murakebe-kids.apk`.
+2. **Kids Worker/APK — infra deployed; live pairing still needs Google
+   OAuth client + device test** (see Infra section above): create the OAuth
+   Web client with origin `https://murakebe-kids.murakebe.workers.dev`, set
+   `GOOGLE_CLIENT_ID` in `apps/kids/wrangler.toml`, redeploy `apps/kids`,
+   rebuild the Kids APK if the origin changes, and test on a phone: parent
+   Google sign-in, rule save, pairing code/QR, device config, revoke → locked
+   screen, app-data clear → locked screen. Add the Kids disclosure to the
+   public site before releasing `murakebe-kids.apk`.
 3. Lite (#3–#5) stays an external fork; do not implement it here.
 
 ## Blockers / known limits

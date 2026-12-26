@@ -15,7 +15,7 @@ enabled = true
 binding = "DB"
 database_name = "murakebe-kids"
 # Create with `npx wrangler d1 create murakebe-kids`, then paste the id.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "9d5e2a20-841e-47af-90b5-7032098d1a42"
 
 [vars]
 # Public Google OAuth Web Client ID (not a secret). Authorised origin must be

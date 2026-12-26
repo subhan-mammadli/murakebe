@@ -865,6 +865,18 @@ html[data-lang='en'] .tr {
   text-transform: uppercase;
   color: var(--gold-text);
 }
+.audience-focus {
+  grid-column: 1 / -1;
+  background: var(--accent);
+}
+.audience-focus::before { background: var(--elevated); }
+.audience-focus .audience-label { color: var(--accent-hi); }
+.audience-focus p {
+  max-width: none;
+  color: var(--text);
+  font-size: 14px;
+}
+.audience p strong { color: var(--text); }
 .audience p {
   margin: 0;
   color: var(--text-2);

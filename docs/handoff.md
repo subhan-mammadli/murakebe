@@ -1,5 +1,36 @@
 # Handoff — start every new session here
 
+## Public site rebuilt to mirror README + NISBET v1.1 (2026-12-26)
+
+- `docs/index.html` rewritten in NISBET v1.1 (four-corner symmetric chamfers,
+  no rounded corners, no clip-path+inset border tricks, `:focus-visible`
+  outlines, 44px touch targets, tabular numbers, reduced-motion support) and
+  now reflects README content: boycotting / GApps-free / old-computer (Lite)
+  / parents-and-children (Kids) audiences in the hero and Why section,
+  search & discovery, watching, channels/playlists/posts, TikTok/Instagram,
+  downloads, parental filter & Kids, themes, Today/Notes/Words/Spiritual,
+  updates & platform, playback choice, bot-check, in-app links, download
+  tools, download table (latest-release URLs, SHA256SUMS), privacy,
+  developer folds (requirements, desktop, Android/Kids, architecture &
+  languages, GPL-3.0 notice).
+- `docs/privacy.html` now has a **Murakebe Kids is a separate service**
+  section (separate APK/applicationId, Worker/D1 data, fail-closed pairing,
+  main app stays local-only) linking `docs/kids-privacy.md`; footer gains
+  Kids link. This satisfies the public-site Kids disclosure prerequisite.
+- `docs/nisbet.css` extended with header/nav, hero audience grid, benefits,
+  feature ticks, split prose, download row, developer folds, skip link,
+  focus and 320px responsive rules; `min-width: 0` guards and
+  `overflow-wrap: anywhere` on inline code fix narrow-width overflow.
+- Verified in Playwright (Chromium) at 320/390/768/1024/1440 px, both
+  themes, TR/EN: zero horizontal overflow, zero rounded corners, zero
+  border+clip conflicts, all interactive targets ≥44px, theme/lang toggles
+  persist in localStorage, folds open, screenshots load, no console errors.
+  Contrast ratios in both themes are ≥5.2:1 (most ≥6.2:1). `xmllint` clean;
+  `bumpVersions` still rewrites `vX.Y.Z` labels and the payload `"version"`.
+- Still owner-only before publishing `murakebe-kids.apk`: set Google OAuth
+  Web Client ID (`GOOGLE_CLIENT_ID`) in `apps/kids/wrangler.toml`, redeploy
+  Kids Worker, test pairing on a phone.
+
 ## Infra deployed — telemetry + Kids Worker (2026-12-26)
 
 - **Telemetry Worker** redeployed from current `apps/telemetry` to
@@ -29,8 +60,8 @@
   with Authorized JavaScript origin
   `https://murakebe-kids.murakebe.workers.dev`, put `GOOGLE_CLIENT_ID` in
   `apps/kids/wrangler.toml`, run `npx wrangler deploy` in `apps/kids`, and
-  test pairing on a phone. Add the Kids privacy disclosure to the public site
-  before publishing `murakebe-kids.apk`.
+  test pairing on a phone. Kids privacy disclosure is now on the public site
+  (`docs/privacy.html`, 2026-12-26) before publishing `murakebe-kids.apk`.
 - **CI**: set repo secrets `MURAKABE_KEYSTORE_BASE64`,
   `MURAKABE_KEYSTORE_PASSWORD`, `MURAKABE_KEY_ALIAS`,
   `MURAKABE_KEY_PASSWORD`, `MURAKABE_UPDATE_KEY_BASE64`, and variable

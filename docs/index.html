@@ -6,7 +6,7 @@
     <title>murakebe — bakmak ile görmek arasında</title>
     <meta
       name="description"
-      content="murakebe: sakin, yerel öncelikli bir video arama uygulaması. Akış yok, öneri yok, yorum yok, otomatik oynatma yok. Android, Linux ve Windows için ücretsiz, açık kaynak."
+      content="murakebe: sakin, yerel öncelikli bir YouTube istemcisi. Boykot için reklamsız izleme, GApps'siz telefonlar, eski bilgisayarlar ve ebeveyn denetimi. Akış, öneri, yorum, otomatik oynatma ve hesap yok. Ücretsiz, açık kaynak."
     />
     <meta name="theme-color" content="#090E17" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -15,7 +15,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="murakebe" />
     <meta property="og:title" content="murakebe — between looking and seeing" />
-    <meta property="og:description" content="Bakmak ile görmek arasında. Akış yok, öneri yok, gürültü yok. Ücretsiz, açık kaynak, Android, Linux ve Windows." />
+    <meta property="og:description" content="Bakmak ile görmek arasında. Boykot için reklamsız izleme, GApps'siz telefonlar, eski bilgisayarlar ve ebeveyn denetimi. Akış yok, öneri yok, gürültü yok." />
     <meta property="og:url" content="https://subhan-mammadli.github.io/murakebe/" />
     <meta property="og:image" content="https://subhan-mammadli.github.io/murakebe/screenshots/search.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -33,6 +33,9 @@
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">
+      <span class="tr">İçeriğe geç</span><span class="en">Skip to content</span>
+    </a>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="./">
@@ -40,6 +43,12 @@
           <span class="brand-name">murakebe</span>
           <span class="brand-ar" lang="ar" dir="rtl">مراقبة</span>
         </a>
+        <nav class="site-nav" aria-label="Sayfa bölümleri">
+          <a href="#why"><span class="tr">Neden?</span><span class="en">Why</span></a>
+          <a href="#features"><span class="tr">Özellikler</span><span class="en">Features</span></a>
+          <a href="#download"><span class="tr">İndir</span><span class="en">Download</span></a>
+          <a href="#privacy"><span class="tr">Gizlilik</span><span class="en">Privacy</span></a>
+        </nav>
         <div class="header-tools">
           <a class="nav-link" href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
           <button
@@ -59,341 +68,1198 @@
       </div>
     </header>
     <main id="main">
-          <div class="wrap">
-            <div class="hero">
+      <div class="wrap">
+        <section class="hero" aria-labelledby="hero-title">
+          <p class="eyebrow">
+            <span class="tr">Yerel önce · Sade seçenek · Açık kaynak</span>
+            <span class="en">Local first · Clean by choice · Open source</span>
+          </p>
+          <h1 id="hero-title">
+            <span class="tr">Bakmak ile <em>görmek</em> arasında.</span>
+            <span class="en">Between looking and <em>seeing</em>.</span>
+          </h1>
+          <p class="lead">
+            <span class="tr">
+              murakebe sakin bir YouTube istemcisidir: arar, oynatır, indirir; akış, öneri, yorum,
+              otomatik oynatma veya Google hesabı olmadan. Yerel önceliklidir, Google Play
+              Hizmetleri olmadan çalışır ve bir çocuğun izlediklerini ebeveynin kuralları altında
+              tutar.
+            </span>
+            <span class="en">
+              murakebe is a quiet YouTube client: it searches, plays and downloads without a feed,
+              recommendations, comments, autoplay or a Google account. It is local-first, works
+              without Google Play Services, and keeps a child's viewing under a parent's rules.
+            </span>
+          </p>
+
+          <div class="audience-grid" aria-label="Kimler için?">
+            <div class="audience">
+              <span class="audience-label">
+                <span class="tr">Boykot için</span><span class="en">For the boycott</span>
+              </span>
+              <p>
+                <span class="tr">
+                  YouTube'a reklam geliri gitmeden izle. Desteğini sürdürmek istersen reklamlı
+                  oynatma seçeneği hep yanında.
+                </span>
+                <span class="en">
+                  Watch without sending ad revenue to YouTube. When you want to support the
+                  platform, the ad-supported player is one tap away.
+                </span>
+              </p>
+            </div>
+            <div class="audience">
+              <span class="audience-label">
+                <span class="tr">GApps'siz telefonlar</span><span class="en">GApps-free phones</span>
+              </span>
+              <p>
+                <span class="tr">
+                  Play Hizmetleri ve hesap istemez. Eski ya da Google'sız telefonlarda YouTube'u
+                  tarayıcıya hapsolmadan kullan.
+                </span>
+                <span class="en">
+                  No Play Services and no account. Use YouTube on old or Google-free phones
+                  without being trapped in a browser.
+                </span>
+              </p>
+            </div>
+            <div class="audience">
+              <span class="audience-label">
+                <span class="tr">Eski bilgisayarlar</span><span class="en">Old computers</span>
+              </span>
+              <p>
+                <span class="tr">
+                  Murakebe Lite (planlanan dış fork) Windows 7 ve 8.1'de, 32 ve 64-bit zayıf
+                  dizüstüler için ayrı bir seçenek olarak gelir.
+                </span>
+                <span class="en">
+                  Murakebe Lite (planned external fork) targets Windows 7 and 8.1, 32 and 64-bit
+                  laptops that cannot run the modern YouTube page.
+                </span>
+              </p>
+            </div>
+            <div class="audience">
+              <span class="audience-label">
+                <span class="tr">Ebeveynler ve çocuklar</span><span class="en">Parents and children</span>
+              </span>
+              <p>
+                <span class="tr">
+                  Murakebe Kids ayrı APK'sında ebeveyn panelden kelime, kanal ve tema engeller;
+                  cihaz eşleştirilir, kural kalkarsa uygulama kilitlenir.
+                </span>
+                <span class="en">
+                  In the separate Murakebe Kids APK a parent blocks words, channels and themes
+                  from the web panel, pairs the device, and the app locks if the rules go away.
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.6 9.5l1.6-2.8a.4.4 0 0 0-.7-.4l-1.6 2.8a10 10 0 0 0-9.8 0L5.5 6.3a.4.4 0 0 0-.7.4l1.6 2.8A9.4 9.4 0 0 0 2 17h20a9.4 9.4 0 0 0-4.4-7.5zM7.5 14.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />
+              </svg>
+              <span class="tr">Android APK · indir</span>
+              <span class="en">Android APK · download</span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v6.2a3 3 0 1 0 2 0V5a1 1 0 1 1 2 0v6.2a3 3 0 1 0 2 0V5a3 3 0 0 0-3-3zM4 13a8 8 0 0 0 7 7.9V23a1 1 0 1 0 2 0v-2.1A8 8 0 0 0 20 13a1 1 0 1 0-2 0 6 6 0 0 1-12 0 1 1 0 1 0-2 0z" />
+              </svg>
+              <span class="tr">Linux · AppImage</span>
+              <span class="en">Linux · AppImage</span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe">
+              <span class="tr">Windows · .exe</span>
+              <span class="en">Windows · .exe</span>
+            </a>
+            <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe">
+              <span class="tr">Kaynak kodu</span>
+              <span class="en">Source code</span>
+            </a>
+          </div>
+
+          <p class="meta-line">
+            <span class="tr">v0.1.7 · Android 8+ · Windows / Linux x86_64 · GPL-3.0 · ücretsiz</span>
+            <span class="en">v0.1.7 · Android 8+ · Windows / Linux x86_64 · GPL-3.0 · free</span>
+          </p>
+
+          <div class="values">
+            <div class="value">
+              <strong>0</strong>
+              <span class="tr">takip, çerez, hesap</span>
+              <span class="en">trackers, cookies, accounts</span>
+            </div>
+            <div class="value">
+              <strong>1</strong>
+              <span class="tr">dosya, kurulum yok</span>
+              <span class="en">file, no installation</span>
+            </div>
+            <div class="value">
+              <strong>∞</strong>
+              <span class="tr">izleme, sınırsız</span>
+              <span class="en">watching, unlimited</span>
+            </div>
+            <div class="value">
+              <strong>TR · EN</strong>
+              <span class="tr">arayüz dili</span>
+              <span class="en">interface language</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+          </svg>
+        </div>
+
+        <section class="block" id="why" aria-labelledby="why-title">
+          <p class="eyebrow">
+            <span class="tr">Niyet</span><span class="en">The intent</span>
+          </p>
+          <h2 id="why-title">
+            <span class="tr">Platformun geride bıraktığı insanlar için</span>
+            <span class="en">For the people the platform leaves behind</span>
+          </h2>
+          <p class="block-intro">
+            <span class="tr">
+              murakebe'nin tek hedefi deep focus değil. Boykot eden, Google'sız telefon kullanan,
+              eski bilgisayarı olan ve çocuğunun ne izlediğini yönetmek isteyen herkes için
+              çalışır.
+            </span>
+            <span class="en">
+              Deep focus is not murakebe's only goal. It also works for people who boycott, who
+              keep GApps-free phones, who have an old computer, and who want to manage what their
+              child watches.
+            </span>
+          </p>
+
+          <div class="benefit-grid">
+            <article class="card benefit">
+              <span class="mark" lang="ar" dir="rtl">تركيز</span>
+              <h3><span class="tr">Deep focus</span><span class="en">Deep focus</span></h3>
+              <p>
+                <span class="tr">
+                  Ara, izle, çık. Akış yok, öneri yok, yorum yok, otomatik oynatma yok; sıradaki
+                  video asla kuyruğa girmez.
+                </span>
+                <span class="en">
+                  Search, watch, leave. No feed, no recommendations, no comments, no autoplay, and
+                  the next video is never queued.
+                </span>
+              </p>
+            </article>
+            <article class="card benefit">
+              <span class="mark" lang="ar" dir="rtl">مقاطعة</span>
+              <h3>
+                <span class="tr">Boykot eden Müslümanlar için</span>
+                <span class="en">For Muslims who boycott</span>
+              </h3>
+              <p>
+                <span class="tr">
+                  Birçok Müslüman İsrail'i boykot ediyor ve YouTube'u boykot edilecek bir ürün
+                  saysa da kullanmak zorunda kalıyor. murakebe bu yüzden var: sade oynatma hiç
+                  reklam yüklemez, YouTube'a hiç reklam geliri gitmez ve haram reklam içeriği
+                  riski oluşmaz. Platformu desteklemek istersen reklamlı izleme YouTube'un kendi
+                  oynatıcısını açar.
+                </span>
+                <span class="en">
+                  Many Muslims boycott Israel and treat YouTube as a product to boycott while
+                  still being forced to use it. murakebe exists for them too: clean playback loads
+                  no ads, so no ad revenue reaches YouTube and there is no risk of impermissible
+                  ad content. If you want to support the platform, ad-supported playback opens
+                  YouTube's own player.
+                </span>
+              </p>
+            </article>
+            <article class="card benefit">
+              <span class="mark" lang="ar" dir="rtl">بلا جوجل</span>
+              <h3>
+                <span class="tr">Google hizmetleri olmadan</span>
+                <span class="en">Without Google services</span>
+              </h3>
+              <p>
+                <span class="tr">
+                  APK'da Play Services veya Firebase bağımlılığı yoktur ve hesap istemez.
+                  Google'sız telefon kullananlar ya da eski telefonunda YouTube'u yalnızca
+                  tarayıcıda açabilenler gerçek bir uygulama kazanır.
+                </span>
+                <span class="en">
+                  The APK has no Play Services or Firebase dependency and asks for no account.
+                  People who keep GApps-free phones, or whose old phone only opens YouTube in a
+                  browser, get a real app instead.
+                </span>
+              </p>
+            </article>
+            <article class="card benefit">
+              <span class="mark" lang="ar" dir="rtl">خفيف</span>
+              <h3>
+                <span class="tr">Çok eski bilgisayarlarda</span>
+                <span class="en">On very old computers</span>
+              </h3>
+              <p>
+                <span class="tr">
+                  Murakebe Lite (planlanan dış fork) Windows 7 ve 8.1'de, 32 ve 64-bit olarak
+                  modern YouTube sayfasını açamayan zayıf dizüstü bilgisayarları hedefler.
+                </span>
+                <span class="en">
+                  Murakebe Lite (planned external fork) targets Windows 7 and 8.1, 32 and 64-bit,
+                  on weak laptops that cannot run the modern YouTube page.
+                </span>
+              </p>
+            </article>
+            <article class="card benefit">
+              <span class="mark" lang="ar" dir="rtl">والدان</span>
+              <h3>
+                <span class="tr">Ebeveynler ve çocuklar için</span>
+                <span class="en">For parents and children</span>
+              </h3>
+              <p>
+                <span class="tr">
+                  Murakebe Kids ayrı bir APK'dır: ebeveyn web panelinde Google hesabıyla oturur,
+                  kelime, tema ve kanal engeller; çocuğun cihazını eşleştirir. Çocuk yalnızca
+                  ebeveynin izin verdiğini görür, eşleştirme kaldırılırsa uygulama kilitlenir.
+                </span>
+                <span class="en">
+                  Murakebe Kids is a separate APK: a parent signs in with a Google account on the
+                  web panel, blocks words, themes and channels, and pairs the child's device. The
+                  child sees only what the parent allowed, and the app locks if the pairing is
+                  removed.
+                </span>
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="block" id="screens" aria-labelledby="screens-title">
+          <p class="eyebrow">
+            <span class="tr">Arayüz</span><span class="en">The interface</span>
+          </p>
+          <h2 id="screens-title">
+            <span class="tr">Dört ekran, fazlası yok</span>
+            <span class="en">Four screens, nothing more</span>
+          </h2>
+          <p class="block-intro">
+            <span class="tr">
+              Arama, izleme seçimi, kanal sayfası ve ayarlar. Hepsi bu. Ekranın geri kalanı boş
+              kalır, çünkü doldurulmasına gerek yok. NİSBET tasarım dili dört köşe simetrik pah,
+              ince altın çizgi ve sakin boşluk üzerine kuruludur.
+            </span>
+            <span class="en">
+              Search, the watch choice, a channel page and settings. That is all. The rest of the
+              screen stays empty because it does not need filling. The NISBET design language is
+              built on four-corner symmetric chamfers, thin gold lines and quiet space.
+            </span>
+          </p>
+
+          <div class="shots">
+            <figure>
+              <div class="arch"><img src="./screenshots/search.png" alt="Search results" loading="lazy" /></div>
+              <figcaption><span class="tr">Arama</span><span class="en">Search</span></figcaption>
+            </figure>
+            <figure>
+              <div class="arch"><img src="./screenshots/watch.png" alt="Clean or ad-supported choice" loading="lazy" /></div>
+              <figcaption>
+                <span class="tr">Her videoda sade / reklamlı seçimi</span>
+                <span class="en">Clean or ad-supported, every time</span>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="arch"><img src="./screenshots/channel.png" alt="Channel page" loading="lazy" /></div>
+              <figcaption>
+                <span class="tr">Kanal: videolar, Shorts, gönderiler</span>
+                <span class="en">Channel: videos, Shorts, posts</span>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="arch"><img src="./screenshots/settings.png" alt="Settings" loading="lazy" /></div>
+              <figcaption><span class="tr">Ayarlar</span><span class="en">Settings</span></figcaption>
+            </figure>
+          </div>
+
+          <div class="note">
+            <span class="tr">
+              Uygulamanın tüm işlevleri NİSBET v1.1 ile yeniden çizildi: Bugün, Notlar, Kelimeler,
+              Maneviyat, Ayarlar, kanal ve oynatma listesi sayfaları, geçmiş, in-app tarayıcı ve
+              izleme ekranı. Kapalı tema <strong>Mürekkep</strong>, açık tema <strong>Aharî</strong>.
+            </span>
+            <span class="en">
+              Every screen was redrawn in NISBET v1.1: Today, Notes, Words, Spiritual, Settings,
+              channel and playlist pages, history, the in-app browser and the watch screen. The
+              dark theme is <strong>Mürekkep</strong>; the light theme is <strong>Aharî</strong>.
+            </span>
+          </div>
+        </section>
+
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+          </svg>
+        </div>
+
+        <section class="block" id="features" aria-labelledby="features-title">
+          <p class="eyebrow">
+            <span class="tr">Özellikler</span><span class="en">Features</span>
+          </p>
+          <h2 id="features-title">
+            <span class="tr">Sadece aradığın video, ama tam donanımlı</span>
+            <span class="en">Only the video you asked for, fully equipped</span>
+          </h2>
+          <p class="block-intro">
+            <span class="tr">
+              YouTube'un dikkat çalan her şeyi ekrandan çıkarıldı. Arama, oynatma, indirme,
+              ebeveyn denetimi ve kişisel günlük ise dip dibe işler.
+            </span>
+            <span class="en">
+              Everything that fights for your attention on YouTube is removed. Search, playback,
+              downloads, parental control and a private journal work properly underneath.
+            </span>
+          </p>
+
+          <div class="feature-grid">
+            <article class="card feature">
+              <h3><span class="tr">Arama ve keşif</span><span class="en">Search and discovery</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Video ve kanal araması; Türkçe ve İngilizce arayüz, meta veriler arayüz dilinde gelir.</span>
+                  <span class="en">Video and channel search; bilingual Turkish and English UI, metadata fetched in the interface language.</span>
+                </li>
+                <li>
+                  <span class="tr">Yükleme tarihi filtresi: tüm zamanlar, son 1 saat, bugün, bu hafta, bu ay, bu yıl. "Son 1 saat" bugüne düşerse arayüz bunu söyler.</span>
+                  <span class="en">Upload-date filter: all time, last hour, today, this week, this month, this year. "Last hour" falls back to Today and the UI says so.</span>
+                </li>
+                <li>
+                  <span class="tr">Açık <strong>Daha fazla yükle</strong> sayfalama; arama, kanal araması ve kanalın videolar sekmesinde. Sonsuz kaydırma yok.</span>
+                  <span class="en">Explicit <strong>Load more</strong> pagination for search results, channel search and a channel's video tab. No infinite scroll.</span>
+                </li>
+                <li>
+                  <span class="tr">Yapıştırılan bağlantılar doğrudan açılır: YouTube, Shorts, TikTok, Instagram. Arama kutusu bağlantıyı metne çevirmez.</span>
+                  <span class="en">Pasted links open directly: YouTube, Shorts, TikTok, Instagram. The search box never turns a link into a text query.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">İzleme</span><span class="en">Watching</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Her video <strong>sade / reklamlı</strong> seçimiyle başlar ve bu yanıt asla hatırlanmaz. Sade oynatma reklamsızdır; reklamlı seçenek YouTube'un kendi oynatıcısını kullanır ve varsayılan değildir.</span>
+                  <span class="en">Every video starts with the <strong>clean / with ads</strong> choice, never remembered. Clean playback has no ads; ad-supported playback uses YouTube's own player and is never the default.</span>
+                </li>
+                <li>
+                  <span class="tr">Uyarlanabilir DASH oynatma, manuel kalite seçimi ve varsayılan kalite ayarı.</span>
+                  <span class="en">Adaptive DASH playback, manual quality selection and a default-quality setting.</span>
+                </li>
+                <li>
+                  <span class="tr">Altyazı izleri ve dil seçimi.</span>
+                  <span class="en">Subtitle tracks with language selection.</span>
+                </li>
+                <li>
+                  <span class="tr"><strong>Ses dili seçimi:</strong> çok dilli videolarda orijinal dildir; dublaj varsa seçenek olarak görünür.</span>
+                  <span class="en"><strong>Audio language selection</strong> for multi-language videos: the original is the default, and dubbed tracks appear only when they exist.</span>
+                </li>
+                <li>
+                  <span class="tr">Kaldığın yerden devam, yerel izleme geçmişi ve YouTube reddedince dürüst "kullanılamıyor / bot kontrolü" mesajı.</span>
+                  <span class="en">Resume where you left off, local watch history, and an honest "not available / bot check" message when YouTube refuses extraction.</span>
+                </li>
+                <li>
+                  <span class="tr">Android'de resim içinde resim: uygulamadan çıkınca yalnızca video küçük pencerede kalır; oynarken ekran açık kalır.</span>
+                  <span class="en">Picture-in-picture on Android: leaving the app keeps only the video in a small window, and the screen stays awake while playing.</span>
+                </li>
+                <li>
+                  <span class="tr">Android'de arka planda oynatma: medya ön plan hizmeti uygulama arkada veya ekran kapalıyken sesi sürdürür, bildirimde duraklatma vardır; Ayarlar → Oynatma'dan kapatılabilir.</span>
+                  <span class="en">Background playback on Android: a media foreground service keeps audio going in the background or with the screen off, with a pause action in the notification; turn it off in Settings → Playback.</span>
+                </li>
+                <li>
+                  <span class="tr">0.1.7: PiP kapatılınca ses arka planda (müzik modu) sürer; bildirim, kilit ekranı ve kulaklık kontrolleri çalışır; uygulama içindeki bağlantılar uygulama içi tarayıcıda açılır.</span>
+                  <span class="en">0.1.7: closing PiP hands playback to background audio (music mode); notification, lock-screen and headset controls work; in-app links open in the in-app browser.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">Kanallar, oynatma listeleri, gönderiler</span><span class="en">Channels, playlists, posts</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Kanal sayfaları: videolar, Shorts, topluluk gönderileri ve oynatma listeleri.</span>
+                  <span class="en">Channel pages with videos, Shorts, community posts and playlists.</span>
+                </li>
+                <li>
+                  <span class="tr">Oynatma listesi sayfaları: açıklama ve tam video listesi.</span>
+                  <span class="en">Playlist pages with descriptions and the full video list.</span>
+                </li>
+                <li>
+                  <span class="tr">Kanal sayfasından manuel "kanalı engelle" eylemi (parola korumalı).</span>
+                  <span class="en">Manual "block channel" action from a channel page (password-gated).</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">TikTok ve Instagram</span><span class="en">TikTok and Instagram</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Tek bir herkese açık gönderi aynı sakin oynatıcıda açılır; profil, akış ve hikâyeler asla çözülmez.</span>
+                  <span class="en">A single public post opens in the same quiet player; profiles, feeds and stories are never resolved.</span>
+                </li>
+                <li>
+                  <span class="tr">Başlık, yükleyen, süre, açıklama veya altyazı (platform verdiği kadar) ve gönderinin kendi medyası gösterilir.</span>
+                  <span class="en">Title, uploader, duration, caption or description where the platform exposes it, and the post's own media.</span>
+                </li>
+                <li>
+                  <span class="tr">Masaüstü ve Android'de MP4 ve MP3 indirme; sadece tek gönderiler kabul edilir.</span>
+                  <span class="en">MP4 and MP3 download on desktop and Android; only single posts are accepted.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">İndirmeler</span><span class="en">Downloads</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">MP4 1080p'ye kadar, MP3 128 / 192 / 256 / 320 kbps; canlı ilerleme ve iptal.</span>
+                  <span class="en">MP4 up to 1080p and MP3 at 128 / 192 / 256 / 320 kbps, with live progress and cancel.</span>
+                </li>
+                <li>
+                  <span class="tr">Seçilen ses dili indirmelere de uygulanır.</span>
+                  <span class="en">The chosen audio language applies to downloads too.</span>
+                </li>
+                <li>
+                  <span class="tr">Android'de dosyalar <code>Downloads/Murakebe</code> klasörüne iner; masaüstünde tarayıcıdan akar.</span>
+                  <span class="en">On Android files land in <code>Downloads/Murakebe</code>; on desktop they stream through the browser.</span>
+                </li>
+                <li>
+                  <span class="tr">İndirmeler ebeveyn kurallarına göre filtrelenir, herhangi bir çıkarma işleminden önce.</span>
+                  <span class="en">Downloads are filtered by the parent rules before any extraction runs.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">Ebeveyn filtresi ve Murakebe Kids</span><span class="en">Parental filter and Murakebe Kids</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Kelime ve tırnaklı ifadeler; <code>-kelime</code> istisnaları.</span>
+                  <span class="en">Block words and quoted phrases, with <code>-word</code> exceptions.</span>
+                </li>
+                <li>
+                  <span class="tr">Kanal adı/handle, ilk sayfa veya açıklama + yeterli örnek eşleşmesiyle kanal engelleme; açıklama eşleşince açıklama boşaltılır, kanal gizlenmez.</span>
+                  <span class="en">Block channels by name/handle, by their first page, or by a matching description together with enough sample items; description-only matches blank the description instead of hiding the channel.</span>
+                </li>
+                <li>
+                  <span class="tr">Manuel kanal ID engelleme; parola korumalı ebeveyn paneli, önizleme ve asla engellenemeyen korumalı dinî terim listesi.</span>
+                  <span class="en">Manual channel-id blocking; a password-gated parent panel with preview, and a public list of protected religious terms that can never be blocked.</span>
+                </li>
+                <li>
+                  <span class="tr">Kids ayrı <code>applicationId</code> ve ayrı APK'dır; yalnızca katılma vardır. Ebeveyn Google ile web paneline girer, kuralları, manuel kanalları ve eşleştirme kodu/QR'ı yönetir.</span>
+                  <span class="en">Kids has a separate <code>applicationId</code> and APK, and is join-only. A parent signs in with Google on the web panel and manages rules, manual channels and pairing codes/QR.</span>
+                </li>
+                <li>
+                  <span class="tr">Cihaz kısa ömürlü tek kullanımlık kodla eşleşir; uygulama her açılışta kuralları çeker ve kapalı kalır: eşleştirme iptal edilir, uygulama verisi temizlenir veya sunucuya ulaşılamazsa kilit ekranı görünür.</span>
+                  <span class="en">Device pairing uses a short-lived one-time code; the app fetches rules on every launch and fails closed: a revoked pairing, cleared app data or an unreachable server shows a locked screen.</span>
+                </li>
+                <li>
+                  <span class="tr">Kids kuralları sunucuda saklar ve bu durum <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">ayrı gizlilik metninde</a> açıklanır. Ana uygulama hesapsız ve yalnızca yereldir.</span>
+                  <span class="en">Kids stores rules server-side and discloses it in a <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">separate privacy note</a>. The main app stays account-free and local-only.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">Temalar</span><span class="en">Themes</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Altı yerleşik tema paketi: Gece, Saray, Çini, Albüm, Saray Gecesi ve Modern; her birinin kendi paleti, font çifti, arka plan motifi ve süslemesi vardır.</span>
+                  <span class="en">Six built-in theme packages: Gece, Saray, Çini, Albüm, Saray Gecesi and Modern, each with its own palette, font pair, background motif and ornament style.</span>
+                </li>
+                <li>
+                  <span class="tr">Ayarlar'daki tema galerisi: uygula, çoğalt, düzenle, sil, JSON içe/dışa aktar; canlı önizleme ve renk seçiciler.</span>
+                  <span class="en">Theme gallery in Settings: apply, duplicate, edit, delete, import and export JSON packages, with a live preview and colour pickers.</span>
+                </li>
+                <li>
+                  <span class="tr">Paketler yalnızca veridir (<code>#rrggbb</code> renkler, gömülü fontlar, motif adı); içe aktarılan tema asla kod çalıştıramaz.</span>
+                  <span class="en">Packages are data only (validated <code>#rrggbb</code> colours, bundled fonts, a motif name), so an imported theme can never run code.</span>
+                </li>
+                <li>
+                  <span class="tr">Başlıktaki düğme son açık ve koyu tema arasında geçirir.</span>
+                  <span class="en">The header button switches between the last light and dark theme.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">Bugün, Notlar, Kelimeler ve Maneviyat</span><span class="en">Today, Notes, Words and Spiritual</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr"><strong>Bugün ve Rutinler:</strong> isteğe bağlı saatli, manuel sıralı yerel yapılacaklar listesi ve ana ekranda Bugün kartı. Rutinler her gün, seçili günlerde veya N günde bir tekrarlar.</span>
+                  <span class="en"><strong>Today and routines:</strong> a local todo list with optional times, manual order and a Today card on the home screen. Routines repeat daily, on chosen weekdays or every N days.</span>
+                </li>
+                <li>
+                  <span class="tr"><strong>Notlar ve Kelimeler:</strong> özel bir günlük ve günlük hayatta karşılaşılan kelimeler için kişisel sözlük; küçük bir tekrar listesi.</span>
+                  <span class="en"><strong>Notes and Words:</strong> a private journal and a personal dictionary for words you meet, with a small review list.</span>
+                </li>
+                <li>
+                  <span class="tr"><strong>Maneviyat:</strong> bu repoda tutulan dua, zikir ve hadis kataloğu; her gün 04:00'ten sonra bir kez yenilenir, çevrimdışı kopya yedek olarak kalır. Her hadis kaynağını taşır, uygulama dinî hüküm yazmaz.</span>
+                  <span class="en"><strong>Spiritual:</strong> a dua, dhikr and hadith catalogue kept in this repository, refreshed once a day after 04:00, with the shipped copy as the offline fallback. Every hadith carries its source; the app never writes religious rulings.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card feature">
+              <h3><span class="tr">Güncellemeler ve platform</span><span class="en">Updates and platform</span></h3>
+              <ul class="ticks">
+                <li>
+                  <span class="tr">Uygulama içi güncelleme denetimi artık imzalı güncelleme manifestini (<code>latest.json</code>) okur; yeni sürümde Android APK'yı indirir, boyut ve SHA-256'yı doğrular ve sistem kurulum ekranını açar (tek onay).</span>
+                  <span class="en">In-app update check now reads the signed update manifest (<code>latest.json</code>); on a new version Android downloads the APK, verifies size and SHA-256, and opens the system installer (one confirmation).</span>
+                </li>
+                <li>
+                  <span class="tr">Canlı web paketi (web bundle) Ed25519 imzasıyla güncellenir; bir sonraki açılışta uygulanır. Doğrulama başarısız olursa ya da paket sorun çıkarırsa APK içindeki yerleşik pakete düşer.</span>
+                  <span class="en">The live web bundle updates with an Ed25519 signature and applies on the next launch. If verification fails or a bundle causes trouble, the app falls back to the copy bundled in the APK.</span>
+                </li>
+                <li>
+                  <span class="tr">Açık ve koyu temalar, klavyeyle rahat gezinme ve mobilde alt sekme çubuğu.</span>
+                  <span class="en">Light and dark themes, keyboard-friendly navigation, and a mobile bottom tab bar.</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+          </svg>
+        </div>
+
+        <section class="block" id="playback" aria-labelledby="playback-title">
+          <p class="eyebrow">
+            <span class="tr">Nasıl çalışır?</span><span class="en">How it works</span>
+          </p>
+          <h2 id="playback-title">
+            <span class="tr">Oynatma seçimi, bağlantılar ve indirme araçları</span>
+            <span class="en">Playback choice, links and download tools</span>
+          </h2>
+          <div class="split">
+            <div class="prose-block">
+              <h3><span class="tr">Her videoda sade / reklamlı seçimi</span><span class="en">Clean / ad-supported, every video</span></h3>
+              <p>
+                <span class="tr">
+                  Her video oynatılmadan önce <strong>sade</strong> ya da <strong>reklamlı</strong>
+                  sorulur ve yanıt asla hatırlanmaz. Sade oynatma kendi oynatıcımızı kullanır ve
+                  hiç reklam yüklemez; reklamlı seçenek YouTube'un kendi oynatıcısını gömer ve
+                  murakebe'nin kalite, altyazı ve indirme denetimlerini gizler. Gömme
+                  oynatılamazsa uygulama sade oynatmaya düşer ve bunu söyler.
+                </span>
+                <span class="en">
+                  Each video asks <strong>clean</strong> or <strong>with ads</strong> before it
+                  plays, and the answer is never remembered. Clean playback uses murakebe's own
+                  player and loads no ads; ad-supported playback embeds YouTube's own player and
+                  hides murakebe's quality, subtitle and download controls. If the embed cannot
+                  play, the app falls back to clean playback and says so.
+                </span>
+              </p>
+              <p>
+                <span class="tr">
+                  Sade seçeneği, içerik üreticisinin hakkına girme riski taşıyabileceğini açıkça
+                  söyler. Uygulamanın <code>/why-clean</code> (“Neden?”) sayfası teknik, hukuki ve
+                  vicdani dengeyi sade bir dille anlatır; hiçbir fetva veya dinî hüküm yayımlamaz.
+                </span>
+                <span class="en">
+                  The clean option states that it may put the creator's rights at risk. The app's
+                  <code>/why-clean</code> (“Why?”) page explains the technical, legal and
+                  conscientious trade-off in plain language and publishes no fatwa or religious
+                  ruling.
+                </span>
+              </p>
+
+              <h3><span class="tr">Video başlamazsa</span><span class="en">If a video does not start</span></h3>
+              <p>
+                <span class="tr">
+                  YouTube bazen çıkarma isteğine <strong>"Sign in to confirm you're not a bot"</strong>
+                  diye yanıt verir. Bu kırık bir bağlantı değildir: YouTube birçok VPN, proxy ve
+                  veri merkezi adresini şüpheli görür. Meta veri herkese açık izleme sayfasından
+                  yine de yüklenir; oynatıcı VPN veya proxy'i kapatıp tekrar denemeni isteyen özel
+                  bir mesaj gösterir. Ev bağlantıları normal çalışır. yt-dlp çerezleri
+                  paketlenmediği için murakebe hiçbir zaman YouTube hesabı istemez.
+                </span>
+                <span class="en">
+                  YouTube sometimes answers extraction with <strong>"Sign in to confirm you're not
+                  a bot"</strong>. This is not a broken link: YouTube treats many VPN, proxy and
+                  datacenter addresses as suspicious. Metadata still loads from the public watch
+                  page, and the player shows a specific message asking you to turn the VPN or
+                  proxy off and try again. Residential connections play normally. yt-dlp cookies
+                  are not bundled, so murakebe never needs a YouTube account.
+                </span>
+              </p>
+            </div>
+
+            <div class="prose-block">
+              <h3><span class="tr">Bağlantılar uygulama içinde açılır</span><span class="en">Links open inside the app</span></h3>
+              <p>
+                <span class="tr">
+                  Android uygulaması <code>youtube.com</code>, <code>youtu.be</code>,
+                  <code>tiktok.com</code> (kısa <code>vm.</code> ve <code>vt.</code> linkleri dahil)
+                  ve <code>instagram.com</code> bağlantılarını sahiplenir; bir bağlantıya
+                  dokunduğunda tarayıcı yerine doğrudan murakebe açılabilir. Uygulama içindeki
+                  bağlantılar uygulama içi tarayıcıda kalır; başka uygulamalardan açılan
+                  bağlantılar yine işletim sisteminin kararıyla açılır.
+                </span>
+                <span class="en">
+                  The Android app claims <code>youtube.com</code>, <code>youtu.be</code>,
+                  <code>tiktok.com</code> (including <code>vm.</code> and <code>vt.</code> short
+                  links) and <code>instagram.com</code> links, so a tapped link can open straight
+                  in murakebe instead of a browser. Links inside the app stay in the in-app
+                  browser; links opened from other apps remain the operating system's choice.
+                </span>
+              </p>
+              <p>
+                <span class="tr">
+                  Android 12'den itibaren bir tarayıcı, doğrulanamayan alan adları için yine de
+                  önce yanıt verebilir. Ayarlar'daki <strong>Bağlantı ayarları</strong> düğmesi
+                  sistemin "Varsayılan olarak aç" ekranını açar; Firefox'un kendi "Bağlantıları
+                  uygulamalarda aç" ayarı vardır. Herhangi bir uygulamadan <strong>Paylaş →
+                  murakebe</strong> her zaman çalışır.
+                </span>
+                <span class="en">
+                  Since Android 12 a browser may still answer first for domains an app cannot
+                  verify. The <strong>Link settings</strong> button in Settings opens the system
+                  "Open by default" screen, and Firefox has its own "Open links in apps" switch.
+                  Sharing a link from any app with <strong>Share → murakebe</strong> always works.
+                </span>
+              </p>
+              <p>
+                <span class="tr">
+                  Masaüstünde web uygulaması aynı bağlantıları sorgu dizesiyle kabul eder; kısayol
+                  ve başlatıcılar için pratiktir:
+                  <code>http://127.0.0.1:5173/?url=https://youtu.be/…</code>. Arama kutusuna
+                  yapıştırılan bağlantı her iki platformda da çalışır.
+                </span>
+                <span class="en">
+                  On desktop the web app accepts the same links through a query string, handy for
+                  shortcuts and launchers:
+                  <code>http://127.0.0.1:5173/?url=https://youtu.be/…</code>. A pasted link in the
+                  search box always works on both platforms.
+                </span>
+              </p>
+
+              <h3><span class="tr">İndirme araçları</span><span class="en">Download tools</span></h3>
+              <p>
+                <span class="tr">
+                  Masaüstünde indirmeler <code>yt-dlp</code> ile çözülür: MP4 seçilen yüksekliğe
+                  kadar (1080p'ye kadar) ve MP3 128, 192, 256 veya 320 kbps, seçilen ses dilinde.
+                  Tarayıcı canlı ilerlemeyle dosyayı akıtır ve iptal edebilir. MP3 için
+                  <code>ffmpeg</code> gerekir. Ayarlar güncel <code>yt-dlp</code> ve
+                  <code>ffmpeg</code> durumunu gösterir, elle güncelleme sunar. <code>yt-dlp</code>
+                  açılıştan 20 saniye sonra ve günde bir kendini günceller; kapatmak için
+                  <code>MURAKABE_AUTO_UPDATE=off</code>.
+                </span>
+                <span class="en">
+                  On desktop, downloads are resolved with <code>yt-dlp</code>: MP4 at a chosen
+                  height up to 1080p and MP3 at 128, 192, 256 or 320 kbps, in the selected audio
+                  language. The browser streams the file with live progress and can cancel. MP3
+                  needs <code>ffmpeg</code>. Settings shows the current <code>yt-dlp</code> and
+                  <code>ffmpeg</code> status and offers a manual update. <code>yt-dlp</code> updates
+                  itself 20 seconds after launch and then daily; set
+                  <code>MURAKABE_AUTO_UPDATE=off</code> to disable that.
+                </span>
+              </p>
+              <p>
+                <span class="tr">
+                  Android'de indirmeler cihazda çalışır: NewPipeExtractor akışları bulur, OkHttp
+                  indirir, FFmpegKit (libmp3lame ile) video ve sesi birleştirir veya MP3'e
+                  dönüştürür. APK bu yüzden daha büyüktür (FFmpeg kütüphaneleri paketlenir).
+                </span>
+                <span class="en">
+                  On Android, downloads run on device: NewPipeExtractor yields the streams, OkHttp
+                  fetches them, and FFmpegKit (with libmp3lame) merges video with audio or converts
+                  to MP3. The APK is larger for that reason (the FFmpeg libraries are bundled).
+                </span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+          </svg>
+        </div>
+
+        <section class="block" id="download" aria-labelledby="download-title">
+          <p class="eyebrow">
+            <span class="tr">İndir</span><span class="en">Download</span>
+          </p>
+          <h2 id="download-title">
+            <span class="tr">Her zaman en son sürüm</span>
+            <span class="en">Always the latest release</span>
+          </h2>
+          <p class="block-intro">
+            <span class="tr">
+              Aşağıdaki bağlantılar GitHub Releases'teki en son sürüme gider. Her sürüm imzalı
+              olarak yayımlanır; dosya özetleri
+              <a href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>
+              dosyasındadır.
+            </span>
+            <span class="en">
+              The links below always point at the newest release on GitHub Releases. Every release
+              is published signed, and the checksums are in
+              <a href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.
+            </span>
+          </p>
+
+          <div class="downloads">
+            <div class="dl-row">
+              <div class="name">
+                Android 8+
+                <small>murakebe.apk · arm64 &amp; x86_64 · Play Store gerekmez</small>
+              </div>
+              <div class="note">
+                <span class="tr">
+                  Telefonun tarayıcısından indir, kuruluma izin ver. Play Hizmetleri ve hesap
+                  istemez; imzalı canlı web paketini ve APK güncellemesini kendi içinde alır.
+                </span>
+                <span class="en">
+                  Download from your phone's browser and allow installation. No Play Services and
+                  no account; it receives the signed live web bundle and APK updates by itself.
+                </span>
+              </div>
+              <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
+                <span class="tr">APK indir</span><span class="en">Get the APK</span>
+              </a>
+            </div>
+            <div class="dl-row">
+              <div class="name">
+                Linux x86_64 · AppImage
+                <small>Murakebe.AppImage · tek dosya · kurulum yok</small>
+              </div>
+              <div class="note">
+                <span class="tr">
+                  İndir, <code>chmod +x</code> yap, çift tıkla. İçinde <code>yt-dlp</code> ve
+                  <code>ffmpeg</code> taşır; ayrıca kütüphane kurmak gerekmez.
+                </span>
+                <span class="en">
+                  Download, <code>chmod +x</code>, double-click. It carries <code>yt-dlp</code> and
+                  <code>ffmpeg</code> inside, so nothing else has to be installed first.
+                </span>
+              </div>
+              <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
+                <span class="tr">AppImage indir</span><span class="en">Get the AppImage</span>
+              </a>
+            </div>
+            <div class="dl-row">
+              <div class="name">
+                Linux · .deb
+                <small>Murakebe.deb · Debian, Ubuntu, Mint</small>
+              </div>
+              <div class="note">
+                <span class="tr">
+                  Menüye kısayol ekler, <code>/opt/Murakebe</code> altına kurulur. Kaldırmak için
+                  <code>apt remove murakebe</code>.
+                </span>
+                <span class="en">
+                  Adds a menu entry and installs to <code>/opt/Murakebe</code>. Remove with
+                  <code>apt remove murakebe</code>.
+                </span>
+              </div>
+              <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.deb">
+                <span class="tr">.deb indir</span><span class="en">Get the .deb</span>
+              </a>
+            </div>
+            <div class="dl-row">
+              <div class="name">
+                Windows x86_64 · taşınabilir
+                <small>Murakebe.exe · tek dosya · yönetici izni istemez</small>
+              </div>
+              <div class="note">
+                <span class="tr">
+                  <code>yt-dlp</code> ve <code>ffmpeg</code> Windows için de paketlenmiştir.
+                  İmzasız olduğu için SmartScreen bir kez sorabilir.
+                </span>
+                <span class="en">
+                  The same <code>yt-dlp</code> and <code>ffmpeg</code> tools are bundled for
+                  Windows. Unsigned, so SmartScreen may ask once.
+                </span>
+              </div>
+              <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe">
+                <span class="tr">.exe indir</span><span class="en">Get the .exe</span>
+              </a>
+            </div>
+            <div class="dl-row">
+              <div class="name">
+                macOS
+                <small><span class="tr">henüz yayımlanmadı</span><span class="en">not published yet</span></small>
+              </div>
+              <div class="note">
+                <span class="tr">
+                  İmzasız olduğu için sonraya bırakıldı; kaynaktan derleme adımları için
+                  <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/desktop">apps/desktop</a>.
+                </span>
+                <span class="en">
+                  Deferred because it is unsigned; see
+                  <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/desktop">apps/desktop</a>
+                  for build-from-source steps.
+                </span>
+              </div>
+              <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/desktop">
+                <span class="tr">Kaynaktan derle</span><span class="en">Build from source</span>
+              </a>
+            </div>
+            <div class="dl-row">
+              <div class="name">
+                Murakebe Kids
+                <small><span class="tr">ayrı APK · ayrı applicationId</span><span class="en">separate APK · separate applicationId</span></small>
+              </div>
+              <div class="note">
+                <span class="tr">
+                  Ebeveyn Google hesabı, web paneli ve cihaz eşleştirmesi gerektirir. Worker
+                  yayını ve
+                  <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">Kids gizlilik açıklaması</a>
+                  tamamlanınca <code>murakebe-kids.apk</code> olarak ayrıca yayımlanır.
+                </span>
+                <span class="en">
+                  Requires a parent Google account, the web panel and device pairing. It will be
+                  published separately as <code>murakebe-kids.apk</code> once the Worker release
+                  and the
+                  <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">Kids privacy note</a>
+                  are complete.
+                </span>
+              </div>
+              <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">
+                <span class="tr">Kids gizliliği</span><span class="en">Kids privacy</span>
+              </a>
+            </div>
+          </div>
+
+          <p class="meta-line">
+            <span class="tr">
+              Lisans GPL-3.0. Android ve masaüstü sürümleri aynı sürüm numarasını ve aynı sürüm
+              notlarını paylaşır.
+            </span>
+            <span class="en">
+              Licensed under GPL-3.0. Android and desktop releases share the same version number
+              and release notes.
+            </span>
+          </p>
+        </section>
+
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+          </svg>
+        </div>
+
+        <section class="block" id="privacy" aria-labelledby="privacy-title">
+          <div class="privacy">
+            <div>
               <p class="eyebrow">
-                <span class="tr">Yerel önce · Sade seçenek · Açık kaynak</span>
-                <span class="en">Local first · Clean by choice · Open source</span>
+                <span class="tr">Gizlilik</span><span class="en">Privacy</span>
               </p>
-              <h1>
-                <span class="tr">Bakmak ile <em>görmek</em> arasında.</span>
-                <span class="en">Between looking and <em>seeing</em>.</span>
-              </h1>
-              <p class="lead">
-                <span class="tr">
-                  murakebe sakin bir video arama uygulaması. Ara, izle, çık. Akış yok, öneri yok,
-                  yorum yok, otomatik oynatma yok. Aradığın video dışında hiçbir şey bu cihazdan
-                  çıkmaz.
-                </span>
-                <span class="en">
-                  murakebe is a quiet video search app. Search, watch, leave. No feed, no
-                  recommendations, no comments, no autoplay. Nothing leaves this device except the
-                  video you asked for.
-                </span>
-              </p>
-
-              <div class="actions">
-                <a class="btn btn-primary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M17.6 9.5l1.6-2.8a.4.4 0 0 0-.7-.4l-1.6 2.8a10 10 0 0 0-9.8 0L5.5 6.3a.4.4 0 0 0-.7.4l1.6 2.8A9.4 9.4 0 0 0 2 17h20a9.4 9.4 0 0 0-4.4-7.5zM7.5 14.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm9 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />
-                  </svg>
-                  <span class="tr">Android APK · indir</span>
-                  <span class="en">Android APK · download</span>
-                </a>
-                <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 2a3 3 0 0 0-3 3v6.2a3 3 0 1 0 2 0V5a1 1 0 1 1 2 0v6.2a3 3 0 1 0 2 0V5a3 3 0 0 0-3-3zM4 13a8 8 0 0 0 7 7.9V23a1 1 0 1 0 2 0v-2.1A8 8 0 0 0 20 13a1 1 0 1 0-2 0 6 6 0 0 1-12 0 1 1 0 1 0-2 0z" />
-                  </svg>
-                  <span class="tr">Linux · AppImage</span>
-                  <span class="en">Linux · AppImage</span>
-                </a>
-                <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe">
-                  <span class="tr">Kaynak kodu</span>
-                  <span class="en">Source code</span>
-                </a>
-              </div>
-
-              <p class="meta-line">
-                <span class="tr">v0.1.7 · Android 8+ · Linux x86_64 · GPL-3.0 · ücretsiz</span>
-                <span class="en">v0.1.7 · Android 8+ · Linux x86_64 · GPL-3.0 · free</span>
-              </p>
-
-              <div class="values">
-                <div class="value">
-                  <strong>0</strong>
-                  <span class="tr">takip, çerez, hesap</span>
-                  <span class="en">trackers, cookies, accounts</span>
-                </div>
-                <div class="value">
-                  <strong>1</strong>
-                  <span class="tr">dosya, kurulum yok</span>
-                  <span class="en">file, no installation</span>
-                </div>
-                <div class="value">
-                  <strong>∞</strong>
-                  <span class="tr">izleme, sınırsız</span>
-                  <span class="en">watching, unlimited</span>
-                </div>
-                <div class="value">
-                  <strong>TR · EN</strong>
-                  <span class="tr">arayüz dili</span>
-                  <span class="en">interface language</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="rule" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
-              </svg>
-            </div>
-
-            <section class="block" id="screens">
-              <h2>
-                <span class="tr">Dört ekran, fazlası yok</span>
-                <span class="en">Four screens, nothing more</span>
+              <h2 id="privacy-title">
+                <span class="tr">IP adresini toplamıyoruz</span>
+                <span class="en">We do not collect your IP address</span>
               </h2>
               <p class="block-intro">
                 <span class="tr">
-                  Arama, izleme seçimi, kanal sayfası ve ayarlar. Hepsi bu — ekranın geri kalanı
-                  boş kalır, çünkü doldurulmasına gerek yok.
+                  Kaç kişinin kullandığını bilmek istiyoruz, kimin kullandığını değil. Arama
+                  terimlerin, izlediğin videolar, kanallar, indirmeler ve izleme geçmişin
+                  cihazından çıkmaz. Ana uygulamada dışarı çıkabilen tek serbest metin, ilk
+                  açılışta yazmayı seçtiğin görünen addır.
                 </span>
                 <span class="en">
-                  Search, the watch choice, a channel page and settings. That is all — the rest of
-                  the screen stays empty because it does not need filling.
+                  We want to know how many people use murakebe, not who they are. Your search
+                  terms, watched videos, channels, downloads and watch history never leave your
+                  device. In the main app the only free-form text that can leave is a display name
+                  you choose to type on first launch.
                 </span>
               </p>
-
-              <div class="shots">
-                <figure>
-                  <div class="arch"><img src="./screenshots/search.png" alt="Search results" loading="lazy" /></div>
-                  <figcaption><span class="tr">Arama</span><span class="en">Search</span></figcaption>
-                </figure>
-                <figure>
-                  <div class="arch"><img src="./screenshots/watch.png" alt="Clean or ad-supported" loading="lazy" /></div>
-                  <figcaption><span class="tr">Her videoda sade / reklamlı seçimi</span><span class="en">Clean or ad-supported, every time</span></figcaption>
-                </figure>
-                <figure>
-                  <div class="arch"><img src="./screenshots/channel.png" alt="Channel" loading="lazy" /></div>
-                  <figcaption><span class="tr">Kanal: videolar, Shorts, gönderiler</span><span class="en">Channel: videos, Shorts, posts</span></figcaption>
-                </figure>
-                <figure>
-                  <div class="arch"><img src="./screenshots/settings.png" alt="Settings" loading="lazy" /></div>
-                  <figcaption><span class="tr">Ayarlar</span><span class="en">Settings</span></figcaption>
-                </figure>
-              </div>
-            </section>
-
-            <section class="block" id="principles">
-              <h2>
-                <span class="tr">Niyet: dikkatini korumak</span>
-                <span class="en">The intent: protect your attention</span>
-              </h2>
-              <p class="block-intro">
-                <span class="tr">
-                  Bir video izlemek için onlarca karar vermek zorunda kalmamalısın. murakebe
-                  aradığını bulur, oynatır ve geri çekilir.
-                </span>
-                <span class="en">
-                  Watching one video should not require a dozen decisions. murakebe finds what you
-                  asked for, plays it, and steps back.
-                </span>
+              <ul>
+                <li>
+                  <span class="tr">Günde en fazla bir istek: rastgele kurulum kimliği, platform, sürüm, dil ve yalnızca girdiysen kullanıcı adı.</span>
+                  <span class="en">At most one request per day: a random install id, platform, version, locale, and a display name only if you entered one.</span>
+                </li>
+                <li>
+                  <span class="tr">Ülke bağlantıdan <strong>sunucunun kenarında</strong> çıkarılır; IP adresi hiçbir yere yazılmaz, günlüğe girmez.</span>
+                  <span class="en">The country is derived <strong>at the edge</strong>; the IP address is written nowhere and never logged.</span>
+                </li>
+                <li>
+                  <span class="tr">Kurulum kimliği veritabanına yazılmadan önce gizli anahtarla özetlenir; ham kimlik saklanmaz. Ham satırlar 90 gün sonra silinir.</span>
+                  <span class="en">The install id is hashed with a secret key before storage; the raw id is not stored. Raw rows are deleted after 90 days.</span>
+                </li>
+                <li>
+                  <span class="tr">Ayarlar → Gizlilik'te canlı yük önizlemesi ve tek tıkla kapatma vardır; kullanıcı adı yalnızca gönderilecekse görünür.</span>
+                  <span class="en">Settings → Privacy has a live payload preview and a one-tap off switch; the display name only appears when it will be sent.</span>
+                </li>
+                <li>
+                  <span class="tr">Korunan dinî terimler listesi herkese açıktır; ebeveynin engellediği kelimeler cihazdan çıkmaz. Kids ise kuralları kendi Worker'ında saklar ve bunu ayrıca açıklar.</span>
+                  <span class="en">The protected religious-term list is public; words a parent blocks never leave the device. Kids stores its rules in its own Worker and discloses that separately.</span>
+                </li>
+              </ul>
+              <p class="inline-links">
+                <a href="./privacy.html"><span class="tr">Gizlilik bildiriminin tamamı →</span><span class="en">Read the full privacy notice →</span></a>
+                <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md"><span class="tr">Kids gizlilik metni →</span><span class="en">Kids privacy note →</span></a>
               </p>
-
-              <div class="principles">
-                <div class="card">
-                  <span class="mark" lang="ar" dir="rtl">لا تدفّق</span>
-                  <h3><span class="tr">Akış yok</span><span class="en">No feed</span></h3>
-                  <p>
-                    <span class="tr">Uygulama açıldığında seni bekleyen bir liste yok. Sadece arama kutusu var.</span>
-                    <span class="en">Nothing is waiting for you when the app opens. Just a search box.</span>
-                  </p>
-                </div>
-                <div class="card">
-                  <span class="mark" lang="ar" dir="rtl">لا اقتراح</span>
-                  <h3><span class="tr">Öneri yok</span><span class="en">No recommendations</span></h3>
-                  <p>
-                    <span class="tr">“Bunu da izle” yok. Ne izleyeceğine sen karar verirsin.</span>
-                    <span class="en">No “you may also like”. What you watch next is your decision.</span>
-                  </p>
-                </div>
-                <div class="card">
-                  <span class="mark" lang="ar" dir="rtl">لا تعليقات</span>
-                  <h3><span class="tr">Yorum yok</span><span class="en">No comments</span></h3>
-                  <p>
-                    <span class="tr">Video ve sen. Aradaki gürültü çıkarıldı.</span>
-                    <span class="en">The video and you. The noise in between is gone.</span>
-                  </p>
-                </div>
-                <div class="card">
-                  <span class="mark" lang="ar" dir="rtl">بلا تشغيل تلقائي</span>
-                  <h3><span class="tr">Otomatik oynatma yok</span><span class="en">No autoplay</span></h3>
-                  <p>
-                    <span class="tr">Video biter, uygulama susar. Devam etmek istersen bir tık uzakta.</span>
-                    <span class="en">The video ends and the app goes quiet. One tap if you want more.</span>
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <div class="rule" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
-              </svg>
             </div>
-
-            <section class="block" id="privacy">
-              <div class="privacy">
-                <div>
-                  <h2>
-                    <span class="tr">IP adresini toplamıyoruz</span>
-                    <span class="en">We do not collect your IP address</span>
-                  </h2>
-                  <p class="block-intro">
-                    <span class="tr">
-                      Kaç kişinin kullandığını bilmek istiyoruz, kimin kullandığını değil. Günde
-                      bir kez giden istek şunun tamamıdır:
-                    </span>
-                    <span class="en">
-                      We want to know how many people use murakebe, not who they are. The request
-                      that leaves once a day is exactly this:
-                    </span>
-                  </p>
-                  <ul>
-                    <li>
-                      <span class="tr">Ülke, bağlantıdan <strong>sunucunun kenarında</strong> çıkarılır; IP adresi hiçbir yere yazılmaz.</span>
-                      <span class="en">The country is derived <strong>at the edge</strong>; the IP address is written nowhere.</span>
-                    </li>
-                    <li>
-                      <span class="tr">Arama, izlenen video, kanal ve izleme geçmişi asla gönderilmez.</span>
-                      <span class="en">Searches, watched videos, channels and history are never sent.</span>
-                    </li>
-                    <li>
-                      <span class="tr">Kurulum kimliği sunucuda gizli anahtarla özetlenir; ham kimlik saklanmaz.</span>
-                      <span class="en">The install id is hashed with a secret key; the raw id is not stored.</span>
-                    </li>
-                    <li>
-                      <span class="tr">Ayarlar → Gizlilik'ten tek tıkla kapatılır.</span>
-                      <span class="en">Switch it off in Settings → Privacy with one tap.</span>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <div class="code-frame"><pre dir="ltr"><span class="k">POST</span> /v1/ping
+            <div>
+              <div class="code-frame"><pre dir="ltr"><span class="k">POST</span> /v1/ping
 {
   <span class="k">"install"</span>: "4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e",
-  <span class="k">"platform"</span>: "linux",
+  <span class="k">"platform"</span>: "android",
   <span class="k">"version"</span>: "0.1.7",
-  <span class="k">"locale"</span>: "tr"
+  <span class="k">"locale"</span>: "tr",
+  <span class="k">"username"</span>: "deniz"   <span class="c">// yalnızca girdiysen · only if entered</span>
 }
 
 <span class="k">-- server adds --</span>
-{ <span class="k">"country"</span>: "TR" }   <span class="c">// from the edge, no IP kept</span></pre></div>
-                  <p class="meta-line">
-                    <span class="tr">Ayrıntılar: <a href="./privacy.html">Gizlilik</a> · kaynak: apps/telemetry</span>
-                    <span class="en">Details: <a href="./privacy.html">Privacy</a> · source: apps/telemetry</span>
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section class="block" id="download">
-              <h2><span class="tr">İndir</span><span class="en">Download</span></h2>
-              <p class="block-intro">
+{ <span class="k">"country"</span>: "TR" }   <span class="c">// kenarda çıkarılır, IP saklanmaz · from the edge, no IP kept</span></pre></div>
+              <p class="meta-line">
                 <span class="tr">
-                  Her sürüm GitHub Releases'e eklenir. Aşağıdaki bağlantılar her zaman en son
-                  sürümü verir.
+                  Ayrıntılar: <a href="./privacy.html">Gizlilik</a> · kaynak:
+                  <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/telemetry">apps/telemetry</a>
                 </span>
                 <span class="en">
-                  Every release is attached to GitHub Releases. The links below always point at the
-                  newest version.
+                  Details: <a href="./privacy.html">Privacy</a> · source:
+                  <a href="https://github.com/subhan-mammadli/murakebe/tree/main/apps/telemetry">apps/telemetry</a>
                 </span>
               </p>
-
-              <div class="downloads">
-                <div class="dl-row">
-                  <div class="name">
-                    Android APK
-                    <small>Android 8.0+ · arm64 · ~51 MB</small>
-                  </div>
-                  <div class="note">
-                    <span class="tr">Telefonun tarayıcısından indir, kuruluma izin ver. Play Store gerekmez.</span>
-                    <span class="en">Download from your phone's browser and allow installation. No Play Store needed.</span>
-                  </div>
-                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk">
-                    <span class="tr">APK indir</span><span class="en">Get the APK</span>
-                  </a>
-                </div>
-                <div class="dl-row">
-                  <div class="name">
-                    Linux · AppImage
-                    <small>x86_64 · ~190 MB · yt-dlp ve ffmpeg dahil</small>
-                  </div>
-                  <div class="note">
-                    <span class="tr">İndir, çalıştırılabilir yap, çift tıkla. Kurulum yok, kütüphane kurmak yok.</span>
-                    <span class="en">Download, make executable, double-click. No installation, no extra libraries.</span>
-                  </div>
-                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage">
-                    <span class="tr">AppImage indir</span><span class="en">Get the AppImage</span>
-                  </a>
-                </div>
-                <div class="dl-row">
-                  <div class="name">
-                    Linux · .deb
-                    <small>x86_64 · ~160 MB · Debian, Ubuntu, Mint</small>
-                  </div>
-                  <div class="note">
-                    <span class="tr">Menüye kısayol ekler, <code>/opt/Murakebe</code> altına kurulur. Kaldırmak için <code>apt remove murakebe</code>.</span>
-                    <span class="en">Adds a menu entry and installs to <code>/opt/Murakebe</code>. Remove with <code>apt remove murakebe</code>.</span>
-                  </div>
-                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.deb">
-                    <span class="tr">.deb indir</span><span class="en">Get the .deb</span>
-                  </a>
-                </div>
-                <div class="dl-row">
-                  <div class="name">
-                    Windows · taşınabilir
-                    <small>x86_64 · ~159 MB · kurulum gerekmez</small>
-                  </div>
-                  <div class="note">
-                    <span class="tr">Tek dosya, yönetici izni istemez. İmzasız olduğu için SmartScreen bir kez sorabilir.</span>
-                    <span class="en">One file, no admin rights. Unsigned, so SmartScreen may ask once.</span>
-                  </div>
-                  <a class="btn btn-secondary" href="https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe">
-                    <span class="tr">.exe indir</span><span class="en">Get the .exe</span>
-                  </a>
-                </div>
-                <div class="dl-row">
-                  <div class="name">
-                    macOS
-                    <small><span class="tr">imzalanmamış, henüz yok</span><span class="en">unsigned, not yet</span></small>
-                  </div>
-                  <div class="note">
-                    <span class="tr">Apple geliştirici hesabı gerektiği için sonraya bırakıldı.</span>
-                    <span class="en">Deferred because it needs an Apple developer account.</span>
-                  </div>
-                  <a class="btn btn-muted" href="https://github.com/subhan-mammadli/murakebe/blob/main/apps/desktop/README.md">
-                    <span class="tr">Kaynaktan derle</span><span class="en">Build from source</span>
-                  </a>
-                </div>
-              </div>
-            </section>
-
-            <section class="block" id="why">
-              <h2>
-                <span class="tr">Sade izleme bir tercihtir</span>
-                <span class="en">Clean playback is a choice</span>
-              </h2>
-              <p class="block-intro">
-                <span class="tr">
-                  Her video açılışında <strong>sade</strong> ya da <strong>reklamlı</strong>
-                  izlemeyi sen seçersin ve bu yanıt hatırlanmaz. Sade izleme reklamsız çalışır ama
-                  içerik üreticisinin hakkına girme riski taşır. Reklamlı izleme YouTube'un kendi
-                  oynatıcısını kullanır ve gelirin üreticiye ulaşmasına izin verir. İkisinin de
-                  sınırlarını uygulamanın “Neden?” sayfası sade bir dille anlatır; hiçbir dinî hüküm
-                  yayımlamaz.
-                </span>
-                <span class="en">
-                  On every video you choose <strong>clean</strong> or <strong>ad-supported</strong>,
-                  and that answer is never remembered. Clean playback carries no ads but may cut
-                  into the creator's earnings. Ad-supported playback uses YouTube's own player and
-                  lets revenue reach the creator. The app's “Why?” page explains both plainly and
-                  publishes no religious ruling.
-                </span>
-              </p>
-            </section>
+            </div>
           </div>
-            </main>
+        </section>
+
+        <div class="rule" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".6" />
+          </svg>
+        </div>
+
+        <section class="block" id="developers" aria-labelledby="developers-title">
+          <p class="eyebrow">
+            <span class="tr">Geliştiriciler</span><span class="en">Developers</span>
+          </p>
+          <h2 id="developers-title">
+            <span class="tr">Kaynaktan derle, katkı ver</span>
+            <span class="en">Build from source, contribute</span>
+          </h2>
+          <p class="block-intro">
+            <span class="tr">
+              Yayımlanan masaüstü paketleri <code>yt-dlp</code> ve <code>ffmpeg</code>'i zaten
+              taşır; APK ise cihaz üstü çıkarıcıyı ve FFmpeg kütüphanelerini içerir. Kaynaktan
+              derlemek için gerekenler aşağıda katlanmış başlıkların içinde.
+            </span>
+            <span class="en">
+              Published desktop builds already bundle <code>yt-dlp</code> and <code>ffmpeg</code>,
+              and the APK contains the on-device extractor and FFmpeg libraries. Everything needed
+              to build from source is in the folded sections below.
+            </span>
+          </p>
+
+          <details class="fold">
+            <summary>
+              <span class="tr">Gereksinimler ve geliştirme ortamı</span>
+              <span class="en">Requirements and development setup</span>
+            </summary>
+            <div class="fold-body">
+              <ul class="ticks">
+                <li>Node.js 22+</li>
+                <li>pnpm 12+</li>
+                <li><code>yt-dlp</code> on the PATH (desktop stream resolution and downloads)</li>
+                <li><code>ffmpeg</code> (desktop merges and MP3 conversion; MP4 falls back to a single stream without it)</li>
+                <li>JDK 21 + Android SDK 37 (Android builds only)</li>
+              </ul>
+              <div class="code-frame"><pre dir="ltr">pnpm install
+pnpm dev
+
+<span class="c"># Web: http://127.0.0.1:5173 · API: http://127.0.0.1:8787</span>
+pnpm typecheck
+pnpm test
+pnpm build
+bash scripts/smoke.sh
+npx biome check .</pre></div>
+            </div>
+          </details>
+
+          <details class="fold">
+            <summary>
+              <span class="tr">Masaüstü uygulaması</span>
+              <span class="en">Desktop app</span>
+            </summary>
+            <div class="fold-body">
+              <p>
+                <span class="tr">
+                  <code>apps/desktop</code>, aynı Fastify sunucusu ve React arayüzü etrafında ince
+                  bir Electron kabuğudur. Özel bir loopback portunu dinler, <code>/api/health</code>
+                  yanıtını bekler ve uygulamayı tarayıcı sekmesi yerine gerçek bir pencerede
+                  gösterir. Pencere kapanınca sunucu durur.
+                </span>
+                <span class="en">
+                  <code>apps/desktop</code> is a thin Electron shell around the same Fastify server
+                  and React interface. It listens on a private loopback port, waits for
+                  <code>/api/health</code>, and shows the app in a real window rather than a
+                  browser tab. Closing the window stops the server.
+                </span>
+              </p>
+              <div class="code-frame"><pre dir="ltr">pnpm --filter murakebe-desktop tools     <span class="c"># fetch Linux yt-dlp and ffmpeg into vendor/</span>
+pnpm --filter murakebe-desktop tools:win <span class="c"># fetch the Windows binaries into vendor/win32/</span>
+pnpm --filter murakebe-desktop runtime   <span class="c"># bundle the server and copy the web build</span>
+pnpm --filter murakebe-desktop start     <span class="c"># run it unpackaged</span>
+pnpm --filter murakebe-desktop dist:linux <span class="c"># AppImage + .deb in apps/desktop/release/</span>
+pnpm --filter murakebe-desktop dist:win   <span class="c"># portable .exe</span></pre></div>
+              <p>
+                <span class="tr">
+                  <code>yt-dlp</code> kendini güncellediği için paketli kopya ilk açılışta
+                  yazılabilir kullanıcı verisi klasörüne tohumlanır; salt okunur AppImage'dan
+                  çalıştırılmaz.
+                </span>
+                <span class="en">
+                  <code>yt-dlp</code> updates itself, so the packaged copy is seeded into the
+                  writable user-data directory on first launch instead of being run from the
+                  read-only AppImage.
+                </span>
+              </p>
+            </div>
+          </details>
+
+          <details class="fold">
+            <summary>
+              <span class="tr">Android ve Murakebe Kids derleme</span>
+              <span class="en">Android and Murakebe Kids builds</span>
+            </summary>
+            <div class="fold-body">
+              <div class="code-frame"><pre dir="ltr">pnpm --filter @murakebe/web build
+cd apps/android
+pnpm exec cap sync android
+cd android
+./gradlew assembleDebug
+
+<span class="c"># Release signing: point Gradle at a keystore through environment variables</span>
+export MURAKABE_KEYSTORE=/absolute/path/to/murakebe.jks
+export MURAKABE_KEYSTORE_PASSWORD=...
+export MURAKABE_KEY_ALIAS=...
+export MURAKABE_KEY_PASSWORD=...
+./gradlew assembleRelease</pre></div>
+              <p>
+                <span class="tr">
+                  Hata ayıklama APK'sı
+                  <code>apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk</code>
+                  yoluna yazılır. Murakebe Kids ayrı <code>applicationId</code>
+                  (<code>io.github.subhanmammadli.murakebe.kids</code>) ve ayrı APK olarak derlenir:
+                </span>
+                <span class="en">
+                  The debug APK is written to
+                  <code>apps/android/android/app/build/outputs/apk/standard/debug/app-debug.apk</code>.
+                  Murakebe Kids builds separately with its own <code>applicationId</code>
+                  (<code>io.github.subhanmammadli.murakebe.kids</code>) and APK:
+                </span>
+              </p>
+              <div class="code-frame"><pre dir="ltr">cd apps/android/android
+MURAKABE_KIDS_API_URL=https://murakebe-kids.&lt;subdomain&gt;.workers.dev \
+  ./gradlew assembleKidsRelease</pre></div>
+              <p>
+                <span class="tr">
+                  <code>MURAKABE_KIDS_API_URL</code> (veya
+                  <code>-PmurakebeKidsApiUrl=...</code>) dağıtılmış Kids Worker adresine
+                  ayarlanmalıdır. Ayarlanmazsa Kids uygulaması derlenir fakat kilitli kalır. Imza
+                  anahtarı verilmezse release APK hata ayıklama anahtarıyla imzalanır. GitHub
+                  Actions iş akışları <code>docs/ci/</code> altında hazırdır; etkinleştirmek için
+                  <code>.github/workflows/</code> altına kopyalanır (bu adım <code>workflow</code>
+                  yetkili token ister). Gerekli repo sırları:
+                  <code>MURAKABE_KEYSTORE_BASE64</code>,
+                  <code>MURAKABE_KEYSTORE_PASSWORD</code>, <code>MURAKABE_KEY_ALIAS</code>,
+                  <code>MURAKABE_KEY_PASSWORD</code>, <code>MURAKABE_UPDATE_KEY_BASE64</code> ve
+                  değişken <code>MURAKEBE_UPDATE_BASE_URL</code>.
+                </span>
+                <span class="en">
+                  Set <code>MURAKABE_KIDS_API_URL</code> (or
+                  <code>-PmurakebeKidsApiUrl=...</code>) to the deployed Kids Worker origin; without
+                  it the Kids app builds but stays locked. Without the signing variables the
+                  release APK is signed with the debug key. GitHub Actions workflows are ready
+                  under <code>docs/ci/</code>; copy them to <code>.github/workflows/</code> to
+                  enable them (this step needs a token with the <code>workflow</code> scope).
+                  Required repository secrets: <code>MURAKABE_KEYSTORE_BASE64</code>,
+                  <code>MURAKABE_KEYSTORE_PASSWORD</code>, <code>MURAKABE_KEY_ALIAS</code>,
+                  <code>MURAKABE_KEY_PASSWORD</code>, <code>MURAKABE_UPDATE_KEY_BASE64</code> and
+                  the variable <code>MURAKEBE_UPDATE_BASE_URL</code>.
+                </span>
+              </p>
+            </div>
+          </details>
+
+          <details class="fold">
+            <summary>
+              <span class="tr">Mimari ve diller</span>
+              <span class="en">Architecture and languages</span>
+            </summary>
+            <div class="fold-body">
+              <ul class="ticks">
+                <li><code>apps/web</code> — <span class="tr">Vite + React arayüzü (web, masaüstü ve Android tarafından paylaşılır).</span><span class="en">Vite + React UI shared by web, desktop and Android.</span></li>
+                <li><code>apps/server</code> — <span class="tr">Fastify sunucusu, <code>/api/*</code> uç noktaları.</span><span class="en">Fastify server implementing <code>/api/*</code>.</span></li>
+                <li><code>apps/desktop</code> — <span class="tr">yuvalanmış <code>yt-dlp</code>/<code>ffmpeg</code> ile Electron kabuğu.</span><span class="en">Electron shell with bundled <code>yt-dlp</code> and <code>ffmpeg</code>.</span></li>
+                <li><code>apps/android</code> — <span class="tr">Capacitor uygulaması; cihaz üstü sunucu (<code>MurakebeServer.kt</code>) ve Kids flavor'ı.</span><span class="en">Capacitor app; native on-device server (<code>MurakebeServer.kt</code>) plus the Kids flavor.</span></li>
+                <li><code>apps/kids</code> — <span class="tr">Murakebe Kids ebeveyn paneli ve Cloudflare Worker/D1 arka ucu.</span><span class="en">Murakebe Kids parent panel and Cloudflare Worker/D1 backend.</span></li>
+                <li><code>apps/telemetry</code> — <span class="tr">anonim sayaç için Cloudflare Worker.</span><span class="en">Cloudflare Worker for the anonymous counter.</span></li>
+                <li><code>packages/shared</code> — <span class="tr">Zod şemaları, filtre motoru, tema şeması ve maneviyat kataloğu.</span><span class="en">Zod schemas, filter engine, theme schema and spiritual catalogue.</span></li>
+              </ul>
+              <p>
+                <span class="tr">
+                  Android'deki yerel sunucu, <code>apps/server</code> ile aynı <code>/api</code>
+                  sözleşmesini konuşur. Filtre kuralları istek başlıklarında taşınır
+                  (<code>x-murakebe-blocked</code>, <code>x-murakebe-blocked-channels</code>);
+                  sunucu durumsuzdur, bu kuralları saklamaz veya günlüğe yazmaz. Kids flavor'ında
+                  yerel sunucu tek yetkilidir: bu başlıkları yok sayar ve yalnızca aile yapılandırması
+                  alındıktan sonra içerik sunar.
+                </span>
+                <span class="en">
+                  The Android native server speaks the same <code>/api</code> contract as
+                  <code>apps/server</code>. Filter rules travel in request headers
+                  (<code>x-murakebe-blocked</code>, <code>x-murakebe-blocked-channels</code>); the
+                  server is stateless and never stores or logs them. In the Kids flavor the native
+                  server is the authority: it ignores those headers and only serves content after
+                  the family config was fetched.
+                </span>
+              </p>
+              <p>
+                <span class="tr">
+                  Arayüz metinleri <code>apps/web/src/i18n/locales</code> altındadır. İngilizce
+                  kaynak doğrudur; her dil onun tipiyle denetlenir, eksik anahtar
+                  <code>pnpm typecheck</code> hatası verir. Yeni dil iki adımda eklenir: yerel
+                  dosyayı kopyala-çevir ve <code>registry.ts</code> ile
+                  <code>LANGUAGE_CODES</code> listesine kaydet.
+                </span>
+                <span class="en">
+                  Interface strings live in <code>apps/web/src/i18n/locales</code>. English is the
+                  source of truth and every locale is typed against it, so a missing key fails
+                  <code>pnpm typecheck</code>. Adding a language is two steps: copy-and-translate
+                  the locale and register it in <code>registry.ts</code> and the
+                  <code>LANGUAGE_CODES</code> list.
+                </span>
+              </p>
+            </div>
+          </details>
+
+          <details class="fold">
+            <summary>
+              <span class="tr">Lisans</span>
+              <span class="en">License</span>
+            </summary>
+            <div class="fold-body">
+              <p>
+                <span class="tr">
+                  murakebe <strong>GPL-3.0</strong> altında yayımlanır. Arayüzde kullanılan
+                  Inter, Plus Jakarta Sans, JetBrains Mono, Amiri ve IBM Plex Sans Arabic gibi
+                  yazı tipleri kendi açık lisanslarını korur.
+                </span>
+                <span class="en">
+                  murakebe is released under <strong>GPL-3.0</strong>. Fonts used in the interface,
+                  including Inter, Plus Jakarta Sans, JetBrains Mono, Amiri and IBM Plex Sans
+                  Arabic, keep their own open licences.
+                </span>
+              </p>
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <div>
@@ -403,7 +1269,8 @@
         <div class="footer-links">
           <a href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
           <a href="https://github.com/subhan-mammadli/murakebe/releases">Releases</a>
-          <a href="https://github.com/subhan-mammadli/murakebe/blob/main/PRIVACY.md"><span class="tr">Gizlilik</span><span class="en">Privacy</span></a>
+          <a href="./privacy.html"><span class="tr">Gizlilik</span><span class="en">Privacy</span></a>
+          <a href="https://github.com/subhan-mammadli/murakebe/blob/main/docs/kids-privacy.md">Kids</a>
           <a href="https://github.com/subhan-mammadli/murakebe/blob/main/LICENSE">License</a>
         </div>
       </div>

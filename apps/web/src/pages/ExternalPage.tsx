@@ -1,13 +1,15 @@
 import type { ExternalInfo } from '@murakebe/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { DownloadButton } from '@/components/DownloadButton';
 import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
+import { Chamfer } from '@/components/nisbet';
+import { DISPLAY_FONT } from '@/components/PageShell';
 import { SearchBar } from '@/components/SearchBar';
 import { ShareButton } from '@/components/ShareButton';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -18,7 +20,54 @@ import { ApiError, api, shouldRetry } from '@/lib/api';
 import { translateError } from '@/lib/errors';
 import { externalEmbedUrl, searchTarget } from '@/lib/links';
 import { apiUrl, isNative } from '@/lib/native';
-import { cn, formatClock } from '@/lib/utils';
+import { formatClock } from '@/lib/utils';
+
+function ExternalShell({ search, children }: { search: ReactNode; children: ReactNode }) {
+  return (
+    <div className="relative flex min-h-svh flex-col overflow-x-clip">
+      <GirihPattern />
+      <SiteHeader back>{search}</SiteHeader>
+      <main
+        style={{
+          position: 'relative',
+          width: 'min(860px, 100% - 32px)',
+          marginInline: 'auto',
+          flex: 1,
+          padding: 'clamp(24px, 4vw, 40px) 0 48px',
+        }}
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function PostTitle({ overline, title }: { overline: string; title: string }) {
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <StarMark size={5} className="gold-text" aria-hidden="true" />
+        <p className="nisbet-overline" style={{ margin: 0 }}>
+          {overline}
+        </p>
+      </div>
+      <h1
+        style={{
+          margin: '10px 0 0',
+          fontFamily: DISPLAY_FONT,
+          fontSize: 'clamp(24px, 4.2vw, 32px)',
+          fontWeight: 700,
+          letterSpacing: '-0.02em',
+          lineHeight: 1.15,
+          color: 'var(--nb-text-primary)',
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {title}
+      </h1>
+    </>
+  );
+}
 
 export function ExternalPage() {
   const { t } = useTranslation();
@@ -66,197 +115,227 @@ export function ExternalPage() {
 
   const unreadable = infoQuery.error instanceof ApiError && infoQuery.error.status < 500;
 
-  const header = (
-    <SiteHeader back>
-      <SearchBar
-        onSubmit={runSearch}
-        compact
-        className="max-w-[520px]"
-        placeholder={t('common.search')}
-      />
-    </SiteHeader>
+  const search = (
+    <SearchBar
+      onSubmit={runSearch}
+      compact
+      className="max-w-[520px]"
+      placeholder={t('common.search')}
+    />
   );
 
   if (!url) {
     return (
-      <div className="relative flex min-h-svh flex-col">
-        <GirihPattern />
-        {header}
-        <main className="relative flex-1">
-          <Notice
-            eyebrow={t('external.eyebrow')}
-            title={t('external.unavailableTitle')}
-            message={t('external.unavailableMessage')}
-            action={
-              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
-                {t('common.backToNiche')}
-              </button>
-            }
-          />
-        </main>
-      </div>
+      <ExternalShell search={search}>
+        <Notice
+          eyebrow={t('external.eyebrow')}
+          title={t('external.unavailableTitle')}
+          message={t('external.unavailableMessage')}
+          action={
+            <button
+              type="button"
+              className="nisbet-btn nisbet-btn--primary"
+              onClick={() => navigate('/')}
+            >
+              {t('common.backToNiche')}
+            </button>
+          }
+        />
+      </ExternalShell>
     );
   }
 
-  return (
-    <div className="relative flex min-h-svh flex-col">
-      <GirihPattern />
-      {header}
-
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-        {native ? (
-          infoQuery.isPending ? (
-            <StarLoader label={t('external.loading')} className="py-24" />
-          ) : info ? (
-            <CleanPost info={info} url={url} />
-          ) : resolvedQuery.isPending ? (
-            <StarLoader label={t('external.loading')} className="py-24" />
-          ) : embedUrl ? (
-            <article>
-              <div className="flex items-center gap-2">
-                <StarMark size={5} className="text-gold/70" />
-                <p className="eyebrow">{platform}</p>
-              </div>
-              <h1 className="mt-3 font-serif text-[26px] leading-tight text-fg sm:text-[30px]">
-                {platform}
-              </h1>
-              <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-black">
+  let content: ReactNode;
+  if (native) {
+    if (infoQuery.isPending) {
+      content = <StarLoader label={t('external.loading')} className="py-24" />;
+    } else if (info) {
+      content = <CleanPost info={info} url={url} />;
+    } else if (resolvedQuery.isPending) {
+      content = <StarLoader label={t('external.loading')} className="py-24" />;
+    } else if (embedUrl) {
+      content = (
+        <article>
+          <PostTitle overline={t('external.eyebrow')} title={platform} />
+          <div style={{ width: 'min(424px, 100%)', margin: '20px auto 0' }}>
+            <Chamfer c={14} line="var(--nb-hairline)" surface="#000000" innerClassName="p-0">
+              <div style={{ background: '#000000' }}>
                 <iframe
                   src={embedUrl}
                   title={platform}
                   allow="encrypted-media; fullscreen; picture-in-picture"
                   allowFullScreen
-                  className="mx-auto block h-[78svh] max-h-[720px] w-full max-w-[420px] border-0"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    height: '78svh',
+                    maxHeight: 720,
+                    border: 0,
+                  }}
                 />
               </div>
-              <p className="mt-5 flex items-start gap-2 text-[12px] leading-relaxed text-muted">
-                <StarMark size={5} className="mt-1.5 shrink-0 text-gold/60" />
-                {t('external.embedNote')}
-              </p>
-            </article>
-          ) : (
-            <Notice
-              eyebrow={t('external.eyebrow')}
-              title={t('external.shortLinkTitle')}
-              message={t('external.shortLinkMessage')}
-              action={
-                <button type="button" className="btn-gold" onClick={() => navigate('/')}>
-                  {t('common.backToNiche')}
-                </button>
-              }
-            />
-          )
-        ) : infoQuery.isPending ? (
-          <StarLoader label={t('external.loading')} className="py-24" />
-        ) : infoQuery.isError ? (
-          <Notice
-            eyebrow={t('external.eyebrow')}
-            title={unreadable ? t('external.unavailableTitle') : t('external.failedTitle')}
-            message={
-              unreadable ? t('external.unavailableMessage') : translateError(t, infoQuery.error)
-            }
-            action={
-              <button type="button" className="btn-gold" onClick={() => void infoQuery.refetch()}>
-                {t('common.tryAgain')}
-              </button>
-            }
-          />
-        ) : info ? (
-          <CleanPost info={info} url={url} />
-        ) : null}
-      </main>
-    </div>
-  );
+            </Chamfer>
+          </div>
+          <p className="external-note">
+            <StarMark size={5} className="gold-text" aria-hidden="true" />
+            <span>{t('external.embedNote')}</span>
+          </p>
+        </article>
+      );
+    } else {
+      content = (
+        <Notice
+          eyebrow={t('external.eyebrow')}
+          title={t('external.shortLinkTitle')}
+          message={t('external.shortLinkMessage')}
+          action={
+            <button
+              type="button"
+              className="nisbet-btn nisbet-btn--primary"
+              onClick={() => navigate('/')}
+            >
+              {t('common.backToNiche')}
+            </button>
+          }
+        />
+      );
+    }
+  } else if (infoQuery.isPending) {
+    content = <StarLoader label={t('external.loading')} className="py-24" />;
+  } else if (infoQuery.isError) {
+    content = (
+      <Notice
+        eyebrow={t('external.eyebrow')}
+        title={unreadable ? t('external.unavailableTitle') : t('external.failedTitle')}
+        message={unreadable ? t('external.unavailableMessage') : translateError(t, infoQuery.error)}
+        action={
+          <button
+            type="button"
+            className="nisbet-btn nisbet-btn--primary"
+            onClick={() => void infoQuery.refetch()}
+          >
+            {t('common.tryAgain')}
+          </button>
+        }
+      />
+    );
+  } else if (info) {
+    content = <CleanPost info={info} url={url} />;
+  }
+
+  return <ExternalShell search={search}>{content}</ExternalShell>;
 }
 
 function CleanPost({ info, url }: { info: ExternalInfo; url: string }) {
   const { t } = useTranslation();
   const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const captionId = useId();
   const platform = info.platform === 'instagram' ? t('external.instagram') : t('external.tiktok');
   const caption = info.description?.trim() ?? '';
   const showCaption = caption.length > 0 && caption !== info.title;
+  const meta = [
+    info.uploader ? t('external.by', { uploader: info.uploader }) : null,
+    info.durationSeconds ? formatClock(info.durationSeconds) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <article>
-      <div className="flex items-center gap-2">
-        <StarMark size={5} className="text-gold/70" />
-        <p className="eyebrow">{platform}</p>
-      </div>
-      <h1 className="mt-3 break-words font-serif text-[26px] leading-tight tracking-[-0.01em] text-fg sm:text-[30px]">
-        {info.title}
-      </h1>
-      <p className="mt-2 text-[12px] text-muted">
-        {[
-          info.uploader ? t('external.by', { uploader: info.uploader }) : null,
-          info.durationSeconds ? formatClock(info.durationSeconds) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
+      <PostTitle overline={platform} title={info.title} />
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-black">
-        {/* biome-ignore lint/a11y/useMediaCaption: external posts do not expose caption tracks here */}
-        <video
-          key={info.mediaUrl}
-          controls
-          playsInline
-          preload="metadata"
-          poster={info.thumbnail ?? undefined}
-          src={apiUrl(info.mediaUrl)}
-          className="mx-auto block max-h-[78svh] w-full bg-black object-contain"
-        />
+      {meta ? (
+        <p
+          className="nisbet-mono nisbet-nums"
+          style={{
+            margin: '10px 0 0',
+            fontSize: 11.5,
+            letterSpacing: '0.02em',
+            lineHeight: 1.6,
+            color: 'var(--nb-text-secondary)',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {meta}
+        </p>
+      ) : null}
+
+      <div style={{ marginTop: 20 }}>
+        <Chamfer c={14} line="var(--nb-hairline)" surface="#000000" innerClassName="p-0">
+          <div style={{ background: '#000000' }}>
+            {/* biome-ignore lint/a11y/useMediaCaption: external posts do not expose caption tracks here */}
+            <video
+              key={info.mediaUrl}
+              controls
+              playsInline
+              preload="metadata"
+              poster={info.thumbnail ?? undefined}
+              src={apiUrl(info.mediaUrl)}
+              style={{
+                display: 'block',
+                width: '100%',
+                maxHeight: '78svh',
+                objectFit: 'contain',
+                background: '#000000',
+              }}
+            />
+          </div>
+        </Chamfer>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="external-actions">
         <ShareButton url={url} title={info.title} />
         <DownloadButton id={info.id} qualities={[]} externalUrl={url} />
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
-        >
-          <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
-          {t('external.openOriginal')}
+        <a href={url} target="_blank" rel="noreferrer" className="nisbet-btn nisbet-btn--secondary">
+          <span>
+            <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
+            <span>{t('external.openOriginal')}</span>
+          </span>
         </a>
       </div>
 
       {showCaption ? (
-        <div className="mt-6 border-t border-line-strong">
+        <Chamfer
+          c={10}
+          line="var(--nb-hairline)"
+          surface="var(--nb-bg-elevated)"
+          innerClassName="p-0"
+          style={{ marginTop: 20 }}
+        >
           <button
             type="button"
             onClick={() => setDescriptionOpen((value) => !value)}
             aria-expanded={descriptionOpen}
-            className="flex w-full items-center gap-2 py-3.5 text-left"
+            aria-controls={captionId}
+            className="external-caption-toggle"
           >
-            <StarMark size={5} className="text-gold/60" />
-            <span className="eyebrow">{t('external.description')}</span>
+            <StarMark size={5} className="gold-text" aria-hidden="true" />
+            <span className="nisbet-overline" style={{ margin: 0 }}>
+              {t('external.description')}
+            </span>
             <ChevronDown
               size={15}
               strokeWidth={1.6}
-              className={cn(
-                'ml-auto text-muted transition-transform duration-300',
-                descriptionOpen && 'rotate-180',
-              )}
+              className="external-caption-chevron"
               aria-hidden="true"
             />
           </button>
 
           {descriptionOpen ? (
-            <div className="max-w-3xl whitespace-pre-wrap pb-7 text-[13px] leading-relaxed text-muted">
+            <p id={captionId} className="external-caption-body">
               {caption}
-            </div>
+            </p>
           ) : (
-            <p className="line-clamp-3 mb-4 max-w-3xl whitespace-pre-wrap text-[12.5px] leading-relaxed text-muted/75">
+            <p id={captionId} className="external-caption-preview">
               {caption}
             </p>
           )}
-        </div>
+        </Chamfer>
       ) : null}
 
-      <p className="mt-5 flex items-start gap-2 text-[12px] leading-relaxed text-muted">
-        <StarMark size={5} className="mt-1.5 shrink-0 text-gold/60" />
-        {t('external.noFeed')}
+      <p className="external-note">
+        <StarMark size={5} className="gold-text" aria-hidden="true" />
+        <span>{t('external.noFeed')}</span>
       </p>
     </article>
   );

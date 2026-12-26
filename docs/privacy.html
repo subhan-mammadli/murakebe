@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr" data-lang="tr">
+<html lang="tr" data-lang="tr" data-theme="murekkep">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,375 +8,54 @@
       name="description"
       content="murakebe gizlilik bildirimi: günde tek istek, IP adresi toplanmaz, ülke kenarda çıkarılır."
     />
-    <meta name="theme-color" content="#0b0f14" />
+    <meta name="theme-color" content="#090E17" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
     <link rel="canonical" href="https://subhan-mammadli.github.io/murakebe/privacy.html" />
-    <style>
-      @font-face {
-        font-family: 'Cormorant';
-        font-style: normal;
-        font-weight: 400;
-        font-display: swap;
-        src: url('./fonts/cormorant-400.woff2') format('woff2');
+
+    <link rel="stylesheet" href="./nisbet.css" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      try {
+        if (localStorage.getItem('murakebe-site-theme') === 'ahari') {
+          document.documentElement.dataset.theme = 'ahari';
+        }
+      } catch {
+        /* keep Mürekkep */
       }
-      @font-face {
-        font-family: 'Cormorant';
-        font-style: normal;
-        font-weight: 500;
-        font-display: swap;
-        src: url('./fonts/cormorant-500.woff2') format('woff2');
-      }
-      @font-face {
-        font-family: 'Cormorant';
-        font-style: normal;
-        font-weight: 600;
-        font-display: swap;
-        src: url('./fonts/cormorant-600.woff2') format('woff2');
-      }
-      @font-face {
-        font-family: 'Geist';
-        font-style: normal;
-        font-weight: 100 900;
-        font-display: swap;
-        src: url('./fonts/geist.woff2') format('woff2-variations');
-      }
-
-      @font-face {
-        font-family: 'Naskh';
-        font-style: normal;
-        font-weight: 400;
-        font-display: swap;
-        src: url('./fonts/naskh-arabic-400.woff2') format('woff2');
-      }
-
-      :root {
-        --ink: #0b0f14;
-        --ink-2: #0e141c;
-        --surface: #121a23;
-        --line: #24303d;
-        --line-soft: #1a232d;
-        --gold: #c9a45c;
-        --gold-bright: #e2c489;
-        --turquoise: #2f8f86;
-        --paper: #ece5d6;
-        --muted: #9aa4b1;
-        --faint: #6d7885;
-        --serif: 'Cormorant', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-        --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-      }
-
-      * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
-
-      body {
-        margin: 0;
-        background:
-          radial-gradient(120% 70% at 50% -10%, rgba(47, 143, 134, 0.14), transparent 60%),
-          radial-gradient(90% 60% at 100% 0%, rgba(201, 164, 92, 0.08), transparent 55%),
-          var(--ink);
-        color: var(--paper);
-        font-family: var(--sans);
-        font-size: 16px;
-        line-height: 1.72;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 0;
-        opacity: 0.5;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23c9a45c' stroke-opacity='0.07' stroke-width='1'%3E%3Crect x='35' y='35' width='50' height='50'/%3E%3Crect x='35' y='35' width='50' height='50' transform='rotate(45 60 60)'/%3E%3Ccircle cx='60' cy='60' r='12'/%3E%3Ccircle cx='0' cy='0' r='24'/%3E%3Ccircle cx='120' cy='0' r='24'/%3E%3Ccircle cx='0' cy='120' r='24'/%3E%3Ccircle cx='120' cy='120' r='24'/%3E%3C/g%3E%3C/svg%3E");
-        mask-image: linear-gradient(to bottom, black 0%, black 45%, transparent 92%);
-      }
-
-      a { color: var(--gold-bright); text-decoration: none; }
-      a:hover { color: var(--paper); }
-
-      .page-frame {
-        position: relative;
-        z-index: 1;
-        max-width: 1240px;
-        margin: 18px auto;
-        padding: 0 10px;
-      }
-
-      .frame-inner {
-        border: 1px solid rgba(201, 164, 92, 0.24);
-        border-radius: 3px;
-        padding: 28px 0 0;
-        box-shadow: inset 0 0 0 5px rgba(11, 15, 20, 0.9), inset 0 0 60px rgba(0, 0, 0, 0.5);
-        position: relative;
-      }
-
-      .corner {
-        position: absolute;
-        width: 74px;
-        height: 74px;
-        color: rgba(201, 164, 92, 0.5);
-        pointer-events: none;
-      }
-      .corner.tl { top: -1px; left: -1px; }
-      .corner.tr { top: -1px; right: -1px; transform: scaleX(-1); }
-      .corner.bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
-      .corner.br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
-
-      header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        width: min(1080px, 100% - 48px);
-        margin-inline: auto;
-        padding-bottom: 22px;
-      }
-
-      .brand { display: flex; align-items: center; gap: 12px; color: var(--paper); }
-      .brand img { width: 34px; height: 34px; border-radius: 8px; }
-      .brand-name { font-family: var(--serif); font-size: 25px; letter-spacing: -0.02em; line-height: 1; }
-
-      .brand-ar {
-        font-family: 'Naskh', 'Noto Naskh Arabic', serif;
-        font-size: 19px;
-        color: var(--gold);
-        margin-inline-start: 2px;
-        opacity: 0.9;
-      }
-
-      .header-tools { display: flex; align-items: center; gap: 14px; font-size: 12.5px; }
-
-      .lang {
-        display: inline-flex;
-        margin: 0;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        padding: 2px;
-        background: rgba(18, 26, 35, 0.6);
-      }
-
-      .lang button {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: var(--muted);
-        font: inherit;
-        font-size: 11.5px;
-        letter-spacing: 0.06em;
-        padding: 5px 12px;
-        border-radius: 999px;
-        cursor: pointer;
-        transition: color 0.2s, background 0.2s;
-      }
-
-      .lang button[aria-pressed='true'] {
-        background: rgba(201, 164, 92, 0.9);
-        color: #0b0f14;
-        font-weight: 600;
-      }
-
-      .ghost { color: var(--muted); font-size: 12.5px; }
-      .ghost:hover { color: var(--gold-bright); }
-
-      .rule {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        width: min(1080px, 100% - 48px);
-        margin-inline: auto;
-        color: rgba(201, 164, 92, 0.45);
-      }
-      .rule::before,
-      .rule::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: linear-gradient(to right, transparent, rgba(201, 164, 92, 0.35), transparent);
-      }
-      .rule svg { width: 15px; height: 15px; }
-
-      main {
-        width: min(820px, 100% - 48px);
-        margin-inline: auto;
-        padding: 56px 0 20px;
-      }
-
-      .eyebrow {
-        font-size: 11px;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        color: var(--gold);
-        opacity: 0.85;
-      }
-
-      h1 {
-        font-family: var(--serif);
-        font-weight: 500;
-        font-size: clamp(34px, 5.4vw, 56px);
-        line-height: 1.05;
-        letter-spacing: -0.02em;
-        margin: 12px 0 0;
-        text-wrap: balance;
-      }
-
-      h1 em { font-style: italic; color: var(--gold-bright); }
-
-      .lead {
-        margin: 18px 0 0;
-        color: var(--muted);
-        font-size: 15.5px;
-        max-width: 62ch;
-      }
-
-      h2 {
-        font-family: var(--serif);
-        font-weight: 500;
-        font-size: 26px;
-        letter-spacing: -0.01em;
-        margin: 52px 0 0;
-        padding-top: 26px;
-        border-top: 1px solid var(--line-soft);
-      }
-
-      h2:first-of-type { border-top: 0; padding-top: 0; }
-
-      p { margin: 12px 0 0; color: var(--muted); }
-      p strong { color: var(--paper); font-weight: 600; }
-
-      ul { margin: 14px 0 0; padding-inline-start: 20px; color: var(--muted); }
-      li { margin-bottom: 8px; }
-      li strong { color: var(--paper); font-weight: 600; }
-
-      pre {
-        margin: 20px 0 0;
-        padding: 18px 20px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: #0a0e13;
-        color: #cfe3e0;
-        font-size: 12.5px;
-        line-height: 1.65;
-        overflow-x: auto;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-      pre .k { color: var(--gold-bright); }
-      pre .c { color: var(--faint); }
-
-      .note {
-        margin-top: 22px;
-        padding: 16px 18px;
-        border: 1px solid rgba(201, 164, 92, 0.24);
-        border-left: 2px solid var(--gold);
-        border-radius: 8px;
-        background: rgba(18, 26, 35, 0.6);
-        font-size: 13.5px;
-        color: var(--muted);
-      }
-
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 40px;
-      }
-
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        padding: 11px 20px;
-        border-radius: 999px;
-        font-size: 13px;
-        font-weight: 500;
-        border: 1px solid rgba(201, 164, 92, 0.35);
-        color: var(--paper);
-        background: rgba(201, 164, 92, 0.06);
-        transition: border-color 0.2s, color 0.2s;
-      }
-      .btn:hover { border-color: var(--gold); color: var(--gold-bright); }
-      .btn-muted { border-color: var(--line); color: var(--muted); }
-      .btn-muted:hover { border-color: var(--muted); color: var(--paper); }
-
-      footer {
-        border-top: 1px solid var(--line-soft);
-        margin-top: 56px;
-        padding: 26px 0 40px;
-        color: var(--faint);
-        font-size: 12px;
-      }
-
-      .footer-inner {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px 28px;
-        align-items: center;
-        justify-content: space-between;
-        width: min(1080px, 100% - 48px);
-        margin-inline: auto;
-      }
-
-      .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
-
-      html[data-lang='tr'] .en,
-      html[data-lang='en'] .tr { display: none; }
-
-      @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-      }
-    </style>
+    </script>
   </head>
   <body>
-    <div class="page-frame">
-      <div class="frame-inner">
-        <svg class="corner tl" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
-          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
-          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
-          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
-        </svg>
-        <svg class="corner tr" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
-          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
-          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
-          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
-        </svg>
-        <svg class="corner bl" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
-          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
-          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
-          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
-        </svg>
-        <svg class="corner br" viewBox="0 0 74 74" aria-hidden="true" fill="none" stroke="currentColor">
-          <path d="M74 4H18a14 14 0 0 0-14 14v56" />
-          <path d="M74 12H22a10 10 0 0 0-10 10v52" opacity=".55" />
-          <path d="M14 24l7 7-7 7-7-7z" opacity=".8" />
-        </svg>
-
-        <header>
-          <a class="brand" href="./">
-            <img src="./icon-512.png" alt="" width="34" height="34" />
-            <span class="brand-name">murakebe</span>
-            <span class="brand-ar" lang="ar" dir="rtl">مراقبة</span>
-          </a>
-          <div class="header-tools">
-            <a class="ghost" href="./"><span class="tr">Ana sayfa</span><span class="en">Home</span></a>
-            <a class="ghost" href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
-            <fieldset class="lang" aria-label="Language">
-              <button type="button" data-set-lang="tr" aria-pressed="true">TR</button>
-              <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
-            </fieldset>
-          </div>
-        </header>
-
-        <div class="rule" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 1l2.6 6.2L21 4.6l-2.8 6.1L24 12l-5.8 1.3L21 19.4l-6.4-2.6L12 23l-2.6-6.2L3 19.4l2.8-6.1L0 12l5.8-1.3L3 4.6l6.4 2.6z" opacity=".8" />
-          </svg>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./">
+          <img src="./icon-512.png" alt="" width="32" height="32" />
+          <span class="brand-name">murakebe</span>
+          <span class="brand-ar" lang="ar" dir="rtl">مراقبة</span>
+        </a>
+        <div class="header-tools">
+          <a class="nav-link" href="./"><span class="tr">Ana sayfa</span><span class="en">Home</span></a>
+          <a class="nav-link" href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
+          <button
+            type="button"
+            class="btn btn-muted"
+            data-toggle-theme
+            aria-label="Tema: Mürekkep. Aharî temasına geç."
+          >
+            <span class="tr">Tema</span><span class="en">Theme</span>
+            <span data-theme-name>Mürekkep</span>
+          </button>
+          <fieldset class="lang" aria-label="Language">
+            <button type="button" data-set-lang="tr" aria-pressed="true">TR</button>
+            <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+          </fieldset>
         </div>
-
-        <main>
+      </div>
+    </header>
+    <main id="main" class="wrap prose">
           <p class="eyebrow">
-            <span class="tr">Gizlilik · v0.1.5</span>
-            <span class="en">Privacy · v0.1.5</span>
+            <span class="tr">Gizlilik · v0.1.6</span>
+            <span class="en">Privacy · v0.1.6</span>
           </p>
           <h1>
             <span class="tr">Ne topladığımızı <em>açıkça</em> yazıyoruz.</span>
@@ -411,16 +90,16 @@
             </span>
           </p>
 
-          <pre><span class="k">POST</span> /v1/ping
+          <div class="code-frame"><pre dir="ltr"><span class="k">POST</span> /v1/ping
 {
   <span class="k">"install"</span>: "4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e",
   <span class="k">"platform"</span>: "android",
-  <span class="k">"version"</span>: "0.1.4",
+  <span class="k">"version"</span>: "0.1.6",
   <span class="k">"locale"</span>: "tr"
 }
 
 <span class="c">// sunucunun eklediği tek alan · the only field the server adds</span>
-{ <span class="k">"country"</span>: "TR" }   <span class="c">// kenarda çıkarılır, IP saklanmaz</span></pre>
+{ <span class="k">"country"</span>: "TR" }   <span class="c">// kenarda çıkarılır, IP saklanmaz</span></pre></div>
 
           <ul>
             <li>
@@ -573,53 +252,96 @@
               <span class="tr">Worker kaynağı</span><span class="en">Worker source</span>
             </a>
           </div>
-        </main>
-
-        <footer>
-          <div class="footer-inner">
-            <div>
-              <span class="tr">GPL-3.0 · kaynak açık · dua ile</span>
-              <span class="en">GPL-3.0 · open source · with care</span>
-            </div>
-            <div class="footer-links">
-              <a href="./"><span class="tr">Ana sayfa</span><span class="en">Home</span></a>
-              <a href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
-              <a href="https://github.com/subhan-mammadli/murakebe/releases">Releases</a>
-            </div>
-          </div>
-        </footer>
+            </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div>
+          <span class="tr">GPL-3.0 · kaynak açık · dua ile</span>
+          <span class="en">GPL-3.0 · open source · with care</span>
+        </div>
+        <div class="footer-links">
+          <a href="./"><span class="tr">Ana sayfa</span><span class="en">Home</span></a>
+          <a href="https://github.com/subhan-mammadli/murakebe">GitHub</a>
+          <a href="https://github.com/subhan-mammadli/murakebe/releases">Releases</a>
+        </div>
       </div>
-    </div>
-
+    </footer>
     <script>
-      (() => {
-        const root = document.documentElement;
-        const buttons = [...document.querySelectorAll('[data-set-lang]')];
-        const apply = (lang) => {
-          root.dataset.lang = lang;
-          root.lang = lang;
-          for (const button of buttons) {
-            button.setAttribute('aria-pressed', String(button.dataset.setLang === lang));
-          }
-          try {
-            localStorage.setItem('murakebe-site-lang', lang);
-          } catch {
-            /* private mode */
-          }
-        };
-        let initial = 'tr';
-        try {
-          const stored = localStorage.getItem('murakebe-site-lang');
-          if (stored === 'tr' || stored === 'en') initial = stored;
-          else if (!/^tr/i.test(navigator.language)) initial = 'en';
-        } catch {
-          /* keep Turkish */
-        }
-        apply(initial);
-        for (const button of buttons) {
-          button.addEventListener('click', () => apply(button.dataset.setLang));
-        }
-      })();
+(() => {
+  const root = document.documentElement;
+  const langButtons = [...document.querySelectorAll('[data-set-lang]')];
+  const themeButton = document.querySelector('[data-toggle-theme]');
+  const themeName = document.querySelector('[data-theme-name]');
+
+  const syncThemeLabel = () => {
+    if (!themeButton || !themeName) return;
+    const current = root.dataset.theme === 'ahari' ? 'Aharî' : 'Mürekkep';
+    themeName.textContent = current;
+    const next = current === 'Aharî' ? 'Mürekkep' : 'Aharî';
+    themeButton.setAttribute(
+      'aria-label',
+      root.lang === 'en'
+        ? `Theme: ${current}. Switch to ${next}.`
+        : `Tema: ${current}. ${next} temasına geç.`,
+    );
+  };
+
+  const applyLang = (lang) => {
+    root.dataset.lang = lang;
+    root.lang = lang;
+    for (const button of langButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.setLang === lang));
+    }
+    try {
+      localStorage.setItem('murakebe-site-lang', lang);
+    } catch {
+      /* private mode */
+    }
+    syncThemeLabel();
+  };
+
+  const applyTheme = (theme, save) => {
+    root.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'ahari' ? '#EFEBDB' : '#090E17');
+    if (save) {
+      try {
+        localStorage.setItem('murakebe-site-theme', theme);
+      } catch {
+        /* private mode */
+      }
+    }
+    syncThemeLabel();
+  };
+
+  let initialLang = 'tr';
+  try {
+    const stored = localStorage.getItem('murakebe-site-lang');
+    if (stored === 'tr' || stored === 'en') initialLang = stored;
+    else if (!/^tr/i.test(navigator.language)) initialLang = 'en';
+  } catch {
+    /* keep Turkish */
+  }
+  applyLang(initialLang);
+
+  let initialTheme = 'murekkep';
+  try {
+    const stored = localStorage.getItem('murakebe-site-theme');
+    if (stored === 'ahari' || stored === 'murekkep') initialTheme = stored;
+  } catch {
+    /* keep Mürekkep */
+  }
+  applyTheme(initialTheme, false);
+
+  for (const button of langButtons) {
+    button.addEventListener('click', () => applyLang(button.dataset.setLang));
+  }
+  if (themeButton) {
+    themeButton.addEventListener('click', () => {
+      applyTheme(root.dataset.theme === 'ahari' ? 'murekkep' : 'ahari', true);
+    });
+  }
+})();
     </script>
   </body>
 </html>

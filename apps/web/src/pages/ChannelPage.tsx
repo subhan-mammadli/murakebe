@@ -1,19 +1,21 @@
 import type { ChannelPage as ChannelPageData, SearchResult } from '@murakebe/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Loader2, Lock } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { ChannelRowSkeleton } from '@/components/ChannelRow';
 import { GirihPattern } from '@/components/GirihPattern';
 import { LoadMore } from '@/components/LoadMore';
 import { Notice } from '@/components/Notice';
+import { Chamfer, chamferPolygon, OCTAGON, Octagon } from '@/components/nisbet';
+import { StarDivider } from '@/components/Ornament';
+import { DISPLAY_FONT, Panel } from '@/components/PageShell';
 import { PlaylistCard } from '@/components/PlaylistCard';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
-import { VideoRow } from '@/components/VideoRow';
+import { VideoRow, VideoRowSkeleton } from '@/components/VideoRow';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api, shouldRetry } from '@/lib/api';
 import { addBlockedChannel, hasPassword, useBlocking, verifyBlockPassword } from '@/lib/blocking';
@@ -22,7 +24,7 @@ import { useKids } from '@/lib/kids';
 import { searchTarget } from '@/lib/links';
 import { cn, uniqueById } from '@/lib/utils';
 
-const SKELETON_KEYS = ['one', 'two', 'three', 'four', 'five'];
+const SKELETON_KEYS = ['one', 'two', 'three'];
 
 type ChannelTab = 'videos' | 'shorts' | 'posts' | 'playlists';
 
@@ -31,6 +33,49 @@ interface ChannelFeedPage {
   channel: ChannelPageData | null;
   videos: SearchResult[];
   continuation: string | null;
+}
+
+function ShortCard({ short }: { short: SearchResult }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={() => navigate(`/watch/${encodeURIComponent(short.id)}`)}
+      className="search-result-card channel-short"
+    >
+      <span className="search-result-card-inner channel-short-inner">
+        <span className="channel-short-thumb">
+          {!failed && short.thumbnail ? (
+            <img
+              src={short.thumbnail}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailed(true)}
+              className="channel-short-img"
+            />
+          ) : (
+            <StarMark size={18} className="gold-text" />
+          )}
+          <span
+            className="nisbet-badge nisbet-on-media"
+            style={{ position: 'absolute', insetInlineStart: 8, top: 8 }}
+          >
+            {t('channel.shorts')}
+          </span>
+        </span>
+        <span className="channel-short-body">
+          <span className="channel-short-title">{short.title}</span>
+          {short.viewsText ? (
+            <span className="channel-short-meta nisbet-nums">{short.viewsText}</span>
+          ) : null}
+        </span>
+      </span>
+    </button>
+  );
 }
 
 export function ChannelPage() {
@@ -44,6 +89,7 @@ export function ChannelPage() {
   const [blockPassword, setBlockPassword] = useState('');
   const [blockError, setBlockError] = useState<string | null>(null);
   const [blockBusy, setBlockBusy] = useState(false);
+  const tabRefs = useRef<Partial<Record<ChannelTab, HTMLButtonElement | null>>>({});
 
   const channelQuery = useInfiniteQuery({
     queryKey: ['channel', id],
@@ -74,9 +120,13 @@ export function ChannelPage() {
   );
   useDocumentTitle(channel ? `${channel.name} — murakebe` : 'murakebe');
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset scroll on a new channel
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset scroll, tab and block form on a new channel
   useEffect(() => {
     window.scrollTo(0, 0);
+    setTab('videos');
+    setBlockOpen(false);
+    setBlockPassword('');
+    setBlockError(null);
   }, [id]);
 
   const runSearch = (query: string) => {
@@ -157,8 +207,165 @@ export function ChannelPage() {
     (channel?.shorts.length ?? 0) > 0 ||
     (channel?.posts.length ?? 0) > 0;
 
+  // A tab selected on one channel may not exist on the next one.
+  const activeTab: ChannelTab = tabs.some((item) => item.value === tab) ? tab : 'videos';
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 1;
+    const nextIndex =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? tabs.length - 1
+          : (index + step + tabs.length) % tabs.length;
+    const next = tabs[nextIndex];
+    if (!next) return;
+    setTab(next.value);
+    tabRefs.current[next.value]?.focus();
+  };
+
+  const content = channel ? (
+    activeTab === 'playlists' && channel.playlists.length > 0 ? (
+      <>
+        <div className="channel-playlist-grid" style={{ marginTop: 20 }}>
+          {channel.playlists.map((playlist) => (
+            <PlaylistCard key={playlist.id} playlist={playlist} />
+          ))}
+        </div>
+        <div
+          className="nisbet-mono search-end-line"
+          style={{ padding: '40px 0 0', fontSize: 10.5 }}
+        >
+          <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+          <span>{t('channel.playlistCount', { count: channel.playlists.length })}</span>
+          <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+        </div>
+      </>
+    ) : activeTab === 'shorts' && channel.shorts.length > 0 ? (
+      <>
+        <div className="channel-shorts-grid" style={{ marginTop: 20 }}>
+          {channel.shorts.map((short) => (
+            <ShortCard key={short.id} short={short} />
+          ))}
+        </div>
+        <div
+          className="nisbet-mono search-end-line"
+          style={{ padding: '40px 0 0', fontSize: 10.5 }}
+        >
+          <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+          <span>{t('channel.shorts')}</span>
+          <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+        </div>
+      </>
+    ) : activeTab === 'posts' ? (
+      <div className="channel-posts" style={{ marginTop: 20 }}>
+        {channel.posts.map((post) => (
+          <article key={post.id}>
+            <Chamfer
+              c={10}
+              line="var(--nb-hairline-slate)"
+              surface="var(--nb-bg-elevated)"
+              innerClassName="p-4 sm:p-5"
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  fontFamily: 'var(--nb-font-mono)',
+                  fontSize: 10.5,
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  color: 'var(--nb-text-secondary)',
+                }}
+              >
+                <span>{post.publishedText ?? ''}</span>
+                {post.likesText ? (
+                  <span className="nisbet-nums">{`♥ ${post.likesText}`}</span>
+                ) : null}
+              </div>
+              {post.text ? (
+                <p
+                  style={{
+                    margin: '10px 0 0',
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                    fontSize: 13,
+                    lineHeight: 1.7,
+                    color: 'var(--nb-text-primary)',
+                  }}
+                >
+                  {post.text}
+                </p>
+              ) : null}
+              {post.thumbnail ? (
+                <img
+                  src={post.thumbnail}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  style={{
+                    display: 'block',
+                    marginTop: 12,
+                    width: '100%',
+                    maxHeight: 320,
+                    objectFit: 'cover',
+                    clipPath: chamferPolygon(6),
+                  }}
+                />
+              ) : null}
+            </Chamfer>
+          </article>
+        ))}
+      </div>
+    ) : videos.length === 0 ? (
+      <Notice
+        eyebrow={t('channel.emptyEyebrow')}
+        title={t('channel.emptyTitle')}
+        message={t('channel.emptyMessage')}
+        action={
+          <button
+            type="button"
+            className="nisbet-btn nisbet-btn--primary"
+            onClick={() => navigate('/')}
+          >
+            {t('common.backToNiche')}
+          </button>
+        }
+      />
+    ) : (
+      <>
+        <div className="search-grid" style={{ marginTop: 20 }}>
+          {videos.map((video) => (
+            <VideoRow key={video.id} result={video} />
+          ))}
+        </div>
+        {channelQuery.hasNextPage ? (
+          <LoadMore
+            loading={channelQuery.isFetchingNextPage}
+            failed={channelQuery.isFetchNextPageError}
+            onClick={() => void channelQuery.fetchNextPage()}
+          />
+        ) : (
+          <div
+            className="nisbet-mono search-end-line"
+            style={{ padding: '40px 0 0', fontSize: 10.5 }}
+          >
+            <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+            <span>{t('channel.endOfVideos')}</span>
+            <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+          </div>
+        )}
+      </>
+    )
+  ) : null;
+
   return (
-    <div className="relative flex min-h-svh flex-col">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip">
       <GirihPattern />
       <SiteHeader back>
         <SearchBar
@@ -169,163 +376,286 @@ export function ChannelPage() {
         />
       </SiteHeader>
 
-      <main className="relative mx-auto w-full max-w-4xl flex-1 px-4 pb-10 sm:px-6">
+      <main
+        style={{
+          position: 'relative',
+          width: 'min(1024px, 100% - 32px)',
+          marginInline: 'auto',
+          flex: 1,
+          padding: '24px 0 48px',
+        }}
+      >
         {channelQuery.isError ? (
           <Notice
             eyebrow={t('channel.unavailableEyebrow')}
             title={t('channel.unavailableTitle')}
             message={translateError(t, channelQuery.error)}
             action={
-              <button type="button" className="btn-gold" onClick={() => channelQuery.refetch()}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => channelQuery.refetch()}
+              >
                 {t('common.tryAgain')}
               </button>
             }
           />
         ) : channelQuery.isPending ? (
-          <div role="status" aria-busy="true" aria-label={t('channel.loading')} className="pt-8">
-            <div className="flex items-center gap-4">
-              <div className="skeleton h-20 w-20 rounded-full" />
-              <div className="space-y-2">
-                <div className="skeleton h-5 w-48 rounded-sm" />
-                <div className="skeleton h-3 w-32 rounded-sm" />
+          <div role="status" aria-busy="true" aria-label={t('channel.loading')}>
+            <div className="nisbet-frame nisbet-frame-md" aria-hidden="true">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 16,
+                  padding: '20px',
+                }}
+              >
+                <span
+                  className="nisbet-skeleton"
+                  style={{ width: 80, height: 80, flexShrink: 0, clipPath: OCTAGON }}
+                />
+                <div style={{ flex: 1, display: 'grid', gap: 10 }}>
+                  <span className="nisbet-skeleton" style={{ height: 10, width: 86 }} />
+                  <span className="nisbet-skeleton" style={{ height: 22, width: '52%' }} />
+                  <span className="nisbet-skeleton" style={{ height: 11, width: '38%' }} />
+                </div>
               </div>
             </div>
-            <div className="mt-10 divide-y divide-line">
+            <div className="search-grid" style={{ marginTop: 24 }}>
               {SKELETON_KEYS.map((key) => (
-                <ChannelRowSkeleton key={key} />
+                <VideoRowSkeleton key={key} />
               ))}
             </div>
           </div>
         ) : channel ? (
           <>
-            <header className="relative mt-6 overflow-hidden rounded-[18px] border border-line bg-surface/35">
-              {channel.banner ? (
+            <Panel innerClassName="p-0">
+              <div style={{ position: 'relative', overflow: 'hidden' }}>
+                {channel.banner ? (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      backgroundImage: `url(${channel.banner})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      opacity: 0.14,
+                      filter: 'blur(18px)',
+                      transform: 'scale(1.2)',
+                    }}
+                  />
+                ) : null}
+
                 <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-cover bg-center opacity-20 blur-2xl"
-                  style={{ backgroundImage: `url(${channel.banner})` }}
-                />
-              ) : null}
+                  style={{
+                    position: 'relative',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 16,
+                    padding: '20px 20px 0',
+                  }}
+                >
+                  <Octagon
+                    size={84}
+                    fill="var(--nb-bg-recessed)"
+                    stroke="var(--nb-hairline)"
+                    style={{
+                      width: 'clamp(68px, 11vw, 88px)',
+                      height: 'clamp(68px, 11vw, 88px)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {channel.avatar ? (
+                      <img
+                        src={channel.avatar}
+                        alt=""
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <StarMark size={22} className="gold-text" />
+                    )}
+                  </Octagon>
 
-              <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-7">
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-gold/30 bg-surface-2 sm:h-24 sm:w-24">
-                  {channel.avatar ? (
-                    <img src={channel.avatar} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center">
-                      <StarMark size={16} className="text-gold/45" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <p className="eyebrow">{t('channel.eyebrow')}</p>
-                  <h1 className="mt-1.5 font-serif text-[25px] leading-tight tracking-[-0.01em] text-fg sm:text-[30px]">
-                    {channel.name}
-                  </h1>
-                  <p className="mt-2 text-[11.5px] tracking-wide text-faint sm:text-[12px]">
-                    {[channel.handle, channel.subscribersText, channel.videosText]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {kids.active ? null : blockOpen ? (
-                      <form
-                        onSubmit={(event) => void confirmChannelBlock(event)}
-                        className="flex flex-wrap items-center gap-2"
-                      >
-                        <input
-                          type="password"
-                          autoComplete="current-password"
-                          value={blockPassword}
-                          onChange={(event) => setBlockPassword(event.target.value)}
-                          placeholder={t('parent.password')}
-                          aria-label={t('parent.password')}
-                          className="w-36 rounded-lg border border-line bg-surface/55 px-3 py-1.5 text-[12px] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/40"
-                        />
-                        <button
-                          type="submit"
-                          disabled={blockBusy}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-danger/40 px-3 py-1.5 text-[11.5px] font-medium text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
+                  <div style={{ minWidth: 0, flex: '1 1 220px' }}>
+                    <p className="nisbet-overline" style={{ margin: 0 }}>
+                      {t('channel.eyebrow')}
+                    </p>
+                    <h1
+                      style={{
+                        margin: '6px 0 0',
+                        fontFamily: DISPLAY_FONT,
+                        fontSize: 'clamp(24px, 4.5vw, 34px)',
+                        fontWeight: 700,
+                        letterSpacing: '-0.02em',
+                        lineHeight: 1.12,
+                        color: 'var(--nb-text-primary)',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {channel.name}
+                    </h1>
+                    <p
+                      className="nisbet-mono nisbet-nums"
+                      style={{
+                        margin: '8px 0 0',
+                        fontSize: 11.5,
+                        lineHeight: 1.6,
+                        color: 'var(--nb-text-secondary)',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {[channel.handle, channel.subscribersText, channel.videosText]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    <div
+                      style={{
+                        marginTop: 12,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      {kids.active ? null : blockOpen ? (
+                        <form
+                          onSubmit={(event) => void confirmChannelBlock(event)}
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
                         >
-                          {blockBusy ? (
-                            <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                          ) : null}
-                          {t('channel.blockSubmit')}
-                        </button>
+                          <span className="nisbet-input" style={{ width: 190, maxWidth: '100%' }}>
+                            <Lock
+                              size={13}
+                              strokeWidth={1.8}
+                              aria-hidden="true"
+                              style={{ flexShrink: 0, color: 'var(--nb-text-secondary)' }}
+                            />
+                            <input
+                              type="password"
+                              autoComplete="current-password"
+                              value={blockPassword}
+                              onChange={(event) => setBlockPassword(event.target.value)}
+                              placeholder={t('parent.password')}
+                              aria-label={t('parent.password')}
+                            />
+                          </span>
+                          <button
+                            type="submit"
+                            disabled={blockBusy}
+                            className="nisbet-btn nisbet-btn--warm"
+                          >
+                            {blockBusy ? (
+                              <Loader2
+                                size={13}
+                                strokeWidth={2}
+                                className="page-spin"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                            {t('channel.blockSubmit')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBlockOpen(false);
+                              setBlockPassword('');
+                              setBlockError(null);
+                            }}
+                            className="nisbet-btn nisbet-btn--ghost"
+                          >
+                            {t('channel.blockCancel')}
+                          </button>
+                        </form>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            setBlockOpen(false);
-                            setBlockPassword('');
-                            setBlockError(null);
-                          }}
-                          className="rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-gold/35 hover:text-gold-bright"
+                          onClick={startChannelBlock}
+                          className="nisbet-btn nisbet-btn--secondary"
                         >
-                          {t('channel.blockCancel')}
+                          <span>
+                            <Lock size={12} strokeWidth={1.8} aria-hidden="true" />
+                            {t('channel.blockChannel')}
+                          </span>
                         </button>
-                      </form>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={startChannelBlock}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
-                      >
-                        <Lock size={11} strokeWidth={1.8} aria-hidden="true" />
-                        {t('channel.blockChannel')}
-                      </button>
-                    )}
-                    {!kids.active && blockError ? (
-                      <p role="alert" className="text-[11px] leading-relaxed text-danger">
-                        {blockError}
-                        {!hasPassword(blocking) ? (
-                          <>
-                            {' '}
-                            <Link to="/settings" className="underline underline-offset-2">
-                              {t('channel.openSettings')}
-                            </Link>
-                          </>
-                        ) : null}
-                      </p>
-                    ) : null}
+                      )}
+                      {!kids.active && blockError ? (
+                        <p
+                          role="alert"
+                          className="warm-text"
+                          style={{ margin: 0, fontSize: 11.5, lineHeight: 1.6 }}
+                        >
+                          {blockError}
+                          {!hasPassword(blocking) ? (
+                            <>
+                              {' '}
+                              <Link to="/settings" className="page-link">
+                                {t('channel.openSettings')}
+                              </Link>
+                            </>
+                          ) : null}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
+
+                {channel.description ? (
+                  <p
+                    className="page-lead"
+                    style={{ position: 'relative', margin: 0, padding: '14px 20px 20px' }}
+                  >
+                    {channel.description}
+                  </p>
+                ) : (
+                  <div style={{ height: 20 }} />
+                )}
               </div>
+            </Panel>
 
-              {channel.description ? (
-                <p className="relative max-w-3xl whitespace-pre-wrap px-5 pb-6 text-[12.5px] leading-relaxed text-muted/85 sm:px-7">
-                  {channel.description}
-                </p>
-              ) : null}
-            </header>
-
-            <div className="flex flex-wrap items-end justify-between gap-3 pb-4 pt-9">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginTop: 28,
+                marginBottom: 12,
+              }}
+            >
               {showTabs ? (
                 <div
+                  className="nisbet-tabs page-tabs"
                   role="tablist"
                   aria-label={t('channel.eyebrow')}
-                  className="inline-flex rounded-full border border-line bg-surface/55 p-0.5"
                 >
-                  {tabs.map((item) => (
+                  {tabs.map((item, index) => (
                     <button
                       key={item.value}
+                      ref={(node) => {
+                        tabRefs.current[item.value] = node;
+                      }}
+                      id={`channel-tab-${item.value}`}
                       type="button"
                       role="tab"
-                      aria-selected={tab === item.value}
+                      aria-selected={activeTab === item.value}
+                      aria-controls="channel-panel"
+                      tabIndex={activeTab === item.value ? 0 : -1}
                       onClick={() => setTab(item.value)}
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-medium tracking-wide transition-colors duration-200',
-                        tab === item.value
-                          ? 'bg-gold/90 text-[#0b0f14]'
-                          : 'text-muted hover:text-fg',
-                      )}
+                      onKeyDown={(event) => onTabKeyDown(event, index)}
+                      className={cn('nisbet-tab', activeTab === item.value && 'nisbet-tab--active')}
                     >
                       {item.label}
                       <span
-                        className={cn(
-                          'text-[10px] tabular-nums',
-                          tab === item.value ? 'text-[#0b0f14]/65' : 'text-faint',
-                        )}
+                        className="nisbet-nums"
+                        style={{ fontSize: 10.5, marginInlineStart: 6 }}
                       >
                         {item.count}
                       </span>
@@ -333,134 +663,20 @@ export function ChannelPage() {
                   ))}
                 </div>
               ) : (
-                <p className="eyebrow">{t('channel.videos')}</p>
+                <p className="nisbet-overline" style={{ margin: 0 }}>
+                  {t('channel.videos')}
+                </p>
               )}
             </div>
 
-            <div className="relative h-px w-full bg-line">
-              <StarMark
-                size={7}
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg text-gold/70 [box-shadow:0_0_0_4px_var(--bg)]"
-              />
-            </div>
+            <StarDivider starSize={5} />
 
-            {tab === 'playlists' && channel.playlists.length > 0 ? (
-              <>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-6 py-6 sm:grid-cols-3 sm:gap-x-5">
-                  {channel.playlists.map((playlist) => (
-                    <PlaylistCard key={playlist.id} playlist={playlist} />
-                  ))}
-                </div>
-                <div className="flex items-center justify-center gap-3 py-10 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/75">
-                  <StarMark size={4} className="text-gold/45" />
-                  <span>{t('channel.playlistCount', { count: channel.playlists.length })}</span>
-                  <StarMark size={4} className="text-gold/45" />
-                </div>
-              </>
-            ) : tab === 'shorts' ? (
-              <>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-6 py-6 sm:grid-cols-3 md:grid-cols-4">
-                  {channel.shorts.map((short) => (
-                    <button
-                      key={short.id}
-                      type="button"
-                      onClick={() => navigate(`/watch/${encodeURIComponent(short.id)}`)}
-                      className="group text-left"
-                    >
-                      <div className="relative aspect-[9/16] overflow-hidden rounded-[12px] border border-line bg-surface-2">
-                        {short.thumbnail ? (
-                          <img
-                            src={short.thumbnail}
-                            alt=""
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="grid h-full w-full place-items-center">
-                            <StarMark size={14} className="text-gold/40" />
-                          </div>
-                        )}
-                        <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-white/80">
-                          {t('channel.shorts')}
-                        </span>
-                      </div>
-                      <p className="mt-2 line-clamp-2 text-[12.5px] leading-snug text-fg/90">
-                        {short.title}
-                      </p>
-                      {short.viewsText ? (
-                        <p className="mt-0.5 text-[10.5px] text-faint">{short.viewsText}</p>
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center justify-center gap-3 py-8 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/75">
-                  <StarMark size={4} className="text-gold/45" />
-                  <span>{t('channel.shorts')}</span>
-                  <StarMark size={4} className="text-gold/45" />
-                </div>
-              </>
-            ) : tab === 'posts' ? (
-              <div className="space-y-4 py-6">
-                {channel.posts.map((post) => (
-                  <article
-                    key={post.id}
-                    className="overflow-hidden rounded-[14px] border border-line bg-surface/35"
-                  >
-                    <div className="px-4 pt-3.5">
-                      <div className="flex items-center justify-between gap-3 text-[10.5px] tracking-wide text-faint">
-                        <span>{post.publishedText ?? ''}</span>
-                        {post.likesText ? <span>♥ {post.likesText}</span> : null}
-                      </div>
-                      {post.text ? (
-                        <p className="mt-2 whitespace-pre-wrap text-[12.5px] leading-relaxed text-muted">
-                          {post.text}
-                        </p>
-                      ) : null}
-                    </div>
-                    {post.thumbnail ? (
-                      <img
-                        src={post.thumbnail}
-                        alt=""
-                        loading="lazy"
-                        className="mt-3 max-h-80 w-full object-cover"
-                      />
-                    ) : null}
-                    <div className="pb-2" />
-                  </article>
-                ))}
+            {showTabs ? (
+              <div id="channel-panel" role="tabpanel" aria-labelledby={`channel-tab-${activeTab}`}>
+                {content}
               </div>
-            ) : videos.length === 0 ? (
-              <Notice
-                eyebrow={t('channel.emptyEyebrow')}
-                title={t('channel.emptyTitle')}
-                message={t('channel.emptyMessage')}
-                action={
-                  <button type="button" className="btn-gold" onClick={() => navigate('/')}>
-                    {t('common.backToNiche')}
-                  </button>
-                }
-              />
             ) : (
-              <>
-                <div className="divide-y divide-line">
-                  {videos.map((video) => (
-                    <VideoRow key={video.id} result={video} />
-                  ))}
-                </div>
-                {channelQuery.hasNextPage ? (
-                  <LoadMore
-                    loading={channelQuery.isFetchingNextPage}
-                    failed={channelQuery.isFetchNextPageError}
-                    onClick={() => void channelQuery.fetchNextPage()}
-                  />
-                ) : (
-                  <div className="flex items-center justify-center gap-3 py-12 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/75">
-                    <StarMark size={4} className="text-gold/45" />
-                    <span>{t('channel.endOfVideos')}</span>
-                    <StarMark size={4} className="text-gold/45" />
-                  </div>
-                )}
-              </>
+              content
             )}
           </>
         ) : null}

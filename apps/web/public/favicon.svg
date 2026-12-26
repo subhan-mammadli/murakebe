@@ -1,16 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <title>murakebe</title>
   <defs>
-    <linearGradient id="bgGrad" x1="100%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1E2228" />
-      <stop offset="100%" stop-color="#0E1116" />
-    </linearGradient>
     <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#DEC074" />
-      <stop offset="100%" stop-color="#C69D4B" />
+      <stop offset="0%" stop-color="#D9BE7F" />
+      <stop offset="100%" stop-color="#C5A862" />
     </linearGradient>
   </defs>
-  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <path d="M72 0 H440 L512 72 V440 L440 512 H72 L0 440 V72 Z" fill="#090E17" />
+  <path
+    d="M80 20 H432 L492 80 V432 L432 492 H80 L20 432 V80 Z"
+    fill="none"
+    stroke="#C5A862"
+    stroke-opacity="0.38"
+    stroke-width="4"
+  />
   <g transform="translate(10, 4)">
     <g fill="url(#goldGrad)">
       <rect x="241" y="77" width="30" height="30" />
@@ -35,6 +38,6 @@
          L 297.7 272
          Q 308 266, 297.7 260
          L 232.3 222
-         Q 222 216, 222 228 Z" fill="#3AA6A0" />
+         Q 222 216, 222 228 Z" fill="#14B8A6" />
   </g>
 </svg>

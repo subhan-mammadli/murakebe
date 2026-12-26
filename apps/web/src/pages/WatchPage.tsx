@@ -428,6 +428,7 @@ export function WatchPage() {
                             style={{
                               display: 'flex',
                               minWidth: 0,
+                              minHeight: 44,
                               alignItems: 'center',
                               gap: 12,
                               textDecoration: 'none',
@@ -437,7 +438,13 @@ export function WatchPage() {
                           </Link>
                         ) : (
                           <div
-                            style={{ display: 'flex', minWidth: 0, alignItems: 'center', gap: 12 }}
+                            style={{
+                              display: 'flex',
+                              minWidth: 0,
+                              minHeight: 44,
+                              alignItems: 'center',
+                              gap: 12,
+                            }}
                           >
                             {channelBody}
                           </div>
@@ -481,6 +488,7 @@ export function WatchPage() {
                           style={{
                             display: 'flex',
                             width: '100%',
+                            minHeight: 44,
                             alignItems: 'center',
                             gap: 8,
                             padding: '14px 0',

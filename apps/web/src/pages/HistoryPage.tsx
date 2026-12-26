@@ -4,16 +4,14 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
-import { StarDivider } from '@/components/Ornament';
-import { SiteHeader } from '@/components/SiteHeader';
+import { PageShell, Panel } from '@/components/PageShell';
 import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLanguage } from '@/i18n/useLanguage';
 import { isEntryBlocked, useBlocking } from '@/lib/blocking';
 import { clearHistory, type HistoryEntry, removeHistoryEntry, useHistory } from '@/lib/history';
-import { cn, formatClock } from '@/lib/utils';
+import { formatClock } from '@/lib/utils';
 
 type Bucket = 'today' | 'yesterday' | 'earlier';
 
@@ -50,51 +48,36 @@ function HistoryRow({
   }).format(new Date(entry.watchedAt));
 
   return (
-    <div className="group flex items-center gap-3 py-3.5 sm:gap-4">
-      <Link
-        to={`/watch/${encodeURIComponent(entry.id)}`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/40 sm:gap-4"
-      >
-        <div className="relative aspect-video w-[104px] shrink-0 overflow-hidden rounded-[8px] border border-line bg-surface-2 transition-colors group-hover:border-gold/35 sm:w-[152px]">
+    <li>
+      <Link to={`/watch/${encodeURIComponent(entry.id)}`} className="history-row-link">
+        <span className="history-row-thumb" aria-hidden="true">
           {entry.thumbnail ? (
-            <img
-              src={entry.thumbnail}
-              alt=""
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
+            <img src={entry.thumbnail} alt="" loading="lazy" decoding="async" />
           ) : (
-            <div className="grid h-full w-full place-items-center">
-              <StarMark size={10} className="text-gold/45" />
-            </div>
+            <StarMark size={11} className="gold-text" />
           )}
-        </div>
+          {duration > 0 ? (
+            <span className="history-row-progress">
+              <span style={{ width: `${progress * 100}%` }} />
+            </span>
+          ) : null}
+        </span>
 
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-[13.5px] font-medium leading-snug text-fg transition-colors group-hover:text-gold-bright sm:text-[14px]">
-            {entry.title}
-          </p>
-          <p className="mt-1 truncate text-[11.5px] text-muted">{entry.channelName}</p>
-          <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tracking-wide text-faint">
+        <span className="history-row-text">
+          <span className="history-row-title">{entry.title}</span>
+          <span className="history-row-channel">{entry.channelName}</span>
+          <span className="history-row-meta nisbet-nums">
             <span>{watchedText}</span>
             {resumable ? (
               <>
-                <StarMark size={4} className="text-gold/50" />
-                <span className="text-gold/80">
+                <StarMark size={4} className="gold-text" aria-hidden="true" />
+                <span className="gold-text">
                   {t('history.resumeAt', { time: formatClock(entry.positionSeconds) })}
                 </span>
               </>
             ) : null}
-          </div>
-          {duration > 0 ? (
-            <div className="mt-2 h-[2px] w-full max-w-[220px] overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-gold/80"
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
-          ) : null}
-        </div>
+          </span>
+        </span>
       </Link>
 
       <button
@@ -102,11 +85,11 @@ function HistoryRow({
         onClick={onRemove}
         aria-label={t('history.remove')}
         title={t('history.remove')}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-surface hover:text-danger"
+        className="nisbet-btn nisbet-btn--icon nisbet-btn--ghost page-icon-btn history-remove"
       >
         <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
       </button>
-    </div>
+    </li>
   );
 }
 
@@ -137,61 +120,71 @@ export function HistoryPage() {
   };
 
   return (
-    <div className="relative flex min-h-svh flex-col">
-      <GirihPattern />
-      <SiteHeader back />
-
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pb-14 pt-8 sm:px-6 sm:pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow">{t('history.eyebrow')}</p>
-            <h1 className="mt-2 font-serif text-[34px] leading-none tracking-[-0.02em] text-fg sm:text-[40px]">
-              {t('history.title')}
-            </h1>
-            <p className="mt-3 max-w-md text-[12.5px] leading-relaxed text-muted">
-              {t('history.intro')}
-            </p>
-          </div>
-
-          {entries.length > 0 ? (
+    <PageShell
+      eyebrow={t('history.eyebrow')}
+      title={t('history.title')}
+      intro={t('history.intro')}
+      width={860}
+      aside={
+        entries.length > 0 ? (
+          <button
+            type="button"
+            onClick={clear}
+            className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
+          >
+            <span>
+              <Trash2 size={13} strokeWidth={1.7} aria-hidden="true" />
+              <span>{t('history.clearAll')}</span>
+            </span>
+          </button>
+        ) : undefined
+      }
+    >
+      {entries.length === 0 ? (
+        <Notice
+          eyebrow={t('history.eyebrow')}
+          title={t('history.emptyTitle')}
+          message={t('history.emptyMessage')}
+          action={
             <button
               type="button"
-              onClick={clear}
-              className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:border-danger/40 hover:text-danger"
+              className="nisbet-btn nisbet-btn--primary"
+              onClick={() => navigate('/')}
             >
-              <Trash2 size={13} strokeWidth={1.7} aria-hidden="true" />
-              {t('history.clearAll')}
+              {t('common.backToNiche')}
             </button>
-          ) : null}
-        </div>
-
-        <StarDivider className="mt-8" starSize={6} />
-
-        {entries.length === 0 ? (
-          <Notice
-            eyebrow={t('history.eyebrow')}
-            title={t('history.emptyTitle')}
-            message={t('history.emptyMessage')}
-            action={
-              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
-                {t('common.backToNiche')}
-              </button>
-            }
-          />
-        ) : (
-          <div className="mt-2">
-            {groups.map((group) => (
-              <section key={group.bucket} className="mt-6 first:mt-3">
-                <div className="mb-1 flex items-center gap-2">
-                  <HistoryIcon
-                    size={12}
-                    strokeWidth={1.7}
-                    className="text-gold/70"
-                    aria-hidden="true"
-                  />
-                  <p className="eyebrow text-[9px]">{t(`history.${group.bucket}`)}</p>
-                </div>
-                <div className="divide-y divide-line">
+          }
+        />
+      ) : (
+        <>
+          {groups.map((group) => (
+            <section
+              key={group.bucket}
+              aria-labelledby={`history-${group.bucket}`}
+              style={{ display: 'grid', gap: 10 }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <HistoryIcon size={12} strokeWidth={1.7} className="gold-text" aria-hidden="true" />
+                <h2
+                  id={`history-${group.bucket}`}
+                  className="nisbet-overline"
+                  style={{ margin: 0 }}
+                >
+                  {t(`history.${group.bucket}`)}
+                </h2>
+                <span
+                  className="nisbet-mono nisbet-nums"
+                  style={{
+                    marginInlineStart: 'auto',
+                    fontSize: 10.5,
+                    color: 'var(--nb-text-secondary)',
+                  }}
+                >
+                  {group.entries.length}
+                </span>
+              </div>
+              <Panel innerClassName="p-0">
+                <ul className="history-list">
                   {group.entries.map((entry) => (
                     <HistoryRow
                       key={entry.id}
@@ -200,22 +193,21 @@ export function HistoryPage() {
                       onRemove={() => removeHistoryEntry(entry.id)}
                     />
                   ))}
-                </div>
-              </section>
-            ))}
+                </ul>
+              </Panel>
+            </section>
+          ))}
 
-            <div
-              className={cn(
-                'flex items-center justify-center gap-3 py-12 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/75',
-              )}
-            >
-              <StarMark size={4} className="text-gold/45" />
-              <span>{t('history.watched')}</span>
-              <StarMark size={4} className="text-gold/45" />
-            </div>
+          <div
+            className="nisbet-mono search-end-line"
+            style={{ padding: '28px 0 0', fontSize: 10.5 }}
+          >
+            <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
+            <span>{t('history.watched')}</span>
+            <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
           </div>
-        )}
-      </main>
-    </div>
+        </>
+      )}
+    </PageShell>
   );
 }

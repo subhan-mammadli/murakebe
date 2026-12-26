@@ -2,8 +2,8 @@
   <title>murakebe</title>
   <defs>
     <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#DEC074" />
-      <stop offset="100%" stop-color="#C69D4B" />
+      <stop offset="0%" stop-color="#D9BE7F" />
+      <stop offset="100%" stop-color="#C5A862" />
     </linearGradient>
   </defs>
   <g transform="translate(256 256) scale(0.78) translate(-250 -252)">
@@ -31,7 +31,7 @@
            L 297.7 272
            Q 308 266, 297.7 260
            L 232.3 222
-           Q 222 216, 222 228 Z" fill="#3AA6A0" />
+           Q 222 216, 222 228 Z" fill="#14B8A6" />
     </g>
   </g>
 </svg>

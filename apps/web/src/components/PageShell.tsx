@@ -5,7 +5,7 @@ import { Chamfer } from '@/components/nisbet';
 import { StarDivider } from '@/components/Ornament';
 import { SiteHeader } from '@/components/SiteHeader';
 
-const DISPLAY_FONT = "'Plus Jakarta Sans Variable', var(--nb-font-sans)";
+export const DISPLAY_FONT = "'Plus Jakarta Sans Variable', var(--nb-font-sans)";
 
 /**
  * Shared NISBET page structure for the calm local pages (Tasks, Notes, Words,
@@ -17,6 +17,7 @@ export function PageShell({
   title,
   intro,
   aside,
+  search,
   children,
   width = 820,
 }: {
@@ -24,13 +25,15 @@ export function PageShell({
   title: string;
   intro?: string;
   aside?: ReactNode;
+  /** Optional search field shown in the header (like Results). */
+  search?: ReactNode;
   children: ReactNode;
   width?: number;
 }) {
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip">
       <GirihPattern />
-      <SiteHeader back />
+      <SiteHeader back>{search}</SiteHeader>
 
       <main
         style={{

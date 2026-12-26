@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="murakebe_ink">#0B0F14</color>
-    <color name="murakebe_gold">#C9A45C</color>
-    <color name="colorPrimary">#0B0F14</color>
-    <color name="colorPrimaryDark">#0B0F14</color>
-    <color name="colorAccent">#C9A45C</color>
+    <color name="murakebe_ink">#090E17</color>
+    <color name="murakebe_gold">#C5A862</color>
+    <color name="murakebe_turquoise">#14B8A6</color>
+    <color name="colorPrimary">#090E17</color>
+    <color name="colorPrimaryDark">#090E17</color>
+    <color name="colorAccent">#14B8A6</color>
 </resources>

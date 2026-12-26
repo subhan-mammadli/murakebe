@@ -5,7 +5,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { GirihPattern } from '@/components/GirihPattern';
 import { Notice } from '@/components/Notice';
+import { Chamfer, chamferPolygon } from '@/components/nisbet';
 import { StarDivider } from '@/components/Ornament';
+import { DISPLAY_FONT, Panel } from '@/components/PageShell';
 import { SearchBar } from '@/components/SearchBar';
 import { SiteHeader } from '@/components/SiteHeader';
 import { StarMark } from '@/components/StarMark';
@@ -47,7 +49,7 @@ export function PlaylistPage() {
     (playlistQuery.error.status === 404 || playlistQuery.error.status === 400);
 
   return (
-    <div className="relative flex min-h-svh flex-col">
+    <div className="relative flex min-h-svh flex-col overflow-x-clip">
       <GirihPattern />
       <SiteHeader back>
         <SearchBar
@@ -58,14 +60,26 @@ export function PlaylistPage() {
         />
       </SiteHeader>
 
-      <main className="relative mx-auto w-full max-w-4xl flex-1 px-4 pb-10 sm:px-6">
+      <main
+        style={{
+          position: 'relative',
+          width: 'min(1024px, 100% - 32px)',
+          marginInline: 'auto',
+          flex: 1,
+          padding: 'clamp(24px, 4vw, 40px) 0 48px',
+        }}
+      >
         {notFound ? (
           <Notice
             eyebrow={t('watch.unavailableEyebrow')}
             title={t('playlist.unavailableTitle')}
             message={t('watch.goneMessage')}
             action={
-              <button type="button" className="btn-gold" onClick={() => navigate('/')}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => navigate('/')}
+              >
                 {t('common.backToNiche')}
               </button>
             }
@@ -76,15 +90,44 @@ export function PlaylistPage() {
             title={t('playlist.unavailableTitle')}
             message={translateError(t, playlistQuery.error)}
             action={
-              <button type="button" className="btn-gold" onClick={() => playlistQuery.refetch()}>
+              <button
+                type="button"
+                className="nisbet-btn nisbet-btn--primary"
+                onClick={() => playlistQuery.refetch()}
+              >
                 {t('common.tryAgain')}
               </button>
             }
           />
         ) : playlistQuery.isPending ? (
-          <div role="status" aria-busy="true" aria-label={t('playlist.loading')} className="pt-8">
-            <div className="skeleton h-44 w-full rounded-[16px] sm:h-52" />
-            <div className="mt-8 divide-y divide-line">
+          <div role="status" aria-busy="true" aria-label={t('playlist.loading')}>
+            <div className="nisbet-frame nisbet-frame-md" aria-hidden="true">
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 20,
+                  padding: 20,
+                }}
+              >
+                <span
+                  className="nisbet-skeleton"
+                  style={{
+                    width: 'min(260px, 100%)',
+                    aspectRatio: '16 / 9',
+                    flex: '0 1 260px',
+                    clipPath: chamferPolygon(6),
+                  }}
+                />
+                <div style={{ flex: '1 1 220px', display: 'grid', gap: 10 }}>
+                  <span className="nisbet-skeleton" style={{ height: 10, width: 84 }} />
+                  <span className="nisbet-skeleton" style={{ height: 24, width: '58%' }} />
+                  <span className="nisbet-skeleton" style={{ height: 11, width: '36%' }} />
+                </div>
+              </div>
+            </div>
+            <div className="search-grid" style={{ marginTop: 24 }}>
               {SKELETON_KEYS.map((key) => (
                 <VideoRowSkeleton key={key} />
               ))}
@@ -92,66 +135,169 @@ export function PlaylistPage() {
           </div>
         ) : playlist ? (
           <>
-            <header className="relative mt-6 overflow-hidden rounded-[18px] border border-line bg-surface/35 shadow-[var(--shadow)]">
-              {playlist.thumbnail ? (
+            <Panel innerClassName="p-0">
+              <div style={{ position: 'relative', overflow: 'hidden' }}>
+                {playlist.thumbnail ? (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      backgroundImage: `url(${playlist.thumbnail})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      opacity: 0.14,
+                      filter: 'blur(18px)',
+                      transform: 'scale(1.2)',
+                    }}
+                  />
+                ) : null}
+
                 <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-cover bg-center opacity-20 blur-2xl"
-                  style={{ backgroundImage: `url(${playlist.thumbnail})` }}
-                />
-              ) : null}
-
-              <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-7">
-                <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[12px] border border-line bg-surface-2 sm:w-[260px]">
-                  {playlist.thumbnail ? (
-                    <img src={playlist.thumbnail} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center">
-                      <StarMark size={14} className="text-gold/45" />
-                    </div>
-                  )}
-                  {playlist.videoCountText ? (
-                    <span className="absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-white/85">
-                      {playlist.videoCountText}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="min-w-0">
-                  <p className="eyebrow">{t('playlist.eyebrow')}</p>
-                  <h1 className="mt-1.5 font-serif text-[24px] leading-tight tracking-[-0.01em] text-fg sm:text-[29px]">
-                    {playlist.title}
-                  </h1>
-
-                  {playlist.channel.id ? (
-                    <Link
-                      to={`/channel/${encodeURIComponent(playlist.channel.id)}`}
-                      className="mt-2.5 inline-block text-[12.5px] font-medium text-gold-bright transition-colors hover:text-fg"
+                  style={{
+                    position: 'relative',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 20,
+                    padding: '20px 20px 0',
+                  }}
+                >
+                  <Chamfer
+                    c={10}
+                    line="var(--nb-hairline)"
+                    surface="var(--nb-bg-recessed)"
+                    innerClassName="p-0"
+                    style={{ width: 'min(260px, 100%)', flex: '0 1 260px' }}
+                  >
+                    <div
+                      style={{
+                        position: 'relative',
+                        display: 'grid',
+                        placeItems: 'center',
+                        aspectRatio: '16 / 9',
+                        overflow: 'hidden',
+                        background: 'var(--nb-bg-recessed)',
+                      }}
                     >
-                      {playlist.channel.name}
-                    </Link>
-                  ) : (
-                    <p className="mt-2.5 text-[12.5px] font-medium text-fg">
-                      {playlist.channel.name}
+                      {playlist.thumbnail ? (
+                        <img
+                          src={playlist.thumbnail}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          style={{
+                            display: 'block',
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                          }}
+                        />
+                      ) : (
+                        <StarMark size={22} className="gold-text" aria-hidden="true" />
+                      )}
+                      {playlist.videoCountText ? (
+                        <span
+                          className="nisbet-badge nisbet-on-media nisbet-nums"
+                          style={{ position: 'absolute', insetInlineEnd: 8, bottom: 8 }}
+                        >
+                          {playlist.videoCountText}
+                        </span>
+                      ) : null}
+                    </div>
+                  </Chamfer>
+
+                  <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+                    <p className="nisbet-overline" style={{ margin: 0 }}>
+                      {t('playlist.eyebrow')}
                     </p>
-                  )}
+                    <h1
+                      style={{
+                        margin: '6px 0 0',
+                        fontFamily: DISPLAY_FONT,
+                        fontSize: 'clamp(24px, 4.5vw, 34px)',
+                        fontWeight: 700,
+                        letterSpacing: '-0.02em',
+                        lineHeight: 1.12,
+                        color: 'var(--nb-text-primary)',
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {playlist.title}
+                    </h1>
 
-                  <p className="mt-1.5 text-[11.5px] tracking-wide text-faint">
-                    {[playlist.viewsText, playlist.updatedText].filter(Boolean).join(' · ')}
-                  </p>
+                    {playlist.channel.id ? (
+                      <p style={{ margin: '10px 0 0' }}>
+                        <Link
+                          to={`/channel/${encodeURIComponent(playlist.channel.id)}`}
+                          className="page-link"
+                          style={{ fontSize: 12.5, fontWeight: 500, overflowWrap: 'anywhere' }}
+                        >
+                          {playlist.channel.name}
+                        </Link>
+                      </p>
+                    ) : (
+                      <p
+                        style={{
+                          margin: '10px 0 0',
+                          fontSize: 12.5,
+                          fontWeight: 500,
+                          color: 'var(--nb-text-primary)',
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        {playlist.channel.name}
+                      </p>
+                    )}
+
+                    {playlist.viewsText || playlist.updatedText ? (
+                      <p
+                        className="nisbet-mono nisbet-nums"
+                        style={{
+                          margin: '8px 0 0',
+                          fontSize: 11,
+                          letterSpacing: '0.02em',
+                          lineHeight: 1.6,
+                          color: 'var(--nb-text-secondary)',
+                        }}
+                      >
+                        {[playlist.viewsText, playlist.updatedText].filter(Boolean).join(' · ')}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
+
+                {playlist.description && playlist.description !== playlist.title ? (
+                  <p
+                    className="page-lead"
+                    style={{ position: 'relative', margin: 0, padding: '14px 20px 20px' }}
+                  >
+                    {playlist.description}
+                  </p>
+                ) : (
+                  <div style={{ height: 20 }} />
+                )}
               </div>
+            </Panel>
 
-              {playlist.description && playlist.description !== playlist.title ? (
-                <p className="relative max-w-3xl whitespace-pre-wrap px-5 pb-6 text-[12.5px] leading-relaxed text-muted/85 sm:px-7">
-                  {playlist.description}
-                </p>
-              ) : null}
-            </header>
-
-            <div className="flex items-baseline justify-between pb-4 pt-9">
-              <p className="eyebrow">{t('channel.videos')}</p>
-              <p className="text-[11px] tabular-nums tracking-wide text-faint">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                gap: 8,
+                marginTop: 28,
+                marginBottom: 12,
+              }}
+            >
+              <h2 className="nisbet-overline" style={{ margin: 0 }}>
+                {t('channel.videos')}
+              </h2>
+              <p
+                className="nisbet-mono nisbet-nums"
+                style={{ margin: 0, fontSize: 11, color: 'var(--nb-text-secondary)' }}
+              >
                 {t('playlist.videoCount', { count: playlist.videos.length })}
               </p>
             </div>
@@ -164,22 +310,29 @@ export function PlaylistPage() {
                 title={t('playlist.emptyTitle')}
                 message={t('playlist.emptyMessage')}
                 action={
-                  <button type="button" className="btn-gold" onClick={() => navigate('/')}>
+                  <button
+                    type="button"
+                    className="nisbet-btn nisbet-btn--primary"
+                    onClick={() => navigate('/')}
+                  >
                     {t('common.backToNiche')}
                   </button>
                 }
               />
             ) : (
               <>
-                <div className="divide-y divide-line">
+                <div className="search-grid" style={{ marginTop: 20 }}>
                   {playlist.videos.map((video) => (
                     <VideoRow key={video.id} result={video} />
                   ))}
                 </div>
-                <div className="flex items-center justify-center gap-3 py-12 text-[9px] font-medium uppercase tracking-[0.26em] text-faint/75">
-                  <StarMark size={4} className="text-gold/45" />
+                <div
+                  className="nisbet-mono search-end-line"
+                  style={{ padding: '40px 0 0', fontSize: 10.5 }}
+                >
+                  <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
                   <span>{t('playlist.endOfVideos')}</span>
-                  <StarMark size={4} className="text-gold/45" />
+                  <span className="nisbet-status-dot nisbet-status-dot--muted" aria-hidden="true" />
                 </div>
               </>
             )}

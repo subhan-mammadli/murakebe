@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0b0f14" />
+    <meta name="theme-color" content="#090E17" />
     <meta
       name="description"
       content="murakebe — a quiet, local-first video search app. No feed. No noise."
@@ -24,25 +24,24 @@
             if (legacy != null) localStorage.setItem(key, legacy);
             return legacy;
           };
-          const theme = read('murakebe-theme');
-          if (theme && theme !== 'light' && theme !== 'dark') {
-            document.documentElement.dataset.themeId = theme;
-          }
+          const stored = read('murakebe-theme');
           const storedMode = read('murakebe-theme-mode');
           const mode =
             storedMode === 'light' || storedMode === 'dark'
               ? storedMode
-              : theme === 'light' || theme === 'dark'
-                ? theme
-                : null;
-          if (mode) {
-            document.documentElement.dataset.theme = mode;
-          }
-          const storedBg = read('murakebe-theme-bg');
-          if (storedBg && /^#[0-9a-f]{6}$/i.test(storedBg)) {
-            document.documentElement.style.backgroundColor = storedBg;
-            document.documentElement.style.setProperty('--bg', storedBg);
-          }
+              : stored === 'ahari' ||
+                  stored === 'light' ||
+                  stored === 'saray' ||
+                  stored === 'cini' ||
+                  stored === 'album'
+                ? 'light'
+                : 'dark';
+          const root = document.documentElement;
+          root.dataset.theme = mode === 'light' ? 'ahari' : 'murekkep';
+          root.dataset.themeMode = mode;
+          root.style.colorScheme = mode;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', mode === 'light' ? '#EFEBDB' : '#090E17');
           const language = read('murakebe-language');
           if (language === 'en' || language === 'tr') {
             document.documentElement.lang = language;

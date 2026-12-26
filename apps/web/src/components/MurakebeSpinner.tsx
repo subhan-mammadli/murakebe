@@ -18,23 +18,23 @@ export function MurakebeSpinner({ size = 28, className }: { size?: number; class
       <g className="animate-mark-spin">
         <path
           d={MARK_PATHS.FRAME}
-          fill="var(--mark-petal)"
-          stroke="var(--mark-gold)"
+          fill="var(--mark-petal, var(--nb-bg-recessed))"
+          stroke="var(--mark-gold, var(--nb-altin))"
           strokeWidth={3.5}
           strokeLinejoin="round"
         />
       </g>
       <path
         d={MARK_PATHS.INNER}
-        fill="var(--mark-navy)"
-        stroke="var(--mark-gold)"
+        fill="var(--mark-navy, var(--nb-bg-surface))"
+        stroke="var(--mark-gold, var(--nb-altin))"
         strokeWidth={2}
         strokeLinejoin="round"
       />
       <path
         d={MARK_PATHS.PLAY}
-        fill="var(--mark-play)"
-        stroke="var(--mark-play)"
+        fill="var(--mark-play, var(--nb-turkuaz))"
+        stroke="var(--mark-play, var(--nb-turkuaz))"
         strokeWidth={4}
         strokeLinejoin="round"
         strokeLinecap="round"

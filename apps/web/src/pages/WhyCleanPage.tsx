@@ -2,10 +2,9 @@ import { BookOpen, Cpu, ExternalLink, Info, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { GirihPattern } from '@/components/GirihPattern';
+import { Chamfer } from '@/components/nisbet';
+import { DISPLAY_FONT, PageShell, Panel, SectionTitle } from '@/components/PageShell';
 import { SearchBar } from '@/components/SearchBar';
-import { SiteHeader } from '@/components/SiteHeader';
-import { StarMark } from '@/components/StarMark';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { searchTarget } from '@/lib/links';
 
@@ -32,103 +31,138 @@ export function WhyCleanPage() {
   ];
 
   return (
-    <div className="relative flex min-h-svh flex-col">
-      <GirihPattern />
-      <SiteHeader back>
-        <SearchBar onSubmit={runSearch} compact className="max-w-[520px]" />
-      </SiteHeader>
-
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <div className="flex items-center gap-2.5">
-          <p className="eyebrow">{t('whyClean.eyebrow')}</p>
-          <StarMark size={5} className="text-gold/50" />
-        </div>
-        <h1 className="mt-2.5 font-serif text-[32px] leading-[1.1] tracking-[-0.02em] text-fg sm:text-[42px]">
-          {t('whyClean.title')}
-        </h1>
-        <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-muted sm:text-[13.5px]">
-          {t('whyClean.intro')}
-        </p>
-
-        <div className="relative mt-8 h-px w-full bg-line">
-          <StarMark
-            size={7}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg text-gold/70 [box-shadow:0_0_0_4px_var(--bg)]"
-          />
-        </div>
-
-        <div className="mt-8 space-y-8">
-          {sections.map((section, index) => (
-            <section key={section.title} className="flex gap-4">
-              <div className="pt-0.5">
-                <section.icon
-                  size={17}
-                  strokeWidth={1.6}
-                  className="text-gold/75"
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="min-w-0">
-                <h2 className="flex items-baseline gap-2 text-[15px] font-semibold tracking-[-0.005em] text-fg">
-                  <span className="text-[10px] font-medium tabular-nums text-faint/80">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  {section.title}
-                </h2>
-                <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted">
-                  {section.body}
-                </p>
-              </div>
-            </section>
-          ))}
-        </div>
-
-        <div className="mt-9 flex gap-3 rounded-[12px] border border-gold/25 bg-gold/[0.045] p-4 sm:p-5">
-          <Info
-            size={16}
-            strokeWidth={1.7}
-            className="mt-0.5 shrink-0 text-gold/80"
-            aria-hidden="true"
-          />
-          <p className="text-[12.5px] leading-relaxed text-muted">{t('whyClean.scholarNote')}</p>
-        </div>
-
-        <section className="mt-10">
-          <h2 className="eyebrow">{t('whyClean.sourcesTitle')}</h2>
-          <ul className="mt-3 divide-y divide-line">
-            {SOURCES.map((source) => (
-              <li key={source.key}>
-                <a
-                  href={source.href}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="group flex items-center gap-2 py-3 text-[12.5px] text-muted transition-colors hover:text-gold-bright"
-                >
-                  {t(`whyClean.${source.key}`)}
-                  <ExternalLink
-                    size={12}
-                    strokeWidth={1.8}
-                    className="text-faint transition-colors group-hover:text-gold/70"
+    <PageShell
+      eyebrow={t('whyClean.eyebrow')}
+      title={t('whyClean.title')}
+      intro={t('whyClean.intro')}
+      width={820}
+      search={
+        <SearchBar
+          onSubmit={runSearch}
+          compact
+          className="max-w-[520px]"
+          placeholder={t('common.search')}
+        />
+      }
+    >
+      <Panel innerClassName="p-5 sm:p-7">
+        {sections.map((section, index) => {
+          const Icon = section.icon;
+          return (
+            <div key={section.title}>
+              {index > 0 ? <div className="why-rule" aria-hidden="true" /> : null}
+              <section className="why-section">
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                  <span
+                    className="gold-text"
+                    style={{ display: 'inline-flex', flexShrink: 0, paddingTop: 2 }}
                     aria-hidden="true"
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  >
+                    <Icon size={18} strokeWidth={1.6} />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <h2
+                      style={{
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                        margin: 0,
+                        fontFamily: DISPLAY_FONT,
+                        fontSize: 16,
+                        fontWeight: 600,
+                        letterSpacing: '-0.01em',
+                        lineHeight: 1.35,
+                        color: 'var(--nb-text-primary)',
+                      }}
+                    >
+                      <span
+                        className="nisbet-mono nisbet-nums gold-text"
+                        style={{ fontSize: 11, letterSpacing: '0.08em' }}
+                        aria-hidden="true"
+                      >
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      {section.title}
+                    </h2>
+                    <p className="why-body">{section.body}</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          );
+        })}
+      </Panel>
 
-        <p className="mt-8 text-[11.5px] leading-relaxed text-faint">{t('whyClean.footer')}</p>
+      <Chamfer
+        c={10}
+        line="var(--nb-hairline)"
+        surface="var(--nb-bg-recessed)"
+        innerClassName="p-4 sm:p-5"
+      >
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          <span
+            className="gold-text"
+            style={{ display: 'inline-flex', flexShrink: 0, paddingTop: 2 }}
+            aria-hidden="true"
+          >
+            <Info size={16} strokeWidth={1.7} />
+          </span>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 12.5,
+              lineHeight: 1.7,
+              color: 'var(--nb-text-secondary)',
+            }}
+          >
+            {t('whyClean.scholarNote')}
+          </p>
+        </div>
+      </Chamfer>
 
-        <div className="mt-9">
+      <Panel innerClassName="p-5 sm:p-6">
+        <SectionTitle id="why-clean-sources" icon={<BookOpen size={16} strokeWidth={1.7} />}>
+          {t('whyClean.sourcesTitle')}
+        </SectionTitle>
+        <ul className="page-list" aria-labelledby="why-clean-sources" style={{ marginTop: 8 }}>
+          {SOURCES.map((source) => (
+            <li key={source.key} style={{ padding: 0 }}>
+              <a
+                href={source.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="why-source-link"
+              >
+                <span>{t(`whyClean.${source.key}`)}</span>
+                <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <div style={{ display: 'grid', gap: 18, marginTop: 4 }}>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 11.5,
+            lineHeight: 1.65,
+            color: 'var(--nb-text-secondary)',
+          }}
+        >
+          {t('whyClean.footer')}
+        </p>
+        <div>
           <button
             type="button"
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-            className="btn-gold inline-flex"
+            className="nisbet-btn nisbet-btn--secondary"
           >
-            {t('whyClean.back')}
+            <span>{t('whyClean.back')}</span>
           </button>
         </div>
-      </main>
-    </div>
+      </div>
+    </PageShell>
   );
 }

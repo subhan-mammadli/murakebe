@@ -138,10 +138,51 @@
     oldDone/empty show "no tasks yet" message; carried shows carried next task.
     `biome check .` clean, typecheck, 23 web tests, production build and
     `scripts/smoke.sh` all pass; server 8787 serves fresh assets with HTTP 200.
-- Next: remaining screens (Channel/Playlist/External, History/Why-clean,
-  Android/desktop shells), `docs/` site rebuild in NISBET, promo posters
-  (og 1200×630, poster-tall 1080×1350, tagline "Reklamsız · Hesapsız · Akış yok"),
-  full MIZAN audit, then approval/merge to `main`, release 0.1.6 + SHA256SUMS.
+- Remaining screens + shells + docs in NISBET (this commit):
+  - Channel/Playlist/External, History/Why-clean rebuilt with canonical
+    `.nisbet-*` controls/frames and shared primitives (Channel/Playlist keep
+    their custom hero markup; History/Why-clean use `PageShell` with optional
+    search slot; External uses local `ExternalShell`; PlaylistCard updated;
+    LanguageMenu stale Tailwind classes replaced; spinner/loader use primitive
+    tokens). `.dl-btn:focus-visible` background/colour swap; `.dl-group`
+    height 46px on touch/mobile for a >=44px target.
+  - Verified in Electron 1440×1000 and 390×844, both themes, TR/EN: channel
+    tabs (click + ArrowRight) and empty/error states, block flow shows
+    parent-password alert + settings link, history remove/cancel/clear/empty,
+    why-clean, external caption toggle ARIA/controls, caption fallback and
+    no-url empty state; all audits 0 overflow, 0 rounded/clipped-border/inset,
+    0 low contrast, no dup IDs/bad ARIA refs, mobile targets >=44px.
+  - Final all-route sweep after shell/icon/theme changes: `/`,
+    `/results?q=lofi`, `/watch`, `/tasks`, `/notes`, `/words`, `/spiritual`,
+    `/settings`, `/history`, `/why-clean`, channel, playlist, external at
+    320/390/768/1024/1440 both themes and TR/EN; clean. The
+    `.nisbet-chip--active` and `.nisbet-on-media` low-contrast hits were probe
+    false positives from `::before { display:none }` layers; direct computed
+    check shows #090E17/#EFEBDB on #14B8A6/#086055 teal fills. Watch channel
+    link and description toggle raised to 44px.
+  - Brand/shell: app-icon/app-icon-foreground/app-icon-maskable redrawn in
+    NISBET (octagonal ink field, gold muqarnas mark, turquoise play) with
+    `generate-icons.sh` now syncing web public, docs, desktop buildResources
+    and Android mipmaps; Android vector launcher/splash/background, colors and
+    styles use #090E17/#C5A862/#14B8A6; capacitor config (source + synced),
+    desktop BrowserWindow backgroundColor and web manifest/index theme-color
+    plus startup theme bootstrap (legacy theme ids mapped, `data-theme` set)
+    moved to #090E17.
+  - `docs/`: index.html and privacy.html rebuilt in NISBET with shared
+    `docs/nisbet.css` (biome-ignored like nisbet.css), self-hosted Inter/Plus
+    Jakarta Sans/JetBrains Mono/Amiri/IBM Plex Sans Arabic weights, octagonal
+    brand header, TR/EN + theme toggles (persisted as
+    `murakebe-site-lang`/`murakebe-site-theme`), early boot script, all
+    original copy/links/privacy/telemetry content kept (version labels 0.1.6).
+    Verified 1440/390/320 both themes/languages: fonts loaded, no overflow /
+    rounding / clipping / inset / low contrast / dup IDs / bad ARIA; theme and
+    language toggle flows persist and update meta theme-color.
+  - Version bumped to 0.1.6 (all package.json, server VERSION, Android
+    versionCode 7 / versionName 0.1.6, PRIVACY sample, desktop README, AGENTS).
+    Promo posters (og 1200×630, poster-tall 1080×1350, tagline
+    "Reklamsız · Hesapsız · Akış yok") remain out of scope.
+- Next: promo posters only (og 1200×630, poster-tall 1080×1350, tagline poster),
+  if separately requested.
 
 ## Status
 

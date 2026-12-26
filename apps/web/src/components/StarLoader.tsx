@@ -15,7 +15,11 @@ export function StarLoader({ label, size = 28, className }: StarLoaderProps) {
   return (
     <div role="status" className={cn('flex flex-col items-center gap-4', className)}>
       <MurakebeSpinner size={size} />
-      {label ? <span className="eyebrow">{label}</span> : null}
+      {label ? (
+        <span className="nisbet-overline" style={{ margin: 0 }}>
+          {label}
+        </span>
+      ) : null}
       <span className="sr-only">{t('common.loading')}</span>
     </div>
   );

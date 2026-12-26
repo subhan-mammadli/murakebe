@@ -244,7 +244,7 @@ async function createWindow(port) {
     height: 860,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#0b0f14',
+    backgroundColor: '#090E17',
     title: 'murakebe',
     show: false,
     autoHideMenuBar: process.platform !== 'darwin',

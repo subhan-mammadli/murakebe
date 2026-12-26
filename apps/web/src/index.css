@@ -727,7 +727,13 @@
 
 .dl-btn:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--nb-turkuaz);
+  background: var(--nb-turkuaz);
+  color: #090e17;
+}
+
+[data-theme="ahari"] .dl-btn:focus-visible {
+  background: #086055;
+  color: #efebdb;
 }
 
 /* Playback choice cards: equal height, visible hover/focus states. */
@@ -2318,5 +2324,404 @@ fieldset.settings-chips {
 
   .nisbet-nav .nisbet-btn--sm {
     min-width: 44px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Channel, playlist, history, external and why-clean pages (NISBET).
+   Shared helpers appended here; canonical tokens live in styles/nisbet.css.
+   -------------------------------------------------------------------------- */
+
+.page-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--nb-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Channel: playlists grid reuses PlaylistCard frames. */
+.channel-playlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+
+/* Channel: shorts grid — vertical 9:16 cards. */
+.channel-shorts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(156px, 100%), 1fr));
+  gap: 14px;
+}
+
+.channel-short {
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 1px;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: var(--nb-text-primary);
+  cursor: pointer;
+}
+
+.channel-short-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.channel-short-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: var(--nb-bg-recessed);
+}
+
+.channel-short-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--nb-dur-fast, 160ms) var(--nb-ease-kamish);
+}
+
+.channel-short:hover .channel-short-img,
+.channel-short:focus-visible .channel-short-img {
+  transform: scale(1.03);
+}
+
+.channel-short-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+}
+
+.channel-short-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--nb-text-primary);
+}
+
+.channel-short-meta {
+  margin-top: auto;
+  font-family: var(--nb-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--nb-text-secondary);
+}
+
+.channel-posts {
+  display: grid;
+  gap: 14px;
+}
+
+/* History rows: layered panel holds hairline-separated rows. */
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 6px 4px 14px;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: unrelated list shares only the li tag */
+.history-list > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+}
+
+.history-list > li + li {
+  border-top: 1px solid var(--nb-divider);
+}
+
+.history-row-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px 4px 0;
+  text-decoration: none;
+  color: inherit;
+  outline: none;
+}
+
+.history-row-link:focus-visible {
+  outline: 1px solid var(--nb-turkuaz);
+  outline-offset: 2px;
+}
+
+.history-row-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--nb-bg-recessed);
+  clip-path: polygon(
+    7.41px 0,
+    calc(100% - 7.41px) 0,
+    100% 7.41px,
+    100% calc(100% - 7.41px),
+    calc(100% - 7.41px) 100%,
+    7.41px 100%,
+    0 calc(100% - 7.41px),
+    0 7.41px
+  );
+}
+
+@media (min-width: 640px) {
+  .history-row-thumb {
+    width: 152px;
+  }
+}
+
+.history-row-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.history-row-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(9, 14, 23, 0.55);
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: progress bar is unrelated to checkbox spans */
+.history-row-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--nb-turkuaz);
+}
+
+.history-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.history-row-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--nb-text-primary);
+  transition: color var(--nb-dur-instant, 120ms) var(--nb-ease-kamish);
+}
+
+.history-row-link:hover .history-row-title {
+  color: var(--nb-turkuaz);
+}
+
+[data-theme="ahari"] .history-row-link:hover .history-row-title {
+  color: #086055;
+}
+
+.history-row-channel {
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--nb-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-family: var(--nb-font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--nb-text-secondary);
+}
+
+.history-remove:hover {
+  color: #d9734e;
+  background: rgba(200, 90, 50, 0.1);
+}
+
+[data-theme="ahari"] .history-remove:hover {
+  color: #9e3f1c;
+}
+
+/* External: caption disclosure. */
+.external-caption-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--nb-dur-instant, 120ms) var(--nb-ease-kamish);
+}
+
+.external-caption-toggle:hover {
+  background: var(--nb-bg-recessed);
+}
+
+.external-caption-toggle:focus-visible {
+  outline: none;
+  background: var(--nb-bg-recessed);
+}
+
+.external-caption-toggle:focus-visible .nisbet-overline {
+  color: var(--nb-text-primary);
+}
+
+.external-caption-chevron {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  color: var(--nb-text-secondary);
+  transition: transform var(--nb-dur-fast, 160ms) var(--nb-ease-kamish);
+}
+
+.external-caption-toggle[aria-expanded="true"] .external-caption-chevron {
+  transform: rotate(180deg);
+}
+
+.external-caption-body,
+.external-caption-preview {
+  margin: 0;
+  padding: 0 14px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--nb-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.external-caption-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.external-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--nb-text-secondary);
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: note icon is unrelated to settings chevrons */
+.external-note > svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.external-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Why-clean sections: numbered clauses inside one panel. */
+.why-section + .why-section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 0;
+}
+
+.why-rule {
+  height: 1px;
+  margin: 24px 0;
+  background: var(--nb-divider);
+}
+
+.why-body {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--nb-text-secondary);
+}
+
+.why-source-link {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--nb-text-primary);
+  text-decoration: none;
+  transition: color var(--nb-dur-instant, 120ms) var(--nb-ease-kamish);
+}
+
+.why-source-link:hover {
+  color: var(--nb-turkuaz);
+}
+
+[data-theme="ahari"] .why-source-link:hover {
+  color: #086055;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: focus ring follows ahari hover colour */
+.why-source-link:focus-visible {
+  outline: 1px solid var(--nb-turkuaz);
+  outline-offset: 2px;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: source icon is unrelated to settings chevrons */
+.why-source-link > svg {
+  flex-shrink: 0;
+  color: var(--nb-text-secondary);
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: source icon is unrelated to settings chevrons */
+.why-source-link:hover > svg {
+  color: currentColor;
+}
+
+/* Download trigger: 44px interactive height on touch (outer frame adds 1px). */
+@media (pointer: coarse), (max-width: 767px) {
+  .dl-group {
+    height: 46px;
   }
 }

@@ -74,12 +74,12 @@ export function LanguageMenu({ className }: { className?: string }) {
                   }}
                   className={cn(
                     'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12.5px] transition-colors hover:bg-[var(--nb-bg-recessed)]',
-                    active ? 'text-[var(--nb-turkuaz)]' : 'text-muted hover:text-fg',
+                    active ? 'accent-text' : 'text-muted hover:text-ink',
                   )}
                 >
                   <span>{meta.endonym}</span>
                   <span className="flex items-center gap-2">
-                    <span className="text-[9.5px] uppercase tracking-[0.16em] text-faint">
+                    <span className="nisbet-mono text-[9.5px] uppercase tracking-[0.16em] text-muted">
                       {meta.code}
                     </span>
                     {active ? <Check size={13} strokeWidth={2.2} aria-hidden="true" /> : null}

@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 root="$(cd ../.. && pwd)"
 web="$root/apps/web/public"
+docs="$root/docs"
+desktop="$root/apps/desktop/buildResources"
 res="$root/apps/android/android/app/src/main/res"
 
 render() { # render <source.svg> <size> <out.png>
@@ -34,6 +36,11 @@ render app-icon.svg 512 "$web/icon-512.png"
 render app-icon.svg 192 "$web/icon-192.png"
 render app-icon.svg 180 "$web/apple-touch-icon.png"
 render app-icon-maskable.svg 512 "$web/icon-maskable-512.png"
+
+# GitHub Pages and desktop shell
+cp app-icon.svg "$docs/favicon.svg"
+cp "$web/icon-512.png" "$docs/icon-512.png"
+cp "$web/icon-512.png" "$desktop/icon.png"
 
 # Android launcher icons: baseline 48dp legacy, 108dp adaptive foreground.
 for entry in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do

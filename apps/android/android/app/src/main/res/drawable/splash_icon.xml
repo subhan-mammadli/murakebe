@@ -12,19 +12,19 @@
         android:translateX="7.8"
         android:translateY="3.12">
         <path
-            android:fillColor="#DEC074"
+            android:fillColor="#D9BE7F"
             android:pathData="M241,77 h30 v30 h-30 Z" />
         <path
-            android:fillColor="#DEC074"
+            android:fillColor="#D9BE7F"
             android:pathData="M256,62 L286,92 L256,122 L226,92 Z" />
         <path
-            android:fillColor="#C69D4B"
+            android:fillColor="#C5A862"
             android:pathData="M 256 114 C 278 152, 368 172, 368 240 L 368 342 L 350 354 L 350 242 C 350 184, 274 166, 256 140 C 238 166, 162 184, 162 242 C 162 264, 163 282, 165 296 C 150 276, 144 258, 144 240 C 144 172, 234 152, 256 114 Z" />
         <path
-            android:fillColor="#DEC074"
+            android:fillColor="#C5A862"
             android:pathData="M 196 122 A 160 160 0 1 0 404 310 A 148 148 0 1 1 196 122 Z" />
         <path
-            android:fillColor="#3AA6A0"
+            android:fillColor="#14B8A6"
             android:pathData="M 222 228 L 222 304 Q 222 316, 232.3 310 L 297.7 272 Q 308 266, 297.7 260 L 232.3 222 Q 222 216, 222 228 Z" />
     </group>
 </vector>

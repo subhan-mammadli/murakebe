@@ -1,6 +1,7 @@
 import { BookMarked, Check, Languages, Plus, Search, Trash2, Undo2 } from 'lucide-react';
-import { type FormEvent, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import { PageFooterNote, PageShell, Panel, SectionTitle, StatusBar } from '@/components/PageShell';
 import { StarMark } from '@/components/StarMark';
@@ -149,10 +150,21 @@ export function WordsPage() {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [showAllWords, setShowAllWords] = useState(false);
-  const [reviewExpanded, setReviewExpanded] = useState(false);
+  const [searchParams] = useSearchParams();
+  const reviewDeepLink = searchParams.get('review') === '1';
+  const [reviewExpanded, setReviewExpanded] = useState(reviewDeepLink);
   const termRef = useRef<HTMLInputElement>(null);
 
   useDocumentTitle(`${t('words.title')} — murakebe`);
+
+  useEffect(() => {
+    if (!reviewDeepLink) return;
+    const heading = document.getElementById('words-review-title');
+    if (!heading) return;
+    heading.scrollIntoView({ block: 'start' });
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }, [reviewDeepLink]);
 
   const today = dateKey();
   const atLimit = words.length >= WORD_LIMIT;
@@ -255,6 +267,7 @@ export function WordsPage() {
       {review.length > 0 ? (
         <Panel>
           <SectionTitle
+            id="words-review-title"
             icon={<Check size={16} strokeWidth={1.8} />}
             meta={
               <span className="nisbet-badge nisbet-badge--gold">

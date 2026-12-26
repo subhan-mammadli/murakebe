@@ -10,6 +10,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -106,6 +107,15 @@ export function SiteHeader({
   const navigate = useNavigate();
   const location = useLocation();
   const { mode } = useTheme();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (bordered) return;
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [bordered]);
 
   const goBack = () => {
     if (window.history.length > 1) {
@@ -118,10 +128,12 @@ export function SiteHeader({
   return (
     <>
       <header
-        className={cn('nisbet-nav sticky top-0 z-40 w-full', className)}
-        style={
-          bordered ? undefined : { background: 'transparent', borderBottomColor: 'transparent' }
-        }
+        className={cn(
+          'nisbet-nav sticky top-0 z-40 w-full',
+          !bordered && 'nisbet-nav--floating',
+          !bordered && scrolled && 'nisbet-nav--scrolled',
+          className,
+        )}
       >
         <div className="flex shrink-0 items-center">
           {back ? (

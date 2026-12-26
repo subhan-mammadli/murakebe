@@ -97,11 +97,49 @@
     expanded/error, Spiritual expanded, Settings details/parent unlocked+locked.
     `biome check .` clean (0 warnings after CSS ordering fix), web tests 23 pass,
     typecheck/build pass; server 8787 rebuilt and returns 200.
-- Next: Home pass (11 audit fixes + accepted features excluding recent-search
-  memory; whole cards clickable, Words review shortcut, quick task add, mark
-  next task done, calm motto line, keyboard shortcuts help), then remaining
-  screens (Channel/Playlist/External, History/Why-clean, Android/desktop shells),
-  `docs/` site rebuild in NISBET, promo posters
+- Home pass (this commit, 11 audit fixes + accepted features):
+  - Fixes: latest note picked by max `updatedAt` and latest word by max
+    `addedAt` (not array order); note date localised with `formatLongDate`;
+    Arabic styling detected separately for term and meaning (`isArabicText`),
+    so Latin term + Arabic meaning keeps the term LTR/Plus Jakarta and renders
+    only the meaning RTL/Amiri; Today card shows the empty-today message when
+    only past tasks exist instead of "all done"; percent labels via
+    `Intl.NumberFormat`; hero overline/accent moved to TR/EN i18n keys; chips
+    `fieldset` group labelled with `home.suggestionEyebrow`; sticky floating
+    header transitions to opaque elevated surface + divider on scroll;
+    search input fills its 48/56px box (46/54px hit height); header `kbd`
+    contrast now 9.66 dark / 10.26 light; language button/brand meet 44px on
+    mobile/coarse pointer.
+  - Accepted features: each revak card has a stretched `home-card-overlay`
+    link (whole-card pointer click; nested quick-add/next-done/review controls
+    remain above via `z-index:2` + pointer-events auto; visible CTA stays the
+    keyboard link); Words "Tekrar et" shortcut appears when review words exist
+    and deep-links to `/words?review=1`, which mounts with the review queue
+    expanded and focuses `#words-review-title` (plus `scrollIntoView`); Today
+    card quick-add task form (validates/trims, maxLength 160, refocuses input,
+    add disabled while empty, state live region); "Mark next done" on the next
+    task (timed first, then plain, then carried) with aria-label and undo via
+    existing Tasks undo; calm motto footer using existing
+    `home.footerLocal/footerFeed/footerNoise`; shortcuts dialog (`?` key
+    opens, ignored inside editable fields; native `<dialog>` + `.nisbet-modal`
+    double ring; title focused, Escape/backdrop/Close all close and return
+    focus to trigger; lists `/`, `Ctrl/⌘ K`, `?`, `Esc`, Space/K, arrows, M, F)
+    with footer shortcut button (`aria-keyshortcuts="?"`).
+  - Verified in Electron across 320/390/768/1024/1440 widths (plus short
+    viewport 390×480 and 320×400 for dialog scroll), both themes, TR/EN and
+    empty / oldDone / carried / rich / mixed seeds: overflowX 0, no rounded
+    or clipped-border/inset issues, zero low-contrast text, mobile touch
+    targets >=44px, equal 3-col desktop revak cards, 1-col mobile; whole-card
+    overlay click navigates to `/notes` (and overlay/input hit tests pass);
+    quick-add persists a task, updates live count and refocuses; mark-next-done
+    marks timed task and advances; review shortcut expands review on Words;
+    dialog opens via `?` and footer button, ignores input typing, closes via
+    Escape/backdrop/Close with focus restored; header becomes opaque on scroll;
+    oldDone/empty show "no tasks yet" message; carried shows carried next task.
+    `biome check .` clean, typecheck, 23 web tests, production build and
+    `scripts/smoke.sh` all pass; server 8787 serves fresh assets with HTTP 200.
+- Next: remaining screens (Channel/Playlist/External, History/Why-clean,
+  Android/desktop shells), `docs/` site rebuild in NISBET, promo posters
   (og 1200×630, poster-tall 1080×1350, tagline "Reklamsız · Hesapsız · Akış yok"),
   full MIZAN audit, then approval/merge to `main`, release 0.1.6 + SHA256SUMS.
 

@@ -1,5 +1,33 @@
 # Handoff — start every new session here
 
+## 0.1.7 release cut — signed artifacts + manifests (2026-12-26)
+
+- `node scripts/release.mjs --version 0.1.7 --publish --desktop` ran clean:
+  all package/server/Android versions bumped to 0.1.7 (versionCode 8);
+  typecheck, all tests, web build (`bundleVersion` 1), smoke and canary
+  passed; signed release APK and desktop artifacts collected under
+  `release-artifacts/` with `SHA256SUMS.txt`; signed
+  `docs/updates/{bundle.json,bundle.zip,latest.json}` written (stable,
+  bundleVersion 1, minAppVersion 0.1.7, minSupportedVersion 0.1.6).
+- Fixed `scripts/release.mjs` to collect only
+  `apk/standard/release/app-release.apk` — a stale unflavored
+  `apk/release/app-release.apk` (0.1.3, versionCode 4) was being copied as
+  `murakebe.apk` on the first run. `findAndroidReleaseApk` is exported and
+  covered by `scripts/release.test.mjs` (4 tests).
+- Verified `release-artifacts/murakebe.apk` (61,379,206 B): versionName
+  0.1.7, versionCode 8, APK v2 signature valid, embedded
+  `assets/public/bundle-version.json` = 1; `node scripts/publish-update.mjs
+  verify docs/updates` passes; `unzip -t docs/updates/bundle.zip` clean.
+- Published on GitHub: pushed `main` + tag `v0.1.7`, created release
+  `v0.1.7` with permanent assets `murakebe.apk`, `Murakebe.AppImage`,
+  `Murakebe.deb`, `Murakebe.exe`, `SHA256SUMS.txt`.
+- Still owner-only: back up `~/.android-keys/murakebe-update.ed25519`; add
+  CI secrets (`MURAKABE_UPDATE_KEY_BASE64`, keystore vars,
+  `CANARY_WEBHOOK_URL`) and copy `docs/ci/*.yml` to `.github/workflows/`
+  with a `workflow`-scoped token; install/test the APK on a real phone
+  (live bundle apply/fallback, signed `latest.json` one-tap APK install,
+  PiP handoff, music mode, in-app browser, first-run name prompt).
+
 ## 0.1.7 in progress — signed live web bundle, update manifest, canary + release automation (2026-12-26)
 
 - Landed on `main` (version still 0.1.6 / versionCode 7; release cut is a
@@ -958,21 +986,17 @@
 
 ## Next single task
 
-1. **0.1.7 release cut** — all 0.1.7 slices are implemented and verified
-   locally; remaining before publishing:
-   - Owner backs up `~/.android-keys/murakebe-update.ed25519`, adds
-     `MURAKABE_UPDATE_KEY_BASE64` (base64 of the PEM) and the other CI
-     secrets, and copies `docs/ci/*.yml` into `.github/workflows/` when a
-     token with `workflow` scope is available.
-   - Test the debug/release APK on a real phone: live web bundle manual check
-     → next-launch apply → fallback on bad bundle; signed `latest.json` check
-     and one-tap APK install (size/SHA-256); re-check PiP handoff, music mode,
-     in-app browser, and first-run name prompt.
-   - Run `node scripts/release.mjs --version 0.1.7 --publish --desktop`
-     (bumps all versions + versionCode 8, builds, runs checks/canary, writes
-     signed `docs/updates/`, leaves commit/tag to `--tag` or manual), create
-     the GitHub release with permanent asset names + `SHA256SUMS.txt`, push
-     `main` + tag, then run `CANARY_UPDATE_BASE_URL=https://subhan-mammadli.github.io/murakebe/updates node scripts/canary.mjs`.
+1. **0.1.7 release cut — done** (see top section). Remaining owner-only:
+   - Back up `~/.android-keys/murakebe-update.ed25519`, add
+     `MURAKABE_UPDATE_KEY_BASE64` and the other CI secrets, and copy
+     `docs/ci/*.yml` into `.github/workflows/` when a token with `workflow`
+     scope is available.
+   - Test the APK on a real phone: live web bundle manual check → next-launch
+     apply → fallback on bad bundle; signed `latest.json` check and one-tap
+     APK install (size/SHA-256); re-check PiP handoff, music mode, in-app
+     browser, and first-run name prompt.
+   - `release-artifacts/` holds the uploaded files; `node scripts/release.mjs
+     --version 0.1.8 --publish --desktop --tag` is the next release flow.
 2. **Deploy the Murakebe Kids Worker, then exercise live pairing** (final part
    of the parental-filter plan): create D1, apply `schema.sql`, set
    `GOOGLE_CLIENT_ID`/`PAIRING_SECRET`/authorized OAuth origin, deploy

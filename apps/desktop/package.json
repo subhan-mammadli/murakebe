@@ -3,7 +3,7 @@
   "productName": "Murakebe",
   "desktopName": "murakebe.desktop",
   "private": true,
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "murakebe for the desktop",
   "main": "src/main.cjs",
   "author": {
@@ -28,7 +28,7 @@
   "build": {
     "appId": "io.github.subhanmammadli.murakebe",
     "productName": "Murakebe",
-    "copyright": "Copyright \u00a9 2026 Subhan Mammadli",
+    "copyright": "Copyright © 2026 Subhan Mammadli",
     "artifactName": "Murakebe-${version}-${arch}.${ext}",
     "directories": {
       "output": "release",

@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { bumpPatch, bumpVersions, readBundleVersion, readVersionCode } from './release.mjs';
+import {
+  bumpPatch,
+  bumpVersions,
+  findAndroidReleaseApk,
+  readBundleVersion,
+  readVersionCode,
+} from './release.mjs';
 
 const VERSION_FILES = [
   'package.json',
@@ -98,4 +104,13 @@ test('bumps every version field, page label and Android version together', (t) =
 
   // Running the bump again is a no-op.
   assert.deepEqual(bumpVersions('0.1.7', 8, root), []);
+});
+
+test('collects the standard-flavor release APK, never the stale unflavored one', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'murakebe-release-apk-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const standard = 'apps/android/android/app/build/outputs/apk/standard/release/app-release.apk';
+  writeFile(root, standard, 'standard');
+  writeFile(root, 'apps/android/android/app/build/outputs/apk/release/app-release.apk', 'stale');
+  assert.equal(findAndroidReleaseApk(root), join(root, standard));
 });

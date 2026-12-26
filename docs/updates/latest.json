@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "version": "0.1.7",
+  "channel": "stable",
+  "minSupportedVersion": "0.1.6",
+  "publishedAt": "2026-12-26T16:56:47Z",
+  "notes": {
+    "tr": "## Murakebe 0.1.7\n\n### Android\n\n- Arka planda ses (müzik modu), PiP kapatıldığında kesintisiz ses devamı ve uygulamaya dönünce videoyu kaldığı yerden devralma.\n- Tam ekran, güvenli alanlar, açıklama bağlantıları ve uygulama içi tarayıcı.\n- Kendini güncelleyen yt-dlp yedek çıkarım motoru; çıkarım bozulursa yalnızca kimlikle reklamlı oynatıcıya düşer.\n- İlk açılışta bir kez isim sorma; boş bırakılabilir, çocuk sürümünde gizlidir.\n\n### Güncellemeler ve canlı web paketi\n\n- İmzalı `latest.json` güncelleme bildirimi: TR/EN sürüm notları, kararlı/beta kanalı, boyut ve SHA-256 doğrulaması.\n- İmzalı canlı web paketi (`bundle.json` + `bundle.zip`): yeni APK olmadan arayüz düzeltmeleri, sonraki açılışta etkinleşir, hata durumunda APK içindeki arayüze döner.\n- Günlük otomatik kontrol, Ayarlar'dan elle denetim ve tek dokunuşla APK kurulumu.\n\n### Gizlilik\n\n- Telemetri yalnızca açıksa rastgele kurulum kimliği, platform, sürüm, dil, kenar türevi ülke ve girilen ismi gönderir; IP asla saklanmaz.\n- Arama sorguları hiçbir zaman saklanmaz.",
+    "en": "## Murakebe 0.1.7\n\n### Android\n\n- Background audio (music mode), uninterrupted audio handoff when PiP is closed, and restoring and taking back playback when the app is reopened.\n- Fullscreen, safe areas, description links, and the in-app browser.\n- Self-updating yt-dlp fallback engine; extraction failures fall back to the ID-only ads player.\n- One-time first-launch name prompt; empty is allowed and the Kids edition hides it.\n\n### Updates and live web bundle\n\n- Signed `latest.json` update manifest: TR/EN release notes, stable/beta channel, size and SHA-256 verification.\n- Signed live web bundle (`bundle.json` + `bundle.zip`): UI fixes without a new APK, applied on the next launch, falling back to the APK-bundled UI on any error.\n- Daily automatic check, manual check in Settings, and one-tap APK install.\n\n### Privacy\n\n- Telemetry only when enabled: random install id, platform, version, locale, edge-derived country, and the entered name; IP is never stored.\n- Search queries are never retained."
+  },
+  "platforms": {
+    "android": {
+      "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk",
+      "size": 61379206,
+      "sha256": "1cc0006f23324534eb23d76db0413c33db9f0e488241ec4c2e169fca6f2a866c"
+    },
+    "windows": {
+      "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe",
+      "size": 166460660,
+      "sha256": "72434ec71b6cdffb8c8c6a9ceb576bf92ee5c378cd4e780dbbf631dae550bff4"
+    },
+    "linux": {
+      "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage",
+      "size": 198463799,
+      "sha256": "4a673858451f6d8897bb4bdd41c2cca1404949d791c7c13df56f0e94dccb21b9"
+    }
+  }
+}

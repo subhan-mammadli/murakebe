@@ -260,13 +260,17 @@ function findDesktopArtifact(version, extension) {
   return match ? join(releaseDir, match) : null;
 }
 
+/**
+ * The standard flavor is the phone release. An unflavored
+ * `apk/release/app-release.apk` can linger from older builds, so never use it.
+ */
+export function findAndroidReleaseApk(root = REPO_ROOT) {
+  return join(root, 'apps/android/android/app/build/outputs/apk/standard/release/app-release.apk');
+}
+
 function collectAndroidArtifacts(assetsDir) {
-  const candidates = [
-    join(REPO_ROOT, 'apps/android/android/app/build/outputs/apk/release/app-release.apk'),
-    join(REPO_ROOT, 'apps/android/android/app/build/outputs/apk/standard/release/app-release.apk'),
-  ];
-  const apk = candidates.find((candidate) => existsSync(candidate));
-  if (!apk) throw new Error('Release APK was not found after the Gradle build');
+  const apk = findAndroidReleaseApk();
+  if (!existsSync(apk)) throw new Error('Release APK was not found after the Gradle build');
   mkdirSync(assetsDir, { recursive: true });
   copyFileSync(apk, join(assetsDir, 'murakebe.apk'));
   console.log(`collected ${join(assetsDir, 'murakebe.apk')}`);

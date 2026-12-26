@@ -1,10 +1,22 @@
 # Handoff — start every new session here
 
-## NISBET rebuild — branch `feature/nisbet` (in progress, not merged)
+## NISBET rebuild — merged to `main`, 0.1.6 (2026-12-26)
 
-- Rebuilding web/desktop/Android UI, GitHub Pages site and promo posters in
-  NISBET v1.1 (Mürekkep dark default + Aharî light). `main` stays at the old
-  UI; never merge/push `main` without explicit approval.
+- Rebuilt web/desktop/Android UI and GitHub Pages site in NISBET v1.1
+  (Mürekkep dark default + Aharî light) on `feature/nisbet`; merged to `main`
+  (`7cb26ae`) and released as 0.1.6 on 2026-12-26. Promo posters remain out
+  of scope.
+- 0.1.6 built locally on 2026-12-26 (all artifacts versionCode 7 /
+  versionName 0.1.6, signed with the `murakebe` release key):
+  - `murakebe.apk` `869e5d5798aa499e861cfd8c36deb5aa249bb65e54a486b720d41710f0d0926c`
+  - `Murakebe.AppImage` `2fa4cd81a841db549ec56153a44f7fef90cf7dd45da967c05024b63604ea9ee8`
+  - `Murakebe.deb` `d963a7c083245e0479d3ff658af381d07a7c47e45d0cfa727dcaa9f8d9580af9`
+  - `Murakebe.exe` `7bf4eaa34f4125e88b07af7cce54afd52171123e9d7d29702745af3e1842e3ae`
+  Before publishing: AppImage launched and `/api/health` returned 0.1.6,
+  `/` returned 200 with theme-color `#090E17`; APK badging shows versionCode
+  7 / versionName 0.1.6, signed with the `murakebe` certificate
+  (`07776dce…`), bundled `capacitor.config.json` background `#090E17`; deb
+  metadata Version 0.1.6. `.exe` not runtime-tested (Wine limitation).
 - Approved so far: foundation (theme tokens, Inter/Plus Jakarta/JetBrains Mono/
   Amiri/IBM Plex Arabic fonts, official SVG logo, Chamfer/Octagon primitives),
   shell, Home, Search/Results, Settings AppearanceRow, and the first Watch/Player

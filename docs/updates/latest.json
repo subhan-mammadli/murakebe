@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "channel": "stable",
-  "minSupportedVersion": "0.1.7",
-  "publishedAt": "2026-12-27T14:48:45Z",
+  "minSupportedVersion": "0.1.8",
+  "publishedAt": "2026-12-27T23:19:25Z",
   "notes": {
-    "tr": "## Murakebe 0.1.8\n\n### Güncellemeler\n\n- Uygulama içi güncelleme artık anında tepki veriyor: `Başlatılıyor…`, `İndiriliyor…` ve `Doğrulanıyor…` aşamaları, ilerleme çubuğu, indirilen/toplam boyut ve yüzde gösterilir.\n- Başlatma veya indirme başarısız olursa açık bir hata mesajı ve `Tekrar dene` düğmesi görünür; tamamlanınca `Kurulum ekranını yeniden aç` etkinleşir.\n- İndirilen APK önbellekten yeniden kullanılır; boyut ve SHA-256 yeniden doğrulanır.\n- Güncelleme ve canlı web paketi kontrolleri sırasında belirgin yükleme göstergesi gösterilir.\n\n### Oynatıcı\n\n- Merkez oynat/duraklat düğmesi artık her durumda erişilebilir.\n- Oynatırken basılı tut: 2x hız; bırakınca önceki hıza dön.\n- Çift tık/dokunuş: sol yarı 10 saniye geri, sağ yarı 10 saniye ileri.\n\n### Dil ve site\n\n- Yeni kurulumlar varsayılan olarak Türkçe açılır; kayıtlı dil tercihi korunur.\n- Genel site ve gizlilik sayfası NISBET v1.1 ile yenilendi; Murakebe Kids gizlilik açıklaması eklendi.\n\n### Gizlilik\n\n- Telemetri yalnızca açıksa çalışır; otomatik test tarayıcıları ping göndermez.\n- Arama sorguları ve sonuçları hiçbir zaman saklanmaz; IP adresi kaydedilmez.",
-    "en": "## Murakebe 0.1.8\n\n### Updates\n\n- In-app updates now respond immediately: `Starting…`, `Downloading…` and `Verifying…` phases, a progress bar, received/total size and percentage.\n- If starting or downloading fails, a clear error message and `Try again` button appear; when it finishes, `Reopen installer` becomes available.\n- A downloaded APK is reused from cache; size and SHA-256 are verified again before opening the installer.\n- Update and live web-bundle checks show a clear loading indicator while running.\n\n### Player\n\n- The center play/pause button is now available whenever needed.\n- Hold while playing for 2x speed; release to return to the chosen speed.\n- Double-click/tap: left half seeks back 10 seconds, right half seeks forward 10 seconds.\n\n### Language and site\n\n- Fresh installs start in Turkish; a saved language choice still wins.\n- The public site and privacy page were rebuilt in NISBET v1.1, adding the Murakebe Kids privacy disclosure.\n\n### Privacy\n\n- Telemetry only runs when enabled; automated test browsers do not send pings.\n- Search queries and results are never retained; IP addresses are not stored."
+    "tr": "## Murakebe 0.1.9\n\n### Gizlilik\n\n- İsteğe bağlı görünen ad cihazda kalır; anonim kullanım sayacına veya başka bir yere asla gönderilmez.\n- Anonim kullanım sayacı varsayılan olarak açıktır, Ayarlar → Gizlilik'ten kapatılabilir ve günde en fazla bir istek gönderir: rastgele kurulum kimliği, platform, sürüm ve dil. Ayarlar tam yükün canlı önizlemesini gösterir. Kurulum kimliğini sıfırlamak artık cihazdaki görünen adı silmez.\n- İlk açılıştaki ad istemi açıkça isteğe bağlıdır: `Şimdi değil` her zaman vardır ve boş alan geçmeyi sağlar.\n- Gizlilik politikası ve genel site gerçek veri akışını anlatır: aramalar ve bağlantılar cihazdan doğrudan YouTube, TikTok veya Instagram'a gider; IP adresleri hiçbir yerde saklanmaz.\n\n### Güvenlik ve gizlilik sertleştirmesi\n\n- Android: bulut ve cihaz yedeklemeleri kapatıldı, cleartext trafiğe yalnızca loopback için izin verilir, yerel sunucu CORS origin'i `Vary: Origin` ile `https://localhost` olarak sınırlandı ve hata loglarından sorgu dizeleri temizlendi.\n- Sunucu: CORS yalnızca loopback geliştirme origin'leri (ve isteğe bağlı `MURAKABE_CORS_ORIGINS`) ile sınırlıdır; istek, fallback ve hata loglarında sorgu dizeleri yoktur.\n\n### Arayüz ve site\n\n- Kids eşleştirme kapısı ve reklam oynatıcı katmanı artık pahlı NISBET yüzeyleri ve düzgün düğmeler kullanıyor; yuvarlak köşe kalmadı.\n- README, site, Kids gizlilik notu ve kararlar düzeltildi: Kids şu an yalnızca engel listesi kullanan bir sürüm (henüz allowlist veya tema yok), ana uygulamada ise iki tema var: Mürekkep ve Aharî.\n- Ekran görüntüleri yenilendi; kanal örneği artık Hayalhanem.",
+    "en": "## Murakebe 0.1.9\n\n### Privacy\n\n- The optional display name stays on the device and is never sent to the anonymous usage counter or anywhere else.\n- The anonymous usage counter is on by default, can be switched off in Settings → Privacy, and sends at most one request a day: a random install id, platform, version and locale. Settings shows a live preview of the exact payload. Resetting the install id no longer clears the local display name.\n- The first-launch name prompt is clearly optional: `Not now` is always available, and an empty field skips it.\n- The privacy policy and public site now describe the real data flow: searches and links go directly from the device to YouTube, TikTok or Instagram, and IP addresses are never stored.\n\n### Security and privacy hardening\n\n- Android: cloud and device backups are disabled, cleartext traffic is allowed only for loopback, the local server CORS origin is restricted to `https://localhost` with `Vary: Origin`, and query strings are removed from failure logs.\n- Server: CORS is limited to loopback development origins (plus optional `MURAKABE_CORS_ORIGINS`), and request, fallback and error logs strip query strings.\n\n### Interface and site\n\n- The Kids pairing gate and ad-player overlay now use chamfered NISBET surfaces and proper buttons; no rounded corners remain.\n- README, site, Kids privacy note and decisions corrected: Kids is currently a blocklist-only edition (no allowlist or themes yet), and the main app has two themes, Mürekkep and Aharî.\n- Screenshots refreshed, including Hayalhanem as the channel example."
   },
   "platforms": {
     "android": {
       "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk",
-      "size": 61381906,
-      "sha256": "d892aec8554762555cf409d891109e6bd02c7e956ee681fe99f30757e6518a55"
+      "size": 61383766,
+      "sha256": "f2bdec42ede1a6ea9241984ada5870d791f0e65624fece09d7315ce5d20df17f"
     },
     "windows": {
       "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe",
-      "size": 166463132,
-      "sha256": "f1b8f4954fa2518e8b37f9a55c57356f0fbb714c665583aac177f9cb98871a51"
+      "size": 166462753,
+      "sha256": "dad343837469ea2bbae3e4bdd2c2581d28870161c9f7e5c3164c04e99274a2b6"
     },
     "linux": {
       "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage",
-      "size": 198467953,
-      "sha256": "64a0fab1336f42ebfc41cbfe0c2af95c1fbb01a86d3675e1d4b28b1c0faa8b01"
+      "size": 198467995,
+      "sha256": "f91028cbbde5fe51193ce23307923dd201cf3128e21915167642835ad0fa42a6"
     }
   }
 }

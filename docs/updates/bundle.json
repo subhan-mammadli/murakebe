@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "channel": "stable",
-  "version": "0.1.8",
-  "bundleVersion": 2,
-  "minAppVersion": "0.1.8",
-  "publishedAt": "2026-12-27T14:48:45Z",
+  "version": "0.1.9",
+  "bundleVersion": 3,
+  "minAppVersion": "0.1.9",
+  "publishedAt": "2026-12-27T23:19:25Z",
   "url": "bundle.zip",
-  "size": 1263032,
-  "sha256": "babc45ef167378e3396ff11031fd180d128a33122017d2be98e11b0f3384dada"
+  "size": 1263005,
+  "sha256": "57d56107dcb2b276b925a7273fbde213539f450640e53aaf0526187ba4bb0085"
 }

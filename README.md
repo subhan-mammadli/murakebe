@@ -11,7 +11,8 @@
 murakebe is a quiet YouTube client for people the platform leaves behind: it
 searches, plays and downloads without a feed, recommendations, comments,
 autoplay or a Google account. It is local-first, works without Google Play
-Services, and keeps a child's viewing under a parent's rules.
+Services, and has a separate Kids edition in preparation that applies a
+parent's blocked words and channels.
 
 **Site and downloads: [subhan-mammadli.github.io/murakebe](https://subhan-mammadli.github.io/murakebe/)**
 
@@ -32,10 +33,12 @@ Services, and keeps a child's viewing under a parent's rules.
 - **On very old computers.** Murakebe Lite (planned, external fork) targets
   Windows 7 and 8.1, 32 and 64-bit, on weak laptops that cannot run the
   modern YouTube page.
-- **For parents and children.** Murakebe Kids is a separate APK where a parent
-  signs in on a web panel, blocks words, themes and channels, and pairs the
-  child's device. The child sees only what the parent allowed, and the app
-  locks if the pairing is removed.
+- **For parents and children.** Murakebe Kids is a separate APK in
+  preparation where a parent signs in on a web panel, configures blocked words
+  and channels, and pairs the child's device. The current build applies that
+  blocklist and locks if pairing is lost; an explicit allowlist ("the child
+  sees only what the parent allows") is not implemented yet and is planned
+  before release.
 
 ## Features
 
@@ -106,27 +109,29 @@ Services, and keeps a child's viewing under a parent's rules.
 ### Murakebe Kids (separate APK)
 
 - A separate `applicationId` (`io.github.subhanmammadli.murakebe.kids`) and a
-  separate APK. Join-only: no family creation in the app.
+  separate APK, not published yet. Join-only: no family creation in the app.
 - A Google-signed parent web panel (Cloudflare Worker + D1) for family rules,
   manual channels and pairing codes/QR.
 - Device pairing with a short-lived one-time code; the app stores only a
   random device id and a bearer token in app-private storage.
 - Rules are fetched on every launch and the app fails closed: a revoked
   pairing, cleared app data or an unreachable server shows a locked screen.
+- Current rule set: blocked words/phrases plus manual channel blocks (the same
+  filter as the main app). It is **not yet an allowlist** — a child can still
+  search and watch anything not on the blocklist. An explicit allowlist is
+  planned before the Kids APK is released.
 - The Kids edition stores rules server-side (they leave the device) and this
   is disclosed separately in [docs/kids-privacy.md](./docs/kids-privacy.md).
   The main app stays account-free and local-only.
 
 ### Themes
 
-- Six built-in theme packages: Gece, Saray, Çini, Albüm, Saray Gecesi and
-  Modern, each with its own palette, font pair, background motif and ornament
-  style.
-- A theme gallery in Settings: apply, duplicate, edit, delete, import and
-  export JSON packages, with a live preview and colour pickers.
-- Packages are data only (validated `#rrggbb` colours, bundled fonts, a motif
-  name), so an imported theme can never run code.
-- The header button switches between the last light and dark theme.
+- Two themes: **Mürekkep** (dark, default) and **Aharî** (light), both drawn
+  in the NISBET design language. Older theme-package ids migrate to the nearest
+  of the two.
+- The header button switches between Mürekkep and Aharî.
+- There is no theme gallery, no JSON theme import/export and no custom theme
+  packages in the current app.
 
 ### Today (tasks and routines) and Notes
 
@@ -146,8 +151,8 @@ Services, and keeps a child's viewing under a parent's rules.
 
 - In-app update check against GitHub releases; on Android it downloads the APK
   and opens the installer (the system still asks for confirmation).
-- Light and dark themes, keyboard-friendly navigation, and a mobile bottom tab
-  bar.
+- Two themes (Mürekkep dark, Aharî light), keyboard-friendly navigation, and
+  a mobile bottom tab bar.
 
 ## Download
 
@@ -359,7 +364,7 @@ is pushed. Creating that file needs a token with the `workflow` scope
 | `apps/android`    | Capacitor app; native on-device server in `MurakebeServer.kt` (NanoHTTPD + NewPipeExtractor), plus the Kids flavor |
 | `apps/kids`       | Murakebe Kids parent panel + Cloudflare Worker/D1 backend                                                          |
 | `apps/telemetry`  | Cloudflare Worker for the anonymous counter                                                                        |
-| `packages/shared` | Zod schemas, the filter engine, the theme schema and the spiritual catalogue                                       |
+| `packages/shared` | Zod schemas, the filter engine and the spiritual catalogue                                                         |
 
 The Android native server speaks the same `/api` contract as `apps/server`.
 Filter rules travel in request headers (`x-murakebe-blocked`,
@@ -369,18 +374,23 @@ those headers and only serves content after the family config was fetched.
 
 ## Privacy
 
-murakebe has no account, no feed, and no server that knows who you are.
-Searches, videos, channels, downloads and watch history are stored locally and
-nowhere else.
+murakebe has no account, no feed, and no Murakebe server that knows who you
+are. Searches, videos, channels, downloads, notes and watch history are stored
+locally on your device. To fetch results or media, your query or link is sent
+from your connection directly to the platform you chose (YouTube, TikTok or
+Instagram), not to a Murakebe proxy. The optional display name you can set on
+first launch stays on the device and is never sent anywhere.
 
-The one exception in the main app is an anonymous usage counter: **one request
-per day** carrying a random install id, the platform, the version, the
-language and — only if you entered one at first launch and the counter is on —
-your display name. The country is resolved at Cloudflare's edge and stored as a
+The one exception is the anonymous usage counter: **off by default on fresh
+installs from 0.1.9**. When switched on, it sends **at most one request per
+day** carrying a random install id, the platform, the version and the
+language. The country is resolved at Cloudflare's edge and stored as a
 two-letter code; the IP address is never read, stored or logged, and the
-install id is hashed before it reaches the database. It is on by default and
-has an off switch in Settings → Privacy, next to a live preview of the exact
-payload. Raw rows are deleted after 90 days.
+install id is hashed before it reaches the database. It has an on/off switch in
+Settings → Privacy, next to a live preview of the exact payload. Raw rows are
+deleted after 90 days. Versions up to 0.1.8 had it on by default and could
+include the optional display name; 0.1.9 stops sending the name and starts
+fresh installs with the counter off.
 
 The full text, including the exact request body, is in [PRIVACY.md](./PRIVACY.md),
 the worker source is in [`apps/telemetry`](./apps/telemetry), and the endpoint

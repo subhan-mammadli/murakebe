@@ -6,7 +6,7 @@
     <title>murakebe — gizlilik</title>
     <meta
       name="description"
-      content="murakebe gizlilik bildirimi: günde tek istek, IP adresi toplanmaz, ülke kenarda çıkarılır."
+      content="murakebe gizlilik bildirimi: varsayılan kapalı anonim sayaç, IP adresi toplanmaz, ülke kenarda çıkarılır."
     />
     <meta name="theme-color" content="#090E17" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -58,8 +58,8 @@
     </header>
     <main id="main" class="wrap prose">
           <p class="eyebrow">
-            <span class="tr">Gizlilik · v0.1.8</span>
-            <span class="en">Privacy · v0.1.8</span>
+            <span class="tr">Gizlilik</span>
+            <span class="en">Privacy</span>
           </p>
           <h1>
             <span class="tr">Ne topladığımızı <em>açıkça</em> yazıyoruz.</span>
@@ -67,17 +67,22 @@
           </h1>
           <p class="lead">
             <span class="tr">
-              murakebe'de hesap yok, akış yok, öneri yok. Arama terimlerin, izlediğin videolar,
-              kanallar, indirmeler ve izleme geçmişin cihazından çıkmaz. Uygulamadan çıkabilen tek
-              serbest metin, ilk açılışta yazmayı seçtiğin görünen addır. Tek istisna aşağıdaki
-              anonim kullanım sayacıdır ve bu sayfa onu tamamen anlatır.
+              murakebe'de hesap yok, akış yok, öneri yok. Arama terimlerin, izlediğin
+              videolar, kanallar, indirmeler, notlar ve izleme geçmişin yalnızca cihazında
+              saklanır. Uygulama istediğin işi yapmak için sorgunu veya bağlantını senin
+              bağlantından seçtiğin platforma (YouTube, TikTok veya Instagram) gönderir;
+              Murakebe bu trafiği vekillik yapmaz veya kaydetmez. İlk açılışta yazmayı
+              seçtiğin görünen ad yalnızca cihazında kalır ve hiçbir sunucuya gönderilmez.
+              Tek istisna aşağıdaki anonim kullanım sayacıdır ve bu sayfa onu tamamen anlatır.
             </span>
             <span class="en">
               murakebe has no account, no feed, no recommendations. Your search terms, watched
-              videos, channels, downloads and watch history never leave your device. The only free
-              text that can ever leave the app is a display name if you choose to type one on first
-              launch. The one exception is the anonymous usage counter below, and this page
-              describes it in full.
+              videos, channels, downloads, notes and watch history are stored only on your device.
+              To do what you ask, the app sends your query or link from your connection to the
+              platform you chose (YouTube, TikTok or Instagram), as any client must; Murakebe does
+              not proxy or keep that activity. The optional display name you can set on first
+              launch stays on your device and is never sent to any server. The one exception is the
+              anonymous usage counter below, and this page describes it in full.
             </span>
           </p>
 
@@ -88,12 +93,15 @@
           <p>
             <span class="tr">
               Uygulama <strong>günde en fazla bir istek</strong> gönderir; amaç yalnızca iki soruyu
-              yanıtlamak: kaç kişi kullanıyor ve hangi ülkelerde. İsteğin tamamı şudur:
+              yanıtlamak: kaç kişi kullanıyor ve hangi ülkelerde. Sayaç yeni kurulumlarda
+              <strong>0.1.9 sürümünden itibaren varsayılan olarak kapalıdır</strong>; açmadıkça
+              hiçbir istek gönderilmez. Açtığında isteğin tamamı şudur:
             </span>
             <span class="en">
               The app sends <strong>at most one request per day</strong>, only to answer two
-              questions: how many people use it, and in which countries. The request is exactly
-              this:
+              questions: how many people use it, and in which countries. The counter is
+              <strong>off by default on fresh installs starting with version 0.1.9</strong>; no
+              request is sent unless you turn it on. When you do, the request is exactly this:
             </span>
           </p>
 
@@ -101,9 +109,8 @@
 {
   <span class="k">"install"</span>: "4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e",
   <span class="k">"platform"</span>: "android",
-  <span class="k">"version"</span>: "0.1.8",
-  <span class="k">"locale"</span>: "tr",
-  <span class="k">"username"</span>: "deniz"   <span class="c">// boş bırakıldıysa veya sayaç kapalıysa hiç yok · omitted if empty or counter off</span>
+  <span class="k">"version"</span>: "0.1.9",
+  <span class="k">"locale"</span>: "tr"
 }
 
 <span class="c">// sunucunun eklediği tek alan · the only field the server adds</span>
@@ -126,11 +133,23 @@
               <span class="tr"><strong>locale</strong> — arayüz dili.</span>
               <span class="en"><strong>locale</strong> — the interface language.</span>
             </li>
-            <li>
-              <span class="tr"><strong>username</strong> — ilk açılışta seçtiğin görünen ad; yalnızca bir ad girdiysen ve sayaç açıksa gönderilir. Günlük satırla birlikte en fazla 90 gün saklanır ve yalnızca parola + HttpOnly oturum çereziyle korunan sahibe özel sayaç panelinde görünür; erişim belirteci hiçbir zaman URL'ye konmaz. Bir takma ad yazabilir veya boş bırakabilirsin.</span>
-              <span class="en"><strong>username</strong> — the display name you chose at first launch, only when you entered one and the counter is on. It is stored with the daily row for at most 90 days and shown only in the owner-only counter panel, protected by a password and an HttpOnly session cookie (no access token is ever placed in a URL). Type a nickname or leave it empty.</span>
-            </li>
           </ul>
+
+          <p>
+            <span class="tr">
+              0.1.8 ve öncesi sürümlerde sayaç varsayılan açıktı ve ilk açılışta girilen isteğe bağlı
+              görünen adı taşıyabiliyordu. 0.1.9 görünen adı hiç göndermez (ad artık yalnızca
+              cihazda kalır) ve yeni kurulumlarda sayacı kapalı başlatır. Görünen ad içeren eski
+              satırlar normal 90 günlük saklama süresiyle silinir.
+            </span>
+            <span class="en">
+              Versions up to and including 0.1.8 had the counter on by default and could include an
+              optional display name typed at first launch. Version 0.1.9 stops sending the display
+              name entirely (it now stays on the device) and starts fresh installs with the counter
+              off. Any legacy rows containing a display name are deleted with the normal 90-day
+              retention.
+            </span>
+          </p>
 
           <p>
             <span class="tr">
@@ -157,37 +176,33 @@
             <span class="tr">
               Arama sorguları, video adları veya kimlikleri, kanallar, oynatma listeleri, izleme
               geçmişi, izleme konumları, indirmeler, dosya adları, cihaz modeli, reklam kimlikleri,
-              e-posta, kesin veya yaklaşık konum ve IP adresi. Sayacın taşıyabileceği tek serbest
-              metin görünen addır ve onu da yalnızca kendin yazdığın için taşır; kişisel bilgi
-              yerine bir takma ad seç.
+              e-posta, kesin veya yaklaşık konum, görünen ad ve IP adresi.
             </span>
             <span class="en">
               Search queries, video titles or IDs, channels, playlists, watch history, watch
               positions, downloads, file names, device model, advertising identifiers, e-mail,
-              precise or coarse location, and the IP address. The display name is the only
-              free-form text the counter can carry, and only because you typed it yourself; choose
-              a nickname rather than personal details.
+              precise or coarse location, the display name, and the IP address.
             </span>
           </p>
 
           <h2>
-            <span class="tr">Kapatmak</span>
-            <span class="en">Turning it off</span>
+            <span class="tr">Açmak ve kapatmak</span>
+            <span class="en">Turning it on and off</span>
           </h2>
           <p>
             <span class="tr">
-              Ayarlar → Gizlilik → <strong>Anonim kullanım sayacı</strong> → <em>Kapalı</em>.
-              Seçim cihazda saklanır, güncellemelerden sonra da geçerlidir ve bir daha istek
-              gönderilmez. İstediğin an kimliği de sıfırlayabilirsin; bu işlem kayıtlı görünen adı
-              da temizler, böylece sonraki istekler yepyeni bir kurulum gibi görünür. Ayarlar ayrıca
-              tam yükün canlı önizlemesini gösterir; kullanıcı adı yalnızca gönderilecekse görünür.
+              Ayarlar → Gizlilik → <strong>Anonim kullanım sayacı</strong>. Yeni kurulumlar
+              <em>Kapalı</em> başlar; açarsan seçim cihazda saklanır, güncellemelerden sonra da
+              geçerli olur ve istediğin an kapatabilirsin. İstediğin an kimliği de sıfırlayabilirsin;
+              bu işlem sonraki istekleri yepyeni bir kurulum gibi gösterir, cihazdaki görünen ada
+              dokunulmaz. Ayarlar ayrıca gönderilecek tam yükün canlı önizlemesini gösterir.
             </span>
             <span class="en">
-              Settings → Privacy → <strong>Anonymous usage counter</strong> → <em>Off</em>. The
-              choice is stored on the device, survives updates, and no request is sent again. You
-              can also reset the identifier at any time; this also clears the saved display name,
-              so future requests look like a brand new install. Settings also shows a live preview
-              of the exact payload, including the username only when it would be sent.
+              Settings → Privacy → <strong>Anonymous usage counter</strong>. Fresh installs start
+              <em>Off</em>; if you turn it on, the choice is stored on the device, survives updates
+              and can be switched off again at any time. You can also reset the identifier at any
+              time so future requests look like a brand new install; the local display name is not
+              touched. Settings also shows a live preview of the exact payload that would be sent.
             </span>
           </p>
 
@@ -198,13 +213,15 @@
           <p>
             <span class="tr">
               Günlük ham satırlar <strong>90 gün</strong> sonra otomatik olarak silinir. Bu süre
-              boyunca yalnızca günlük sayı, ülke kodu, platform, sürüm, dil ve isteğe bağlı görünen
-              ad tutulur; daha eskisi yaşamaz.
+              boyunca yalnızca günlük sayı, ülke kodu, platform, sürüm ve dil tutulur; daha eskisi
+              yaşamaz. 0.1.8 ve öncesinden kalan satırlarda isteğe bağlı görünen ad da bulunabilir
+              ve aynı 90 günlük süreyle silinir.
             </span>
             <span class="en">
               Raw daily rows are deleted automatically after <strong>90 days</strong>. Only the
-              daily count, the country code, the platform, the version, the language and the
-              optional display name are kept for that long; nothing older survives.
+              daily count, the country code, the platform, the version and the language are kept
+              for that long; nothing older survives. Legacy rows from versions up to 0.1.8 may also
+              contain the optional display name they sent, and are deleted on the same schedule.
             </span>
           </p>
 
@@ -280,11 +297,11 @@
           <div class="note">
             <span class="tr">
               Bu sayfa <code>PRIVACY.md</code> dosyasının çevirisidir; ikisi aynı metni anlatır.
-              Sayaç varsayılan olarak açıktır ve tek tıkla kapatılabilir.
+              Sayaç yeni kurulumlarda kapalı başlar ve tek tıkla açılıp kapatılabilir.
             </span>
             <span class="en">
               This page mirrors <code>PRIVACY.md</code>; both describe the same thing. The counter
-              is on by default and can be switched off with one tap.
+              is off by default on fresh installs and can be switched on or off with one tap.
             </span>
           </div>
 

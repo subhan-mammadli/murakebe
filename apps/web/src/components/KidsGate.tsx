@@ -65,114 +65,123 @@ export function KidsGate() {
       </header>
 
       <main className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 pb-16 pt-8 sm:px-6">
-        <div className="rounded-[20px] border border-line bg-surface/60 p-6 shadow-[var(--shadow)] backdrop-blur-xl sm:p-8">
-          <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/25 bg-gold/10 text-gold-bright">
-            {pairing ? (
-              <LockKeyhole size={22} strokeWidth={1.6} aria-hidden="true" />
-            ) : (
-              <ShieldCheck size={22} strokeWidth={1.6} aria-hidden="true" />
-            )}
-          </div>
-
-          {booting ? (
-            <div role="status" aria-live="polite">
-              <p className="eyebrow">{t('kids.title')}</p>
-              <h1 className="mt-2 font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">
-                {t('kids.pairTitle')}
-              </h1>
-              <p className="mt-4 flex items-center gap-2 text-[13px] text-muted">
-                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-                {t('kids.loading')}
-              </p>
-            </div>
-          ) : locked ? (
-            <div>
-              <p className="eyebrow">{t('kids.title')}</p>
-              <h1 className="mt-2 font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">
-                {t('kids.lockedTitle')}
-              </h1>
-              <p className="mt-4 text-[13px] leading-relaxed text-muted">
-                {kids.reason === 'not_configured' ? t('kids.notConfigured') : t('kids.lockedBody')}
-              </p>
-              {kids.reason !== 'not_configured' ? (
-                <button
-                  type="button"
-                  onClick={() => void refreshKids()}
-                  disabled={kids.syncing}
-                  className="btn-gold mt-6 disabled:opacity-60"
-                >
-                  {kids.syncing ? (
-                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
-                  )}
-                  {t('kids.retry')}
-                </button>
-              ) : null}
-            </div>
-          ) : pairing ? (
-            <div>
-              <p className="eyebrow">{t('kids.title')}</p>
-              <h1 className="mt-2 font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">
-                {t('kids.pairTitle')}
-              </h1>
-              <p className="mt-4 text-[13px] leading-relaxed text-muted">{t('kids.pairIntro')}</p>
-              {kids.reason === 'unauthorized' ? (
-                <p
-                  role="status"
-                  className="mt-4 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] leading-relaxed text-danger"
-                >
-                  {t('kids.unauthorizedNote')}
-                </p>
+        <div className="kids-panel">
+          <div className="kids-panel-inner">
+            <div className="mb-6 flex h-12 w-12 items-center justify-center nisbet-chamfer-sm bg-gold/10 text-gold-bright">
+              {pairing ? (
+                <LockKeyhole size={22} strokeWidth={1.6} aria-hidden="true" />
               ) : (
-                <p className="mt-3 text-[12px] leading-relaxed text-muted/85">
-                  {t('kids.unpairedNote')}
-                </p>
+                <ShieldCheck size={22} strokeWidth={1.6} aria-hidden="true" />
               )}
-
-              <form onSubmit={submitPair} className="mt-6 space-y-3">
-                <label
-                  htmlFor="kids-pair-code"
-                  className="block text-[11.5px] font-medium text-muted"
-                >
-                  {t('kids.codeLabel')}
-                </label>
-                <input
-                  id="kids-pair-code"
-                  value={code}
-                  onChange={(event) => {
-                    setCode(formatCode(event.target.value));
-                    clearPairError();
-                  }}
-                  placeholder={t('kids.codePlaceholder')}
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  className="w-full rounded-xl border border-line bg-bg/70 px-4 py-3 font-mono text-[22px] tracking-[0.18em] text-fg outline-none transition-colors placeholder:text-faint focus:border-gold/45"
-                />
-                {kids.pairError ? (
-                  <p role="alert" className="text-[11.5px] leading-relaxed text-danger">
-                    {t(pairErrorKey(kids.pairError))}
-                  </p>
-                ) : null}
-                <button
-                  type="submit"
-                  disabled={kids.pairingBusy || normalizePairingCode(code).length !== 8}
-                  className="btn-gold w-full justify-center disabled:opacity-60"
-                >
-                  {kids.pairingBusy ? (
-                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-                  ) : null}
-                  {kids.pairingBusy ? t('kids.pairing') : t('kids.pair')}
-                </button>
-              </form>
-
-              <p className="mt-4 text-[11.5px] leading-relaxed text-muted/85">{t('kids.qrNote')}</p>
             </div>
-          ) : null}
 
-          <div className="mt-6 border-t border-line pt-4">
-            <p className="text-[11px] leading-relaxed text-muted/85">{t('kids.privacyNote')}</p>
+            {booting ? (
+              <div role="status" aria-live="polite">
+                <p className="eyebrow">{t('kids.title')}</p>
+                <h1 className="mt-2 font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">
+                  {t('kids.pairTitle')}
+                </h1>
+                <p className="mt-4 flex items-center gap-2 text-[13px] text-muted">
+                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                  {t('kids.loading')}
+                </p>
+              </div>
+            ) : locked ? (
+              <div>
+                <p className="eyebrow">{t('kids.title')}</p>
+                <h1 className="mt-2 font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">
+                  {t('kids.lockedTitle')}
+                </h1>
+                <p className="mt-4 text-[13px] leading-relaxed text-muted">
+                  {kids.reason === 'not_configured'
+                    ? t('kids.notConfigured')
+                    : t('kids.lockedBody')}
+                </p>
+                {kids.reason !== 'not_configured' ? (
+                  <button
+                    type="button"
+                    onClick={() => void refreshKids()}
+                    disabled={kids.syncing}
+                    className="nisbet-btn nisbet-btn--secondary nisbet-btn--lg mt-6"
+                  >
+                    <span>
+                      {kids.syncing ? (
+                        <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+                      )}
+                      {t('kids.retry')}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            ) : pairing ? (
+              <div>
+                <p className="eyebrow">{t('kids.title')}</p>
+                <h1 className="mt-2 font-serif text-[30px] leading-tight tracking-[-0.02em] text-fg">
+                  {t('kids.pairTitle')}
+                </h1>
+                <p className="mt-4 text-[13px] leading-relaxed text-muted">{t('kids.pairIntro')}</p>
+                {kids.reason === 'unauthorized' ? (
+                  <p
+                    role="status"
+                    className="mt-4 nisbet-chamfer-sm bg-danger/10 px-3.5 py-2.5 text-[12px] leading-relaxed text-danger"
+                  >
+                    {t('kids.unauthorizedNote')}
+                  </p>
+                ) : (
+                  <p className="mt-3 text-[12px] leading-relaxed text-muted/85">
+                    {t('kids.unpairedNote')}
+                  </p>
+                )}
+
+                <form onSubmit={submitPair} className="mt-6 space-y-3">
+                  <label
+                    htmlFor="kids-pair-code"
+                    className="block text-[11.5px] font-medium text-muted"
+                  >
+                    {t('kids.codeLabel')}
+                  </label>
+                  <span className="kids-code-field">
+                    <input
+                      id="kids-pair-code"
+                      value={code}
+                      onChange={(event) => {
+                        setCode(formatCode(event.target.value));
+                        clearPairError();
+                      }}
+                      placeholder={t('kids.codePlaceholder')}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                    />
+                  </span>
+                  {kids.pairError ? (
+                    <p role="alert" className="text-[11.5px] leading-relaxed text-danger">
+                      {t(pairErrorKey(kids.pairError))}
+                    </p>
+                  ) : null}
+                  <button
+                    type="submit"
+                    disabled={kids.pairingBusy || normalizePairingCode(code).length !== 8}
+                    className="nisbet-btn nisbet-btn--primary nisbet-btn--lg w-full"
+                  >
+                    {kids.pairingBusy ? (
+                      <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                    ) : null}
+                    {kids.pairingBusy ? t('kids.pairing') : t('kids.pair')}
+                  </button>
+                </form>
+
+                <p className="mt-4 text-[11.5px] leading-relaxed text-muted/85">
+                  {t('kids.qrNote')}
+                </p>
+              </div>
+            ) : null}
+
+            <div className="mt-6 border-t border-line pt-4">
+              <p className="text-[11px] leading-relaxed text-muted/85">{t('kids.privacyNote')}</p>
+            </div>
           </div>
         </div>
       </main>

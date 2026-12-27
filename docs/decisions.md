@@ -185,3 +185,15 @@
   exits nonzero and optionally alerts a webhook; release publishing is one
   command (`scripts/release.mjs`) and CI order is test → canary → build/sign →
   release.
+- Telemetry defaults off on fresh installs from 0.1.9; the optional display
+  name is local-only and never sent, and resetting the install id leaves it
+  untouched. Legacy stored `enabled: true` choices are still respected.
+- Local API servers log only redacted request URLs (query strings stripped);
+  Fastify CORS is limited to explicit loopback dev origins plus
+  `MURAKABE_CORS_ORIGINS`; Android manifest disables backups and allows
+  cleartext only for `127.0.0.1`/`localhost`, with the WebView CORS origin set
+  to `https://localhost`.
+- NISBET corner rule applies everywhere: chamfered clip-path surfaces only,
+  no rounded corners (including the Kids pairing gate and ad player).
+- Public copy lists only shipped features: two themes (no gallery or JSON
+  theme packages) and Kids as a blocklist (no allowlist until implemented).

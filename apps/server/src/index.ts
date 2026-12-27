@@ -15,7 +15,7 @@ import {
   type SearchWhen,
   SearchWhenSchema,
 } from '@murakebe/shared';
-import Fastify from 'fastify';
+import Fastify, { type FastifyRequest } from 'fastify';
 import {
   contentDisposition,
   normalizeAudioBitrate,
@@ -139,12 +139,40 @@ function filtered(reply: { code: (status: number) => { send: (body: unknown) => 
 const app = Fastify({
   logger: {
     level: process.env.LOG_LEVEL ?? 'info',
+    serializers: {
+      // Strip the query string so search terms and pasted links never reach logs.
+      req(request: FastifyRequest) {
+        const remotePort = request.socket?.remotePort;
+        return {
+          method: request.method,
+          url: request.url.split('?')[0] ?? '/',
+          host: request.host,
+          remoteAddress: request.ip,
+          ...(remotePort !== undefined ? { remotePort } : {}),
+        };
+      },
+    },
   },
 });
 
+// Browsers only need CORS for the local Vite dev server; desktop and the
+// production server serve the UI from the same origin. Extra origins can be
+// added explicitly at build/run time instead of reflecting every Origin.
+const ALLOWED_ORIGINS = new Set([
+  'http://127.0.0.1:5173',
+  'http://localhost:5173',
+  ...(process.env.MURAKABE_CORS_ORIGINS ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean),
+]);
+
 await app.register(cors, {
-  origin: true,
+  origin(origin, callback) {
+    callback(null, !origin || ALLOWED_ORIGINS.has(origin));
+  },
   methods: ['GET', 'HEAD', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Accept', 'Content-Type', 'Range', BLOCK_RULES_HEADER, BLOCKED_CHANNELS_HEADER],
   exposedHeaders: ['Content-Length', 'Content-Range', 'Accept-Ranges', 'Content-Disposition'],
 });
 
@@ -176,13 +204,13 @@ app.get('/api/search', async (request, reply) => {
     );
   } catch (error) {
     if (error instanceof InvalidContinuationError) return invalidContinuation(reply);
-    request.log.warn({ err: error, q }, 'search failed, trying yt-dlp');
+    request.log.warn({ err: error }, 'search failed, trying yt-dlp');
 
     // Continuation tokens are InnerTube state and mean nothing to yt-dlp.
     if (!continuation) {
       try {
         const results = await searchWithYtDlp(q, lang);
-        request.log.info({ q, results: results.length }, 'search served by yt-dlp fallback');
+        request.log.info({ results: results.length }, 'search served by yt-dlp fallback');
         return await filterSearchResponse(
           {
             query: q,
@@ -198,7 +226,7 @@ app.get('/api/search', async (request, reply) => {
           { lang, channels },
         );
       } catch (fallbackError) {
-        request.log.error({ err: fallbackError, q }, 'yt-dlp search fallback failed');
+        request.log.error({ err: fallbackError }, 'yt-dlp search fallback failed');
       }
     }
 
@@ -464,7 +492,7 @@ app.get('/api/external', async (request, reply) => {
     if (isExternalBlocked(info, rules)) return filtered(reply);
     return info;
   } catch (error) {
-    request.log.warn({ err: error, url: link.url }, 'external extraction failed');
+    request.log.warn({ err: error, platform: link.platform }, 'external extraction failed');
     const status = error instanceof StreamUnavailableError ? error.statusCode : 502;
     return reply.code(status).send({
       error: 'external_failed',
@@ -492,7 +520,7 @@ app.get('/api/resolve', async (request, reply) => {
     void response.body?.cancel();
     return { url: response.url || link.url };
   } catch (error) {
-    request.log.warn({ err: error, url: link.url }, 'link resolution failed');
+    request.log.warn({ err: error, platform: link.platform }, 'link resolution failed');
     return reply
       .code(502)
       .send({ error: 'resolve_failed', message: 'The link could not be opened.' });
@@ -541,7 +569,7 @@ app.get('/api/download/external', async (request, reply) => {
       .header('cache-control', 'no-store')
       .send(createReadStream(file.path));
   } catch (error) {
-    request.log.warn({ err: error, url: link.url, kind }, 'external download failed');
+    request.log.warn({ err: error, platform: link.platform, kind }, 'external download failed');
     const status = error instanceof StreamUnavailableError ? error.statusCode : 502;
     return reply.code(status).send({
       error: 'download_failed',

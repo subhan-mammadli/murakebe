@@ -10,8 +10,8 @@
 
 murakebe, platformun geride bıraktığı insanlar için sakin bir YouTube istemcisidir:
 akış, öneri, yorum, otomatik oynatma ve Google hesabı olmadan arar, oynatır ve indirir.
-Yerel önceliklidir, Google Play Hizmetleri olmadan çalışır ve çocuğun izlediklerini
-ebeveynin kuralları altında tutar.
+Yerel önceliklidir, Google Play Hizmetleri olmadan çalışır ve ebeveynin engellediği
+kelime ve kanalları uygulayan ayrı bir Kids sürümü hazırlanıyor.
 
 **Site ve indirmeler: [subhan-mammadli.github.io/murakebe](https://subhan-mammadli.github.io/murakebe/)**
 
@@ -30,10 +30,11 @@ ebeveynin kuralları altında tutar.
   tarayıcıdan açabilen eski telefon sahipleri gerçek bir uygulama kazanır.
 - **Çok eski bilgisayarlarda.** Murakebe Lite (planlanan, harici fork) Windows 7 ve
   8.1'i, 32 ve 64-bit, modern YouTube sayfasını açamayan zayıf laptopları hedefler.
-- **Ebeveynler ve çocuklar için.** Murakebe Kids ayrı bir APK'dır: ebeveyn web
-  panelinden Google ile giriş yapar, kelime, tema ve kanal engeller, çocuğun
-  cihazını eşleştirir. Çocuk yalnızca ebeveynin izin verdiklerini görür; eşleştirme
-  kaldırılırsa uygulama kilitlenir.
+- **Ebeveynler ve çocuklar için.** Murakebe Kids ayrı bir APK olarak hazırlanıyor:
+  ebeveyn web panelinden Google ile giriş yapar, engellenen kelimeleri ve kanalları
+  ayarlar, çocuğun cihazını eşleştirir. Mevcut sürüm bu engel listesini uygular ve
+  eşleştirme kaybolursa kilitlenir; çocuğun yalnızca izin verileni görmesini sağlayan
+  izin listesi henüz yoktur ve yayından önce planlanmaktadır.
 
 ## Özellikler
 
@@ -98,27 +99,29 @@ ebeveynin kuralları altında tutar.
 
 ### Murakebe Kids (ayrı APK)
 
-- Ayrı `applicationId` (`io.github.subhanmammadli.murakebe.kids`) ve ayrı APK.
-  Yalnızca katılım: uygulamada aile oluşturma yok.
+- Ayrı `applicationId` (`io.github.subhanmammadli.murakebe.kids`) ve ayrı APK;
+  henüz yayımlanmadı. Yalnızca katılım: uygulamada aile oluşturma yok.
 - Aile kuralları, elle kanallar ve eşleştirme kodu/QR için Google girişli ebeveyn
   web paneli (Cloudflare Worker + D1).
 - Kısa ömürlü tek kullanımlık kodla cihaz eşleştirme; uygulama yalnızca rastgele bir
   cihaz kimliği ve bearer token'ı uygulamaya özel depoda saklar.
 - Kurallar her açılışta sunucudan alınır ve uygulama kapalı devredir: iptal edilen
   eşleştirme, silinen uygulama verisi ya da ulaşılamayan sunucu kilit ekranı gösterir.
+- Mevcut kural kümesi: engellenen kelime/ifadeler ve elle engellenen kanallar (ana
+  uygulamadaki filtrenin aynısı). Bu **henüz bir izin listesi değildir** — çocuk,
+  engel listesinde olmayan her şeyi arayıp izleyebilir. Açık izin listesi Kids APK'sı
+  yayımlanmadan önce planlanmaktadır.
 - Kids sürümü kuralları sunucuda saklar (cihazdan çıkar) ve bu durum ayrıca
   [docs/kids-privacy.md](./docs/kids-privacy.md) içinde açıklanır. Ana uygulama
   hesapsız ve yerel kalır.
 
 ### Temalar
 
-- Altı yerleşik tema paketi: Gece, Saray, Çini, Albüm, Saray Gecesi ve Modern;
-  her birinin kendi paleti, font çifti, zemin motifi ve süsleme stili var.
-- Ayarlar'daki tema galerisi: uygula, çoğalt, düzenle, sil, JSON içe/dışa aktar;
-  canlı önizleme ve renk seçiciler.
-- Paketler yalnızca veridir (doğrulanmış `#rrggbb` renkler, gömülü fontlar, motif
-  adı), böylece içe aktarılan tema asla kod çalıştıramaz.
-- Üst bar düğmesi son aydınlık ve karanlık tema arasında geçer.
+- İki tema: **Mürekkep** (koyu, varsayılan) ve **Aharî** (açık); ikisi de NİSBET
+  tasarım diliyle çizilir. Eski tema paketi kimlikleri en yakın iki temaya taşınır.
+- Başlıktaki düğme Mürekkep ile Aharî arasında geçer.
+- Mevcut uygulamada tema galerisi, JSON tema içe/dışa aktarma veya özel tema paketi
+  yoktur.
 
 ### Bugün (görevler ve rutinler) ve Notlar
 
@@ -138,7 +141,8 @@ ebeveynin kuralları altında tutar.
 
 - GitHub release'lerine karşı uygulama içi güncelleme kontrolü; Android'de APK'yı
   indirip kurulum ekranını açar (onayı yine sistem ister).
-- Açık ve koyu temalar, klavye dostu gezinme ve mobilde alt sekme çubuğu.
+- İki tema (Mürekkep koyu, Aharî açık), klavye dostu gezinme ve mobilde alt sekme
+  çubuğu.
 
 ## İndirme
 
@@ -345,7 +349,7 @@ sırları olarak ekle (`MURAKABE_KEYSTORE_BASE64`, `MURAKABE_KEYSTORE_PASSWORD`,
 | `apps/android`    | Capacitor uygulaması; `MurakebeServer.kt` içinde cihaz üstü sunucu (NanoHTTPD + NewPipeExtractor), ayrıca Kids flavor'ı |
 | `apps/kids`       | Murakebe Kids ebeveyn paneli + Cloudflare Worker/D1 arka ucu                                                            |
 | `apps/telemetry`  | Anonim sayaç için Cloudflare Worker                                                                                     |
-| `packages/shared` | Zod şemaları, filtre motoru, tema şeması ve maneviyat kataloğu                                                          |
+| `packages/shared` | Zod şemaları, filtre motoru ve maneviyat kataloğu                                                                       |
 
 Android'in yerel sunucusu `apps/server` ile aynı `/api` sözleşmesini konuşur.
 Filtre kuralları istek başlıklarında gider (`x-murakebe-blocked`,
@@ -355,16 +359,22 @@ ancak aile yapılandırması alındıktan sonra içerik sunar.
 
 ## Gizlilik
 
-murakebe'de hesap yok, akış yok ve kim olduğunu bilen bir sunucu yok. Aramalar,
-videolar, kanallar, indirmeler ve izleme geçmişi yalnızca cihazda saklanır.
+murakebe'de hesap yok, akış yok ve kim olduğunu bilen bir Murakebe sunucusu yok.
+Aramalar, videolar, kanallar, indirmeler, notlar ve izleme geçmişi yalnızca cihazda
+saklanır. Sonuç veya medya almak için sorgun ya da bağlantın, senin bağlantından
+doğrudan seçtiğin platforma (YouTube, TikTok veya Instagram) gider; bir Murakebe
+vekiline değil. İlk açılışta yazmayı seçtiğin görünen ad cihazda kalır ve hiçbir yere
+gönderilmez.
 
-Ana uygulamadaki tek istisna anonim kullanım sayacıdır: **günde bir istek**;
-rastgele kurulum kimliği, platform, sürüm, dil ve yalnızca ilk açılışta bir ad
-girdiyseniz ve sayaç açıksa görünen adınız gönderilir. Ülke Cloudflare'in
-kenarında çözülür ve iki harfli kod olarak saklanır; IP adresi hiç okunmaz,
-saklanmaz veya loglanmaz ve kurulum kimliği veritabanına ulaşmadan önce hash'lenir.
-Varsayılan açıktır; Ayarlar → Gizlilik'te kapatma anahtarı ve tam yükün canlı
-önizlemesi vardır. Ham kayıtlar 90 gün sonra silinir.
+Tek istisna anonim kullanım sayacıdır: **0.1.9'dan itibaren yeni kurulumlarda
+varsayılan olarak kapalıdır**. Açıldığında **günde en fazla bir istek** gönderir;
+rastgele kurulum kimliği, platform, sürüm ve dil taşır. Ülke Cloudflare'in kenarında
+çözülür ve iki harfli kod olarak saklanır; IP adresi hiç okunmaz, saklanmaz veya
+loglanmaz ve kurulum kimliği veritabanına ulaşmadan önce hash'lenir. Ayarlar →
+Gizlilik'te açma/kapama anahtarı ve tam yükün canlı önizlemesi vardır. Ham kayıtlar 90
+gün sonra silinir. 0.1.8 ve öncesi sürümlerde sayaç varsayılan açıktı ve isteğe bağlı
+görünen adı taşıyabiliyordu; 0.1.9 adı hiç göndermez ve yeni kurulumlarda sayacı
+kapalı başlatır.
 
 Tam metin, istek gövdesi dahil, [PRIVACY.md](./PRIVACY.md) içinde; worker kaynağı
 [`apps/telemetry`](./apps/telemetry) altında ve uç nokta derleme sırasında

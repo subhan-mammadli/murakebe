@@ -111,7 +111,7 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
         } catch (error: StreamUnavailableException) {
             withCors(apiError(error.status, error.code, error.message ?: "Stream unavailable"))
         } catch (error: Exception) {
-            Log.w(TAG, "request failed: ${session.uri}", error)
+            Log.w(TAG, "request failed: ${redactedUri(session.uri)}", error)
             val message = error.message.orEmpty()
             val unavailable = listOf(
                 "unavailable",
@@ -735,8 +735,12 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
     private fun apiError(code: Int, error: String, message: String): Response =
         json(code, JSONObject().put("error", error).put("message", message))
 
+    /** Never write query strings (search terms, links) into logs or crash breadcrumbs. */
+    private fun redactedUri(uri: String?): String = (uri ?: "/").substringBefore('?')
+
     private fun withCors(response: Response): Response {
-        response.addHeader("Access-Control-Allow-Origin", "*")
+        response.addHeader("Access-Control-Allow-Origin", WEB_ORIGIN)
+        response.addHeader("Vary", "Origin")
         response.addHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
         response.addHeader(
             "Access-Control-Allow-Headers",
@@ -759,6 +763,8 @@ class MurakebeServer(private val kids: KidsStore? = null) : NanoHTTPD("127.0.0.1
 
     companion object {
         private const val TAG = "MurakebeServer"
+        // Capacitor serves the web UI from https://localhost (androidScheme: https).
+        private const val WEB_ORIGIN = "https://localhost"
         private val VERSION = BuildConfig.VERSION_NAME
         private const val JSON_MIME = "application/json; charset=utf-8"
         private const val DASH_MIME = "application/dash+xml; charset=utf-8"

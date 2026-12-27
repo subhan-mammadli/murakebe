@@ -13,8 +13,8 @@ import {
 /**
  * Asked exactly once, on the first launch. There is no required value and no
  * way to get stuck: an empty field, Skip, Escape or a backdrop click all close
- * the prompt for good. Only the local name is stored; telemetry reads it
- * lazily and includes it only when the counter is on and the name is set.
+ * the prompt for good. The name is local-only; it is never sent to the usage
+ * counter or anywhere else.
  */
 export function UsernameOnboarding() {
   const { t } = useTranslation();
@@ -127,13 +127,19 @@ export function UsernameOnboarding() {
             </p>
             <div className="username-actions">
               {trimmed ? (
-                <button type="button" className="nisbet-btn nisbet-btn--ghost" onClick={skip}>
+                <>
+                  <button type="button" className="nisbet-btn nisbet-btn--ghost" onClick={skip}>
+                    {t('onboarding.skip')}
+                  </button>
+                  <button type="submit" className="nisbet-btn nisbet-btn--primary">
+                    {t('onboarding.save')}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="nisbet-btn nisbet-btn--primary" onClick={skip}>
                   {t('onboarding.skip')}
                 </button>
-              ) : null}
-              <button type="submit" className="nisbet-btn nisbet-btn--primary">
-                {trimmed ? t('onboarding.save') : t('onboarding.continue')}
-              </button>
+              )}
             </div>
           </form>
         </div>

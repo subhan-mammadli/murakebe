@@ -4,9 +4,9 @@ import { readStored } from '@/lib/storage';
 
 /**
  * The optional display name chosen once, on the first launch. It is stored
- * only on this device ("asked" is remembered even when it is left empty, so
- * the prompt never returns). Telemetry only includes it while the counter is
- * enabled and the name is not empty.
+ * only on this device and is never sent to the telemetry counter or anywhere
+ * else ("asked" is remembered even when it is left empty, so the prompt never
+ * returns).
  */
 export const USERNAME_STORAGE_KEY = 'murakebe-username';
 export const USERNAME_MAX_LENGTH = 32;
@@ -92,13 +92,6 @@ export function saveUsername(raw: string): void {
 /** Dismisses the prompt without a name; it never shows again. */
 export function skipUsername(): void {
   persist({ version: 1, asked: true, name: '' });
-  emit();
-}
-
-/** Clears the saved name without asking again (used by the counter id reset). */
-export function clearUsernameName(): void {
-  const current = snapshot();
-  persist({ version: 1, asked: current.asked, name: '' });
   emit();
 }
 

@@ -11,7 +11,6 @@ import { purgeRetiredSearchHistory } from '@/lib/storage';
 import { ensureToday } from '@/lib/tasks';
 import { sendPingIfDue } from '@/lib/telemetry';
 import { checkForUpdate } from '@/lib/update';
-import { useUsername } from '@/lib/username';
 import { BrowserPage } from '@/pages/BrowserPage';
 import { ChannelPage } from '@/pages/ChannelPage';
 import { ExternalPage } from '@/pages/ExternalPage';
@@ -29,7 +28,6 @@ import { WordsPage } from '@/pages/WordsPage';
 
 export function App() {
   const kids = useKids();
-  const username = useUsername();
 
   useEffect(() => {
     purgeRetiredSearchHistory();
@@ -37,11 +35,11 @@ export function App() {
     void refreshCatalog();
   }, []);
 
-  // The first ping waits for the one-time name prompt so the chosen name can
-  // travel with it when the counter is on. Kids edition never pings.
+  // Kids edition never pings. Fresh installs start with the counter off, so
+  // this does nothing until the user turns it on in Settings.
   useEffect(() => {
-    if (!isKidsEdition() && username.asked) void sendPingIfDue();
-  }, [username.asked]);
+    if (!isKidsEdition()) void sendPingIfDue();
+  }, []);
 
   // Silent daily launch check against the signed manifest. The result is
   // cached for a day and shown in Settings; a failure never blocks startup.

@@ -31,6 +31,14 @@ Blocked keywords are never included in the anonymous telemetry counter used
 by the main app, and request bodies, rules, tokens and pairing codes are not
 logged by the Worker.
 
+## Current rule limits (not an allowlist yet)
+
+The current Kids build applies a **blocklist** only: blocked keywords/phrases
+plus manual channel blocks, the same filter as the main app. There is no
+explicit allowlist, no theme blocking and no per-category restriction yet, so
+a child can still search and watch anything that is not on the blocklist. The
+Kids APK is not published; an explicit allowlist is planned before release.
+
 ## What does not change
 
 - The main app remains account-free, local-only and GMS-free.
@@ -41,6 +49,8 @@ logged by the Worker.
 
 ## Release requirement
 
-Before publishing a Kids APK, update the public site and store listing with
-this disclosure (account required, rules stored server-side, blocked keywords
-leave the device, device pairing and fail-closed lock after data clear).
+Before publishing a Kids APK, implement the explicit allowlist (so "the child
+sees only what the parent allows" is true), verify on a real device, and update
+the public site and store listing with this disclosure (account required,
+rules stored server-side, blocked keywords leave the device, device pairing,
+fail-closed lock after data clear, current allowlist status).

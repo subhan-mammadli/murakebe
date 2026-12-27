@@ -1,5 +1,93 @@
 # Handoff — start every new session here
 
+## Honesty + hardening package (unreleased, target 0.1.9) (2026-12-28)
+
+Versions stay at 0.1.8 (not bumped); docs/payload copy says fresh-install
+defaults and display-name handling change starting with 0.1.9.
+
+- Web telemetry/name truth:
+  - `apps/web/src/lib/telemetry.ts`: fresh installs store `enabled: false`
+    (existing explicit `true` is still respected), payload is only
+    `install/platform/version/locale`, no username import or field, and
+    `resetInstallId()` no longer clears the local display name.
+  - `username.ts` stays local-only (unused `clearUsernameName` removed);
+    `UsernameOnboarding.tsx` always offers a clear `Not now / Şimdi değil`
+    path (empty field shows it as the primary button); `App.tsx` sends the
+    ping on mount without waiting for onboarding and never in Kids.
+  - TR/EN onboarding and telemetry copy updated (optional local display name,
+    off-by-default counter, payload note, reset note); unused
+    `onboarding.continue` removed.
+- Android hardening:
+  - `AndroidManifest.xml`: `allowBackup="false"`,
+    `usesCleartextTraffic="false"`, `networkSecurityConfig`,
+    `dataExtractionRules`, `fullBackupContent`; added
+    `res/xml/{backup_rules,data_extraction_rules,network_security_config}.xml`
+    (all backup/transfer domains excluded; cleartext only for
+    `127.0.0.1`/`localhost`).
+  - `MurakebeServer.kt`: CORS origin narrowed from `*` to
+    `https://localhost` (Capacitor `androidScheme: https`) with `Vary: Origin`;
+    request-failure logs use `redactedUri()` (query string stripped).
+- Server hardening (`apps/server/src/index.ts`):
+  - Fastify request serializer strips query strings from logged URLs.
+  - CORS allowlist is explicit loopback dev origins
+    (`http://127.0.0.1:5173`, `http://localhost:5173`) plus optional
+    `MURAKABE_CORS_ORIGINS`; allowed headers list includes the filter headers.
+  - Search fallback and external/link failure logs no longer include `q` or
+    `link.url` (platform/kind only).
+- NISBET corner cleanup:
+  - `KidsGate.tsx`: replaced rounded classes with layered
+    `.kids-panel`/`.kids-panel-inner`, chamfered icon and error banner, custom
+    `.kids-code-field` input wrapper, and replaced the previously undefined
+    legacy `.btn-gold` buttons with `nisbet-btn` secondary/primary.
+  - `AdPlayer.tsx`: rounded frame/pill replaced with layered
+    `.ad-player-frame`/`.ad-player-surface` and chamfered `.ad-resume-pill` /
+    `.ad-resume-restart` (styles appended to `apps/web/src/index.css`; these
+    are local one-offs and candidates to move into NISBET later).
+- Docs/site truth + screenshots:
+  - `PRIVACY.md` and `docs/privacy.html` rewritten to match reality: queries
+    and links go from the device directly to YouTube/TikTok/Instagram (not a
+    Murakebe proxy), display name is local-only and never sent, counter is off
+    by default on fresh installs from 0.1.9, payload example has no username,
+    legacy 0.1.8 note + 90-day retention; privacy page eyebrow version removed.
+  - `README.md`, `README.tr.md`, `docs/index.html`: Kids described as a
+    blocklist-only edition in preparation (no themes, no allowlist yet); themes
+    corrected to two (Mürekkep/Aharî, no gallery or JSON packages); privacy
+    sections corrected; `packages/shared` theme-schema claim removed;
+    `docs/index.html` audience grid lost an unsupported `aria-label`.
+  - `docs/kids-privacy.md`: added current blocklist/allowlist status and
+    release requirement; `AGENTS.md`: corrected permissions/telemetry/version
+    facts; `docs/decisions.md`: appended entries for the new rules.
+  - `docs/screenshots/{search,watch,channel,settings}.{png,webp}` regenerated
+    against the current build at 1600×1075 PNG / 1200×806 WebP; channel
+    screenshot now uses the Hayalhanem channel (`UCaDpCyQiDfjLJ5jTmzZz7ZA`)
+    instead of MrBeast.
+- Verified:
+  - `pnpm typecheck` pass; `pnpm test` pass (web 61, scripts 11 + other
+    package suites); `biome check .` no errors (one existing-style
+    descending-specificity warning on `.kids-code-field input`);
+    `pnpm --filter @murakebe/web build` pass; `bash scripts/smoke.sh` pass
+    (health, search `lofi` 200, `/`, static asset).
+  - Android `./gradlew testStandardDebugUnitTest` pass (standard debug
+    manifest/resources/Kotlin compiled, unit tests pass).
+  - Manual server checks: evil-origin preflight gets no
+    `Access-Control-Allow-Origin`; loopback dev origin gets it with filter
+    headers; request logs show `/api/search` and `/api/nope` with zero query
+    strings (`topsecret123`/`q=` absent).
+  - Fresh-profile headless browser check: `murakebe-telemetry.enabled` false,
+    language `tr`, onboarding dialog offers `Şimdi değil`; after saving local
+    name `Deniz`, telemetry payload keys are `install,platform,version,locale`
+    and do not contain the name.
+- Still pending/blockers: no Android device attached (real-device check of
+  manifest/network behavior pending); owner-only items unchanged (back up
+  `~/.android-keys/murakebe-update.ed25519`, set `CANARY_WEBHOOK_URL`, push
+  `docs/ci/*.yml` with a `workflow`-scoped token, set `GOOGLE_CLIENT_ID` and
+  publish Kids APK after phone test + allowlist). Screenshots show live
+  YouTube data at capture time.
+- Next single task: on user's go-ahead, bump all versions to 0.1.9 and cut
+  the signed release (release notes, `docs/updates` bundle, APK/desktop
+  assets); then start 0.2.0 (filter fail-closed, media/subtitle enforcement,
+  export/import, Android search health).
+
 ## 0.1.8 released — update feedback, player gestures, Turkish default (2026-12-27)
 
 - `node scripts/release.mjs --version 0.1.8 --publish --desktop --tag`

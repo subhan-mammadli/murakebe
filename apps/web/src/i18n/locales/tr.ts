@@ -10,14 +10,13 @@ export const tr = {
   onboarding: {
     eyebrow: 'İlk kurulum',
     title: 'Size nasıl hitap edelim?',
-    description: 'Kendinize bir görünen ad seçin. Bu cihazda kalır.',
-    label: 'Kullanıcı adı',
+    description: 'İsteğe bağlı bir görünen ad. Yalnızca bu cihazda kalır, hiçbir yere gönderilmez.',
+    label: 'Görünen ad (isteğe bağlı)',
     placeholder: 'Adınız',
-    continue: 'Devam et',
     save: 'Kaydet ve devam et',
-    skip: 'Atla',
+    skip: 'Şimdi değil',
     privacyNote:
-      'Adınız anonim kullanım sayacına yalnızca bir ad girdiyseniz ve sayaç açıksa eklenir. Sayacı Ayarlar’dan kapatabilirsiniz.',
+      'Yalnızca bu cihazda saklanır. Anonim kullanım sayacına veya başka bir yere asla gönderilmez.',
   },
   common: {
     back: 'Geri dön',
@@ -334,21 +333,21 @@ export const tr = {
     privacySection: 'Gizlilik',
     telemetryLabel: 'Anonim kullanım sayacı',
     telemetryDescription:
-      'Günde tek istek: rastgele kurulum kimliği, platform, uygulama sürümü, dil ve ilk kurulumda girdiğiniz kullanıcı adı. Ülke bağlantıdan kenarda çıkarılır; IP adresiniz hiçbir yerde saklanmaz. Arama, video ve geçmiş gönderilmez.',
+      'Varsayılan olarak kapalıdır. Açıldığında günde tek istek: rastgele kurulum kimliği, platform, uygulama sürümü ve dil. Ülke bağlantıdan kenarda çıkarılır; IP adresiniz hiçbir yerde saklanmaz. Arama, video ve geçmiş gönderilmez; isteğe bağlı görünen ad yalnızca bu cihazda kalır.',
     telemetryOn: 'Açık',
     telemetryOff: 'Kapalı',
     telemetryPayload: 'Tam olarak ne gönderiliyor?',
     telemetryPayloadNote:
-      'Gönderilen isteğin tamamı bu. Kullanıcı adı yalnızca bir ad girdiyseniz ve sayaç açıksa görünür. Ülke kodunu sunucu ekler ve yanında IP adresi tutmaz.',
+      'Gönderilen isteğin tamamı bu. Ülke kodunu sunucu ekler ve yanında IP adresi tutmaz. Görünen ad hiçbir zaman eklenmez.',
     telemetryLastSent: 'Son gönderim',
     telemetryNever: 'henüz yok',
     telemetryReset: 'Yeni kurulum kimliği',
     telemetryResetNote:
-      'Sayaç kimliğini sıfırlar ve kayıtlı kullanıcı adını temizler; sonraki istekler yeni kurulum gibi görünür.',
+      'Sayaç kimliğini sıfırlar; sonraki istekler yeni kurulum gibi görünür. Bu cihazdaki görünen ada dokunulmaz.',
     telemetryResetConfirm: 'Sayaç kimliği yenilensin mi?',
     telemetryResetConfirmAction: 'Yenile',
     telemetryResetDone:
-      'Yeni kurulum kimliği oluşturuldu ve kullanıcı adı temizlendi; sonraki istek yeni kurulum gibi görünecek.',
+      'Yeni kurulum kimliği oluşturuldu; sonraki istek yeni kurulum gibi görünecek.',
     stateOn: 'Açık',
     stateOff: 'Kapalı',
     aboutSection: 'Hakkında',

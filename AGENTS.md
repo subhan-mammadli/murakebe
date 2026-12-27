@@ -14,11 +14,14 @@ A quiet YouTube client: search, watch, leave.
   shown per video (clean vs ads). Ads mode is the official IFrame player — it
   is the agreed fallback when extraction breaks, never the default.
 - **No GApps:** the APK has no Google Play Services / Firebase dependency
-  (no `google-services.json` → plugin not applied), one permission
-  (`INTERNET`), `minSdk 26`. Do not add GMS/Firebase.
-- **Telemetry:** anonymous install ping only (platform, version, locale,
-  day-derived country computed at the edge). IP is never stored. Blocked
-  keywords (see roadmap) must never enter telemetry.
+  (no `google-services.json` → plugin not applied), `minSdk 26`. Manifest
+  permissions stay minimal (INTERNET, WAKE_LOCK, media-playback foreground
+  service, notifications, installer); do not add GMS/Firebase.
+- **Telemetry:** off by default on fresh installs from 0.1.9. When on, an
+  anonymous install ping only (platform, version, locale, day-derived country
+  computed at the edge). The optional display name is local-only and never
+  sent. IP is never stored. Blocked keywords (see roadmap) must never enter
+  telemetry.
 
 ## Layout
 
@@ -66,7 +69,7 @@ Node >= 22, `pnpm@12.29.0` (pinned by `packageManager`). License GPL-3.0.
   plus `SHA256SUMS.txt`. Users install via `releases/latest/download/<name>`.
 - `appId` / package: `io.github.subhanmammadli.murakebe`. Name: **Murakebe**.
 - Version lives in root `package.json` and per-package `version` fields
-  (currently 0.1.6) — bump all of them together.
+  (currently 0.1.8) — bump all of them together.
 
 ## Known traps
 

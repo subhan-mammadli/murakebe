@@ -226,30 +226,32 @@ export function AdPlayer({
   };
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-[14px] border border-gold/25 bg-black">
-      <div ref={hostRef} className="absolute inset-0 h-full w-full" />
+    <div className="ad-player-frame relative aspect-video w-full overflow-hidden">
+      <div className="ad-player-surface">
+        <div ref={hostRef} className="absolute inset-0 h-full w-full" />
 
-      {!ready ? (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/70">
-          <StarLoader label={t('watch.preparing')} size={30} />
-        </div>
-      ) : null}
+        {!ready ? (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/70">
+            <StarLoader label={t('watch.preparing')} size={30} />
+          </div>
+        ) : null}
 
-      {showResume && ready ? (
-        <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-full border border-gold/30 bg-black/70 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
-          <RotateCcw size={12} className="shrink-0 text-gold-bright" aria-hidden="true" />
-          <span className="truncate">
-            {t('player.resumeNotice', { time: formatClock(resumeFrom ?? 0) })}
-          </span>
-          <button
-            type="button"
-            onClick={restart}
-            className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors hover:bg-white/20"
-          >
-            {t('player.restart')}
-          </button>
-        </div>
-      ) : null}
+        {showResume && ready ? (
+          <div className="ad-resume-pill absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-2 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur sm:left-3.5 sm:top-3.5">
+            <RotateCcw size={12} className="shrink-0 text-gold-bright" aria-hidden="true" />
+            <span className="truncate">
+              {t('player.resumeNotice', { time: formatClock(resumeFrom ?? 0) })}
+            </span>
+            <button
+              type="button"
+              onClick={restart}
+              className="ad-resume-restart shrink-0 px-2 py-0.5 text-[10.5px] font-medium text-gold-bright transition-colors"
+            >
+              {t('player.restart')}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

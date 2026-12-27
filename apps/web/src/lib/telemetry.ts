@@ -2,19 +2,19 @@ import { Capacitor } from '@capacitor/core';
 import { useSyncExternalStore } from 'react';
 
 import { readStored } from '@/lib/storage';
-import { clearUsernameName, normalizeUsername, usernameSnapshot } from '@/lib/username';
 
 /**
  * The counter.
  *
- * What leaves the device: a random install id, the platform, the app version,
- * the language and, only when the counter is on and the user entered one, the
- * display name chosen at first launch. The server derives the country from
+ * What leaves the device when the counter is on: a random install id, the
+ * platform, the app version and the language. The optional display name stays
+ * on the device and is never included. The server derives the country from
  * the request at Cloudflare's edge and never stores the IP address. No search
  * terms, no video ids, no watch history, ever.
  *
- * It is on by default and can be switched off in Settings. One request per
- * calendar day (UTC), four seconds at most, and a failure is silent.
+ * Fresh installs start with the counter off; it can be switched on in
+ * Settings. One request per calendar day (UTC), four seconds at most, and a
+ * failure is silent.
  */
 export const TELEMETRY_ENDPOINT = (
   (import.meta.env.VITE_TELEMETRY_ENDPOINT as string | undefined) ??
@@ -36,7 +36,6 @@ export interface TelemetryPayload {
   platform: string;
   version: string;
   locale: string;
-  username?: string;
 }
 
 function newInstallId(): string {
@@ -62,7 +61,7 @@ function newInstallId(): string {
 }
 
 function fresh(): TelemetryState {
-  return { version: 1, enabled: true, install: newInstallId(), lastPing: null };
+  return { version: 1, enabled: false, install: newInstallId(), lastPing: null };
 }
 
 function read(): TelemetryState {
@@ -78,8 +77,8 @@ function read(): TelemetryState {
     const state = parsed as Partial<TelemetryState>;
     return {
       version: 1,
-      // An explicit "off" is respected forever; only a missing value defaults on.
-      enabled: state.enabled !== false,
+      // Fresh installs default to off; an explicit stored choice is respected.
+      enabled: state.enabled === true,
       install:
         typeof state.install === 'string' && state.install.length >= 16
           ? state.install
@@ -147,21 +146,15 @@ function utcDay(): string {
 
 /**
  * Exactly what a ping would contain right now; also used by the settings view.
- * The username is added only while the counter is enabled and a name was
- * entered, so turning the counter off never sends it.
+ * The display name is local-only and never part of the payload.
  */
 export function telemetryPayload(state: TelemetryState = snapshot()): TelemetryPayload {
-  const payload: TelemetryPayload = {
+  return {
     install: state.install,
     platform: platform(),
     version: __APP_VERSION__,
     locale: locale(),
   };
-  if (state.enabled) {
-    const name = normalizeUsername(usernameSnapshot().name);
-    if (name) payload.username = name;
-  }
-  return payload;
 }
 
 export function setTelemetryEnabled(enabled: boolean): void {
@@ -171,8 +164,6 @@ export function setTelemetryEnabled(enabled: boolean): void {
 
 export function resetInstallId(): void {
   persist({ ...snapshot(), install: newInstallId(), lastPing: null });
-  // A "new install" must not keep sending the old display name either.
-  clearUsernameName();
   emit();
 }
 

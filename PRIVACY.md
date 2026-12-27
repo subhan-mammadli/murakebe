@@ -1,17 +1,21 @@
 # murakebe and your data
 
-murakebe has no account, no feed, no recommendations, and no server that knows
-who you are. Search terms, watched videos, channels, downloads and watch history
-never leave your device: they are stored locally and nowhere else. The only free
-text that can ever leave the app is a display name if you choose to type one on
-first launch.
+murakebe has no account, no feed, no recommendations, and no Murakebe server
+that knows who you are. Search terms, watched videos, channels, downloads,
+notes and watch history are stored only on your device. To do what you ask,
+the app sends your query or link from your connection to the platform you
+chose (YouTube, TikTok or Instagram), as any client must; Murakebe does not
+proxy or keep that activity. The optional display name you can set on first
+launch is stored only on your device and is never sent to any server.
 
 There is one exception, and this document describes it completely.
 
 ## The anonymous usage counter
 
-The app sends **one request per day** so the project can answer two questions:
-how many people use it, and which countries they are in.
+The anonymous usage counter is **off by default on fresh installs** starting
+with version 0.1.9. If you turn it on, the app sends **at most one request per
+day** so the project can answer two questions: how many people use it, and
+which countries they are in.
 
 That request contains exactly this, and nothing else:
 
@@ -19,25 +23,16 @@ That request contains exactly this, and nothing else:
 {
   "install": "4f0f0b0e-6c3a-4f4a-9a63-2b1f0f5f9b3e",
   "platform": "android",
-  "version": "0.1.6",
-  "locale": "tr",
-  "username": "deniz"
+  "version": "0.1.9",
+  "locale": "tr"
 }
 ```
-
-The `username` field is optional: it is omitted entirely when you left the
-name empty or when the counter is off.
 
 - **install** — a random identifier generated on first launch. It is not tied to
   you, your device, or any account.
 - **platform** — `android`, `linux`, `windows`, `macos` or `web`.
 - **version** — the app version, so old versions can be noticed.
 - **locale** — the interface language.
-- **username** — the display name you chose at first launch, only when you
-  entered one and the counter is on. It is stored with the daily row for at
-  most 90 days and shown only in the owner-only counter panel, which is
-  protected by a password and an HttpOnly session cookie (no access token is
-  ever placed in a URL). You can type any nickname or leave it empty.
 
 The server adds one field of its own: the **country** (a two-letter code such as
 `TR`). It is read from Cloudflare's edge, which resolves the connection to a
@@ -46,27 +41,34 @@ read by our code, never stored, never logged, and never written to a database.
 The install identifier is hashed with a secret key before storage, so even a
 full database leak cannot be used to identify a device.
 
+Versions up to and including 0.1.8 had the counter on by default and could
+include an optional display name that the user typed at first launch. Version
+0.1.9 stops sending the display name entirely (it now stays on the device) and
+starts fresh installs with the counter off. Any legacy rows containing a
+display name are deleted with the normal 90-day retention.
+
 ## What is never collected
 
 Search queries, video titles or IDs, channels, playlists, watch history, watch
 positions, downloads, file names, device model, advertising identifiers, e-mail,
-precise or coarse location, and the IP address. The display name is the only
-free-form text the counter can carry, and only because you typed it yourself;
-choose a nickname rather than personal details.
+precise or coarse location, the display name, and the IP address.
 
-## Turning it off
+## Turning it on and off
 
-Settings → Privacy → **Anonymous usage counter** → _Off_. The choice is stored
-on the device, survives updates, and no request is sent again. You can also
-reset the identifier at any time; this also clears the saved display name, so
-future requests look like a brand new install. Settings also shows a live
-preview of the exact payload, including the username only when it would be sent.
+Settings → Privacy → **Anonymous usage counter**. Fresh installs start _Off_.
+When you turn it on, the choice is stored on the device, survives updates, and
+can be turned off again at any time; after that no request is sent. You can
+also reset the identifier at any time so future requests look like a brand new
+install; the local display name is not touched. Settings also shows a live
+preview of the exact payload that would be sent.
 
 ## Retention
 
 Raw daily rows are deleted automatically after 90 days. Only the daily count,
-the country code, the platform, the version, the language and the optional
-display name are kept for that long; nothing older survives.
+the country code, the platform, the version and the language are kept for that
+long; nothing older survives. Legacy rows from versions up to 0.1.8 may also
+contain the optional display name they sent, and are deleted on the same
+schedule.
 
 ## Infrastructure
 

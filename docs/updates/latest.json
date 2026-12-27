@@ -1,28 +1,28 @@
 {
   "schema": 1,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "channel": "stable",
-  "minSupportedVersion": "0.1.6",
-  "publishedAt": "2026-12-26T16:56:47Z",
+  "minSupportedVersion": "0.1.7",
+  "publishedAt": "2026-12-27T14:48:45Z",
   "notes": {
-    "tr": "## Murakebe 0.1.7\n\n### Android\n\n- Arka planda ses (müzik modu), PiP kapatıldığında kesintisiz ses devamı ve uygulamaya dönünce videoyu kaldığı yerden devralma.\n- Tam ekran, güvenli alanlar, açıklama bağlantıları ve uygulama içi tarayıcı.\n- Kendini güncelleyen yt-dlp yedek çıkarım motoru; çıkarım bozulursa yalnızca kimlikle reklamlı oynatıcıya düşer.\n- İlk açılışta bir kez isim sorma; boş bırakılabilir, çocuk sürümünde gizlidir.\n\n### Güncellemeler ve canlı web paketi\n\n- İmzalı `latest.json` güncelleme bildirimi: TR/EN sürüm notları, kararlı/beta kanalı, boyut ve SHA-256 doğrulaması.\n- İmzalı canlı web paketi (`bundle.json` + `bundle.zip`): yeni APK olmadan arayüz düzeltmeleri, sonraki açılışta etkinleşir, hata durumunda APK içindeki arayüze döner.\n- Günlük otomatik kontrol, Ayarlar'dan elle denetim ve tek dokunuşla APK kurulumu.\n\n### Gizlilik\n\n- Telemetri yalnızca açıksa rastgele kurulum kimliği, platform, sürüm, dil, kenar türevi ülke ve girilen ismi gönderir; IP asla saklanmaz.\n- Arama sorguları hiçbir zaman saklanmaz.",
-    "en": "## Murakebe 0.1.7\n\n### Android\n\n- Background audio (music mode), uninterrupted audio handoff when PiP is closed, and restoring and taking back playback when the app is reopened.\n- Fullscreen, safe areas, description links, and the in-app browser.\n- Self-updating yt-dlp fallback engine; extraction failures fall back to the ID-only ads player.\n- One-time first-launch name prompt; empty is allowed and the Kids edition hides it.\n\n### Updates and live web bundle\n\n- Signed `latest.json` update manifest: TR/EN release notes, stable/beta channel, size and SHA-256 verification.\n- Signed live web bundle (`bundle.json` + `bundle.zip`): UI fixes without a new APK, applied on the next launch, falling back to the APK-bundled UI on any error.\n- Daily automatic check, manual check in Settings, and one-tap APK install.\n\n### Privacy\n\n- Telemetry only when enabled: random install id, platform, version, locale, edge-derived country, and the entered name; IP is never stored.\n- Search queries are never retained."
+    "tr": "## Murakebe 0.1.8\n\n### Güncellemeler\n\n- Uygulama içi güncelleme artık anında tepki veriyor: `Başlatılıyor…`, `İndiriliyor…` ve `Doğrulanıyor…` aşamaları, ilerleme çubuğu, indirilen/toplam boyut ve yüzde gösterilir.\n- Başlatma veya indirme başarısız olursa açık bir hata mesajı ve `Tekrar dene` düğmesi görünür; tamamlanınca `Kurulum ekranını yeniden aç` etkinleşir.\n- İndirilen APK önbellekten yeniden kullanılır; boyut ve SHA-256 yeniden doğrulanır.\n- Güncelleme ve canlı web paketi kontrolleri sırasında belirgin yükleme göstergesi gösterilir.\n\n### Oynatıcı\n\n- Merkez oynat/duraklat düğmesi artık her durumda erişilebilir.\n- Oynatırken basılı tut: 2x hız; bırakınca önceki hıza dön.\n- Çift tık/dokunuş: sol yarı 10 saniye geri, sağ yarı 10 saniye ileri.\n\n### Dil ve site\n\n- Yeni kurulumlar varsayılan olarak Türkçe açılır; kayıtlı dil tercihi korunur.\n- Genel site ve gizlilik sayfası NISBET v1.1 ile yenilendi; Murakebe Kids gizlilik açıklaması eklendi.\n\n### Gizlilik\n\n- Telemetri yalnızca açıksa çalışır; otomatik test tarayıcıları ping göndermez.\n- Arama sorguları ve sonuçları hiçbir zaman saklanmaz; IP adresi kaydedilmez.",
+    "en": "## Murakebe 0.1.8\n\n### Updates\n\n- In-app updates now respond immediately: `Starting…`, `Downloading…` and `Verifying…` phases, a progress bar, received/total size and percentage.\n- If starting or downloading fails, a clear error message and `Try again` button appear; when it finishes, `Reopen installer` becomes available.\n- A downloaded APK is reused from cache; size and SHA-256 are verified again before opening the installer.\n- Update and live web-bundle checks show a clear loading indicator while running.\n\n### Player\n\n- The center play/pause button is now available whenever needed.\n- Hold while playing for 2x speed; release to return to the chosen speed.\n- Double-click/tap: left half seeks back 10 seconds, right half seeks forward 10 seconds.\n\n### Language and site\n\n- Fresh installs start in Turkish; a saved language choice still wins.\n- The public site and privacy page were rebuilt in NISBET v1.1, adding the Murakebe Kids privacy disclosure.\n\n### Privacy\n\n- Telemetry only runs when enabled; automated test browsers do not send pings.\n- Search queries and results are never retained; IP addresses are not stored."
   },
   "platforms": {
     "android": {
       "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/murakebe.apk",
-      "size": 61379206,
-      "sha256": "1cc0006f23324534eb23d76db0413c33db9f0e488241ec4c2e169fca6f2a866c"
+      "size": 61381906,
+      "sha256": "d892aec8554762555cf409d891109e6bd02c7e956ee681fe99f30757e6518a55"
     },
     "windows": {
       "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.exe",
-      "size": 166460660,
-      "sha256": "72434ec71b6cdffb8c8c6a9ceb576bf92ee5c378cd4e780dbbf631dae550bff4"
+      "size": 166463132,
+      "sha256": "f1b8f4954fa2518e8b37f9a55c57356f0fbb714c665583aac177f9cb98871a51"
     },
     "linux": {
       "url": "https://github.com/subhan-mammadli/murakebe/releases/latest/download/Murakebe.AppImage",
-      "size": 198463799,
-      "sha256": "4a673858451f6d8897bb4bdd41c2cca1404949d791c7c13df56f0e94dccb21b9"
+      "size": 198467953,
+      "sha256": "64a0fab1336f42ebfc41cbfe0c2af95c1fbb01a86d3675e1d4b28b1c0faa8b01"
     }
   }
 }

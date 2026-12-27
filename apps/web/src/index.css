@@ -2053,6 +2053,77 @@
   }
 }
 
+/* Update check/download feedback: flat NISBET bar, no rounded corners. */
+.update-check-progress {
+  margin-top: 10px;
+  max-width: 22rem;
+}
+
+.update-download-progress {
+  margin-top: 12px;
+}
+
+.update-bundle-progress {
+  margin-top: 10px;
+}
+
+.update-meter {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  background: rgba(139, 155, 180, 0.18);
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: unrelated player/checkbox spans share the tag */
+.update-meter > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--nb-turkuaz);
+  transition: width 180ms var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: unrelated player/checkbox spans share the tag */
+.update-meter--indeterminate > span {
+  width: 36%;
+  animation: update-meter-slide 1.2s var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+}
+
+@keyframes update-meter-slide {
+  from {
+    inset-inline-start: -36%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+.update-progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--nb-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-meter > span {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win */
+    transition: none !important;
+  }
+
+  .update-meter--indeterminate > span {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion shows a still mark */
+    animation: none !important;
+    inset-inline-start: 32%;
+  }
+}
+
 .settings-rows {
   margin-top: 6px;
 }

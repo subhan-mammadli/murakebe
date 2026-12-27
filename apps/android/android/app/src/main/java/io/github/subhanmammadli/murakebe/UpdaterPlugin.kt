@@ -125,47 +125,62 @@ class UpdaterPlugin : Plugin() {
             val target = File(dir, "murakebe-$version.apk")
             val part = File(dir, "murakebe-$version.apk.part")
             try {
-                val request = Request.Builder()
-                    .url(url)
-                    .header("Accept", "application/octet-stream")
-                    .build()
-                val digest = MessageDigest.getInstance("SHA-256")
-                var received = 0L
-                Http.client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw IllegalStateException("HTTP ${response.code}")
-                    }
-                    val body = response.body
-                    val contentLength = body.contentLength()
-                    if (contentLength >= 0 && contentLength != expectedSize) {
-                        throw IllegalStateException("Size mismatch")
-                    }
-                    body.byteStream().use { input ->
-                        part.outputStream().buffered().use { output ->
-                            val buffer = ByteArray(256 * 1024)
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read < 0) break
-                                received += read
-                                if (received > expectedSize) {
-                                    throw IllegalStateException("Size mismatch")
+                // Reopening the installer after a dismissed system dialog or
+                // returning to Settings should not download the APK again.
+                val cached =
+                    target.isFile &&
+                        target.length() == expectedSize &&
+                        sha256Hex(target).equals(sha256, ignoreCase = true)
+                if (cached) {
+                    install(target, version)
+                } else {
+                    target.delete()
+                    val request = Request.Builder()
+                        .url(url)
+                        .header("Accept", "application/octet-stream")
+                        .build()
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var received = 0L
+                    Http.client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            throw IllegalStateException("HTTP ${response.code}")
+                        }
+                        val body = response.body
+                        val contentLength = body.contentLength()
+                        if (contentLength >= 0 && contentLength != expectedSize) {
+                            throw IllegalStateException("Size mismatch")
+                        }
+                        body.byteStream().use { input ->
+                            part.outputStream().buffered().use { output ->
+                                val buffer = ByteArray(256 * 1024)
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read < 0) break
+                                    received += read
+                                    if (received > expectedSize) {
+                                        throw IllegalStateException("Size mismatch")
+                                    }
+                                    digest.update(buffer, 0, read)
+                                    output.write(buffer, 0, read)
+                                    emitProgress(version, received, expectedSize)
                                 }
-                                digest.update(buffer, 0, read)
-                                output.write(buffer, 0, read)
-                                emitProgress(version, received, expectedSize)
                             }
                         }
                     }
+                    if (received != expectedSize) throw IllegalStateException("Size mismatch")
+                    val actual = digest.digest().toHex()
+                    if (!actual.equals(sha256, ignoreCase = true)) {
+                        throw IllegalStateException("SHA-256 mismatch")
+                    }
+                    if (target.exists()) target.delete()
+                    if (!part.renameTo(target)) {
+                        throw IllegalStateException("Could not finalize download")
+                    }
+                    if (target.length() != expectedSize) {
+                        throw IllegalStateException("Size mismatch")
+                    }
+                    install(target, version)
                 }
-                if (received != expectedSize) throw IllegalStateException("Size mismatch")
-                val actual = digest.digest().toHex()
-                if (!actual.equals(sha256, ignoreCase = true)) {
-                    throw IllegalStateException("SHA-256 mismatch")
-                }
-                if (target.exists()) target.delete()
-                if (!part.renameTo(target)) throw IllegalStateException("Could not finalize download")
-                if (target.length() != expectedSize) throw IllegalStateException("Size mismatch")
-                install(target, version)
             } catch (error: Exception) {
                 part.delete()
                 emitProgress(version, -1, 0)

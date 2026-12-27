@@ -1,5 +1,41 @@
 # Handoff — start every new session here
 
+## Responsive update UI + APK cache reuse (2026-12-27)
+
+- The in-app updater no longer looks dead after a tap:
+  - `apps/web/src/lib/update-progress.ts` (tested by
+    `update-progress.test.ts`) is a pure state machine for the Android update
+    download: `idle → starting → downloading → verifying → ready`, with
+    `error` (start/download) releasing the button again. Progress/ready events
+    for another version are ignored and late progress cannot pull a ready
+    download back.
+  - `UpdateRow.tsx` subscribes to both `updateProgress` and `updateReady`
+    (listener failures caught), disables the install button with a spinner
+    and phase label (`Başlatılıyor…`, `İndiriliyor…`, `Doğrulanıyor…`),
+    renders a full-width `role="progressbar"` meter (indeterminate slide while
+    starting/checking, determinate width + percent + `formatBytes` received /
+    total while downloading, 100% during SHA-256 verification), shows a
+    success line with an enabled `Kurulum ekranını yeniden aç` button, and
+    shows a visible alert + `Tekrar dene` on start rejection or native
+    `received = -1`. Button/channel controls are disabled while busy.
+  - Update check and web-bundle check show a `Güncellemeler kontrol
+    ediliyor…` heading, animated indeterminate bar and spinner while in
+    flight (`apps/web/src/index.css`: flat `.update-meter`, no rounded
+    corners, reduced-motion still bar).
+  - Android `UpdaterPlugin.kt` reuses a cached `cacheDir/updates/
+    murakebe-<version>.apk` when its size and SHA-256 already match, so
+    reopening the installer or returning to Settings does not re-download.
+    Cache hit emits `updateReady` directly.
+- TR/EN keys added under `update.*`; no other routes/state/player/filter/
+  telemetry behavior changed.
+- Verified: web typecheck, 61 web tests + 11 script tests, Biome, web build,
+  Kotlin `compileStandardDebugKotlin`/`compileKidsDebugKotlin`, Playwright
+  smoke for web check/bundle spinners and a mocked Android bridge covering
+  start → 17% determinate → failure/retry → 100% verifying → ready → rejected
+  start (retry enabled). Real-device install still needs an Android phone.
+- Next: bump to 0.1.8 and publish signed `docs/updates` + APK/desktop assets
+  so installed apps receive this fix through the updater.
+
 ## Default Turkish + player gestures (2026-12-27)
 
 - Fresh installs now start in Turkish: `DEFAULT_LANGUAGE = 'tr'` in

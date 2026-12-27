@@ -1,5 +1,5 @@
 import type { LocalizedNotes, UpdateChannel } from '@murakebe/shared';
-import { Download, Loader2, RefreshCw } from 'lucide-react';
+import { Check, Download, Loader2, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,9 +11,9 @@ import {
   isNative,
   type NativeWebBundleStatus,
   onUpdateProgress,
+  onUpdateReady,
   openInstallSettings,
   setNativeUpdateChannel,
-  type UpdateProgress,
   webBundleStatus,
 } from '@/lib/native';
 import {
@@ -23,6 +23,17 @@ import {
   setUpdateChannel,
   useUpdateStatus,
 } from '@/lib/update';
+import {
+  applyDownloadProgress,
+  applyDownloadReady,
+  downloadPercent,
+  IDLE_DOWNLOAD,
+  isDownloadBusy,
+  markDownloadFailed,
+  startDownload,
+  type UpdateDownloadState,
+} from '@/lib/update-progress';
+import { formatBytes } from '@/lib/utils';
 
 function pickNotes(notes: LocalizedNotes | null, language: string): string {
   if (!notes) return '';
@@ -30,6 +41,31 @@ function pickNotes(notes: LocalizedNotes | null, language: string): string {
   const primary = turkish ? notes.tr : notes.en;
   const fallback = turkish ? notes.en : notes.tr;
   return (primary.trim() || fallback.trim()).trim();
+}
+
+function ProgressMeter({
+  value,
+  label,
+  valueText,
+}: {
+  value: number | null;
+  label: string;
+  valueText?: string;
+}) {
+  const indeterminate = value == null;
+  return (
+    <div
+      className={`update-meter${indeterminate ? ' update-meter--indeterminate' : ''}`}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={indeterminate ? undefined : value}
+      aria-valuetext={valueText ?? (indeterminate ? label : `${value}%`)}
+    >
+      <span style={indeterminate ? undefined : { width: `${value}%` }} />
+    </div>
+  );
 }
 
 /**
@@ -43,8 +79,7 @@ export function UpdateRow() {
   const native = isNative();
   const [channel, setChannel] = useState<UpdateChannel>(() => getUpdateChannel());
   const [canInstall, setCanInstall] = useState<boolean | null>(null);
-  const [progress, setProgress] = useState<UpdateProgress | null>(null);
-  const [started, setStarted] = useState(false);
+  const [download, setDownload] = useState<UpdateDownloadState>(IDLE_DOWNLOAD);
   const [bundle, setBundle] = useState<NativeWebBundleStatus | null>(null);
   const [bundleChecking, setBundleChecking] = useState(false);
   const [bundleMessage, setBundleMessage] = useState<'updated' | 'upToDate' | 'error' | null>(null);
@@ -72,24 +107,41 @@ export function UpdateRow() {
   useEffect(() => {
     if (!native) return;
     let mounted = true;
-    let handle: { remove: () => Promise<void> } | undefined;
-    void onUpdateProgress((event) => setProgress(event)).then((listener) => {
-      if (mounted) handle = listener;
-      else void listener.remove();
-    });
+    let progressHandle: { remove: () => Promise<void> } | undefined;
+    let readyHandle: { remove: () => Promise<void> } | undefined;
+    void onUpdateProgress((event) => {
+      setDownload((current) => applyDownloadProgress(current, event));
+    })
+      .then((listener) => {
+        if (mounted) progressHandle = listener;
+        else void listener.remove();
+      })
+      .catch(() => undefined);
+    void onUpdateReady((event) => {
+      setDownload((current) => applyDownloadReady(current, event.version));
+    })
+      .then((listener) => {
+        if (mounted) readyHandle = listener;
+        else void listener.remove();
+      })
+      .catch(() => undefined);
     return () => {
       mounted = false;
-      void handle?.remove();
+      void progressHandle?.remove();
+      void readyHandle?.remove();
     };
   }, [native]);
 
+  useEffect(() => {
+    if (status.kind !== 'available') setDownload(IDLE_DOWNLOAD);
+  }, [status.kind]);
+
   const begin = async (url: string, version: string, sha256: string, size: number) => {
-    setStarted(true);
-    setProgress(null);
+    setDownload(startDownload(version));
     try {
       await installUpdate({ url, version, sha256, size });
     } catch {
-      setStarted(false);
+      setDownload((current) => markDownloadFailed(current, version, 'start'));
     }
   };
 
@@ -97,8 +149,8 @@ export function UpdateRow() {
     if (next === channel) return;
     setUpdateChannel(next);
     setChannel(next);
-    setProgress(null);
-    setStarted(false);
+    setDownload(IDLE_DOWNLOAD);
+    setBundleMessage(null);
     if (native) {
       void setNativeUpdateChannel(next)
         .then((value) => setBundle(value))
@@ -123,13 +175,49 @@ export function UpdateRow() {
     }
   };
 
-  const percent =
-    progress && progress.total > 0
-      ? Math.min(100, Math.round((progress.received / progress.total) * 100))
-      : null;
-
   const checking = status.kind === 'checking';
   const notes = status.kind === 'available' ? pickNotes(status.notes, i18n.language) : '';
+  const availableVersion = status.kind === 'available' ? status.version : null;
+  const downloadState =
+    availableVersion !== null && download.version === availableVersion ? download : IDLE_DOWNLOAD;
+  const busy = isDownloadBusy(downloadState);
+  const percent = downloadPercent(downloadState);
+
+  const progressValue =
+    downloadState.phase === 'verifying'
+      ? 100
+      : downloadState.phase === 'downloading'
+        ? percent
+        : null;
+  const progressDetail =
+    downloadState.phase === 'starting'
+      ? t('update.startingDetail')
+      : downloadState.phase === 'verifying'
+        ? t('update.verifyingDetail')
+        : downloadState.total > 0
+          ? t('update.downloaded', {
+              received: formatBytes(downloadState.received),
+              total: formatBytes(downloadState.total),
+            })
+          : t('update.downloading');
+  const installLabel =
+    downloadState.phase === 'starting'
+      ? t('update.starting')
+      : downloadState.phase === 'downloading'
+        ? t('update.downloading')
+        : downloadState.phase === 'verifying'
+          ? t('update.verifying')
+          : downloadState.phase === 'ready'
+            ? t('update.reopenInstaller')
+            : downloadState.phase === 'error'
+              ? t('update.retry')
+              : t('update.install');
+  const downloadError =
+    downloadState.phase === 'error'
+      ? downloadState.error === 'start'
+        ? t('update.startFailed')
+        : t('update.downloadFailed')
+      : null;
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
@@ -144,6 +232,7 @@ export function UpdateRow() {
       >
         <div style={{ minWidth: 0, maxWidth: '36rem' }}>
           <p
+            role={status.kind === 'error' ? 'alert' : 'status'}
             className={status.kind === 'error' ? 'warm-text' : undefined}
             style={{
               margin: 0,
@@ -159,7 +248,9 @@ export function UpdateRow() {
                 ? t('update.current')
                 : status.kind === 'error'
                   ? t('update.error')
-                  : t('update.title')}
+                  : status.kind === 'checking'
+                    ? t('update.checkingTitle')
+                    : t('update.title')}
           </p>
           <p
             style={{
@@ -171,11 +262,17 @@ export function UpdateRow() {
           >
             {native ? t('update.nativeNote') : t('update.desktopNote')}
           </p>
+          {checking ? (
+            <div className="update-check-progress">
+              <ProgressMeter value={null} label={t('update.checkingTitle')} />
+            </div>
+          ) : null}
         </div>
         <button
           type="button"
           onClick={() => void checkForUpdate(true)}
-          disabled={checking}
+          disabled={checking || busy}
+          aria-busy={checking || undefined}
           className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
         >
           <span>
@@ -210,6 +307,7 @@ export function UpdateRow() {
             key={value}
             type="button"
             aria-pressed={channel === value}
+            disabled={checking || busy}
             onClick={() => changeChannel(value)}
             className={`nisbet-btn nisbet-btn--sm ${
               channel === value ? 'nisbet-btn--primary' : 'nisbet-btn--secondary'
@@ -293,14 +391,23 @@ export function UpdateRow() {
               ) : (
                 <button
                   type="button"
-                  disabled={started}
+                  disabled={busy}
+                  aria-busy={busy || undefined}
                   onClick={() =>
                     void begin(status.url, status.version, status.sha256 ?? '', status.size ?? 0)
                   }
                   className="nisbet-btn nisbet-btn--primary nisbet-btn--sm"
                 >
-                  <Download size={13} strokeWidth={2} aria-hidden="true" />
-                  {started ? t('update.downloading') : t('update.install')}
+                  {busy ? (
+                    <Loader2 size={13} strokeWidth={2} aria-hidden="true" className="page-spin" />
+                  ) : downloadState.phase === 'ready' ? (
+                    <Check size={13} strokeWidth={2.2} aria-hidden="true" />
+                  ) : downloadState.phase === 'error' ? (
+                    <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Download size={13} strokeWidth={2} aria-hidden="true" />
+                  )}
+                  {installLabel}
                 </button>
               )
             ) : (
@@ -315,18 +422,36 @@ export function UpdateRow() {
                 {t('update.download')}
               </a>
             )}
-            {progress && progress.received >= 0 ? (
-              <span
-                className="nisbet-mono nisbet-nums"
-                style={{ fontSize: 11, color: 'var(--nb-text-secondary)' }}
-              >
-                {percent != null ? `${percent}%` : t('update.downloading')}
-              </span>
-            ) : null}
           </div>
-          {progress && progress.received < 0 ? (
-            <p role="alert" className="warm-text" style={{ margin: '8px 0 0', fontSize: 11.5 }}>
-              {t('update.downloadFailed')}
+          {busy ? (
+            <div className="update-download-progress">
+              <ProgressMeter
+                value={progressValue}
+                label={t('update.progressLabel')}
+                valueText={progressDetail + (percent != null ? ` · ${percent}%` : '')}
+              />
+              <div className="update-progress-meta">
+                <span>{progressDetail}</span>
+                {percent != null ? (
+                  <span className="nisbet-mono nisbet-nums">{percent}%</span>
+                ) : null}
+              </div>
+            </div>
+          ) : downloadError ? (
+            <p
+              role="alert"
+              className="warm-text"
+              style={{ margin: '8px 0 0', fontSize: 11.5, lineHeight: 1.6 }}
+            >
+              {downloadError}
+            </p>
+          ) : downloadState.phase === 'ready' ? (
+            <p
+              role="status"
+              className="gold-text"
+              style={{ margin: '8px 0 0', fontSize: 11.5, lineHeight: 1.6 }}
+            >
+              {t('update.ready')}
             </p>
           ) : null}
         </Chamfer>
@@ -361,6 +486,7 @@ export function UpdateRow() {
                 {t('update.webBundle')}
               </p>
               <p
+                aria-live="polite"
                 style={{
                   margin: '3px 0 0',
                   fontSize: 11.5,
@@ -390,6 +516,7 @@ export function UpdateRow() {
             <button
               type="button"
               disabled={bundleChecking}
+              aria-busy={bundleChecking || undefined}
               onClick={() => void checkBundle()}
               className="nisbet-btn nisbet-btn--secondary nisbet-btn--sm"
             >
@@ -403,6 +530,11 @@ export function UpdateRow() {
               </span>
             </button>
           </div>
+          {bundleChecking ? (
+            <div className="update-bundle-progress">
+              <ProgressMeter value={null} label={t('update.webBundleChecking')} />
+            </div>
+          ) : null}
         </Chamfer>
       ) : null}
     </div>

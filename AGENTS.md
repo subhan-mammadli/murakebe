@@ -17,7 +17,7 @@ A quiet YouTube client: search, watch, leave.
   (no `google-services.json` → plugin not applied), `minSdk 26`. Manifest
   permissions stay minimal (INTERNET, WAKE_LOCK, media-playback foreground
   service, notifications, installer); do not add GMS/Firebase.
-- **Telemetry:** off by default on fresh installs from 0.1.9. When on, an
+- **Telemetry:** on by default, switchable off in Settings. When on, an
   anonymous install ping only (platform, version, locale, day-derived country
   computed at the edge). The optional display name is local-only and never
   sent. IP is never stored. Blocked keywords (see roadmap) must never enter

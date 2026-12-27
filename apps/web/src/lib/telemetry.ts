@@ -12,9 +12,9 @@ import { readStored } from '@/lib/storage';
  * the request at Cloudflare's edge and never stores the IP address. No search
  * terms, no video ids, no watch history, ever.
  *
- * Fresh installs start with the counter off; it can be switched on in
- * Settings. One request per calendar day (UTC), four seconds at most, and a
- * failure is silent.
+ * The counter is on by default and can be switched off in Settings. One
+ * request per calendar day (UTC), four seconds at most, and a failure is
+ * silent.
  */
 export const TELEMETRY_ENDPOINT = (
   (import.meta.env.VITE_TELEMETRY_ENDPOINT as string | undefined) ??
@@ -61,7 +61,7 @@ function newInstallId(): string {
 }
 
 function fresh(): TelemetryState {
-  return { version: 1, enabled: false, install: newInstallId(), lastPing: null };
+  return { version: 1, enabled: true, install: newInstallId(), lastPing: null };
 }
 
 function read(): TelemetryState {
@@ -77,8 +77,8 @@ function read(): TelemetryState {
     const state = parsed as Partial<TelemetryState>;
     return {
       version: 1,
-      // Fresh installs default to off; an explicit stored choice is respected.
-      enabled: state.enabled === true,
+      // The counter is on by default; only an explicit stored "off" turns it off.
+      enabled: state.enabled !== false,
       install:
         typeof state.install === 'string' && state.install.length >= 16
           ? state.install

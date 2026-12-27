@@ -1024,16 +1024,16 @@
               </p>
               <ul>
                 <li>
-                  <span class="tr">Anonim kullanım sayacı <strong>0.1.9'dan itibaren yeni kurulumlarda kapalıdır</strong>. Açıldığında günde en fazla bir istek: rastgele kurulum kimliği, platform, sürüm ve dil. Görünen ad gönderilmez.</span>
-                  <span class="en">The anonymous usage counter is <strong>off by default on fresh installs from 0.1.9</strong>. When turned on, at most one request per day: a random install id, platform, version and locale. The display name is never sent.</span>
+                  <span class="tr">Anonim kullanım sayacı <strong>varsayılan olarak açıktır</strong>; Ayarlar → Gizlilik'ten kapatılabilir. Günde en fazla bir istek: rastgele kurulum kimliği, platform, sürüm ve dil. Görünen ad gönderilmez.</span>
+                  <span class="en">The anonymous usage counter is <strong>on by default</strong> and can be turned off in Settings → Privacy. At most one request per day: a random install id, platform, version and locale. The display name is never sent.</span>
                 </li>
                 <li>
                   <span class="tr">Ülke bağlantıdan <strong>sunucunun kenarında</strong> çıkarılır; IP adresi hiçbir yere yazılmaz, günlüğe girmez.</span>
                   <span class="en">The country is derived <strong>at the edge</strong>; the IP address is written nowhere and never logged.</span>
                 </li>
                 <li>
-                  <span class="tr">Kurulum kimliği veritabanına yazılmadan önce gizli anahtarla özetlenir; ham kimlik saklanmaz. Ham satırlar 90 gün sonra silinir. 0.1.8 ve öncesi sürümler sayacı varsayılan açık tutar ve isteğe bağlı görünen adı taşıyabilirdi; o satırlar da aynı süreyle silinir.</span>
-                  <span class="en">The install id is hashed with a secret key before storage; the raw id is not stored. Raw rows are deleted after 90 days. Versions up to 0.1.8 had the counter on by default and could include the optional display name; those rows expire on the same schedule.</span>
+                  <span class="tr">Kurulum kimliği veritabanına yazılmadan önce gizli anahtarla özetlenir; ham kimlik saklanmaz. Ham satırlar 90 gün sonra silinir. 0.1.8 ve öncesi sürümler isteğe bağlı görünen adı taşıyabiliyordu; 0.1.9'dan itibaren ad hiç gönderilmez ve o satırlar da aynı süreyle silinir.</span>
+                  <span class="en">The install id is hashed with a secret key before storage; the raw id is not stored. Raw rows are deleted after 90 days. Versions up to 0.1.8 could include the optional display name; from 0.1.9 the name is never sent, and those rows expire on the same schedule.</span>
                 </li>
                 <li>
                   <span class="tr">Ayarlar → Gizlilik'te canlı yük önizlemesi ve açma/kapama anahtarı vardır.</span>

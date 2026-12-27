@@ -334,7 +334,7 @@ export const en = {
     privacySection: 'Privacy',
     telemetryLabel: 'Anonymous usage counter',
     telemetryDescription:
-      'Off by default. When turned on, one request a day carries a random install id, the platform, the app version and the language. The country is derived from the connection at the edge; your IP address is stored nowhere. No searches, no videos, no history; the optional display name stays on this device.',
+      'On by default; you can turn it off here. One request a day carries a random install id, the platform, the app version and the language. The country is derived from the connection at the edge; your IP address is stored nowhere. No searches, no videos, no history; the optional display name stays on this device.',
     telemetryOn: 'On',
     telemetryOff: 'Off',
     telemetryPayload: 'What exactly is sent?',

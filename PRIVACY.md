@@ -12,8 +12,8 @@ There is one exception, and this document describes it completely.
 
 ## The anonymous usage counter
 
-The anonymous usage counter is **off by default on fresh installs** starting
-with version 0.1.9. If you turn it on, the app sends **at most one request per
+The anonymous usage counter is **on by default** and can be switched off at
+any time in Settings. While it is on, the app sends **at most one request per
 day** so the project can answer two questions: how many people use it, and
 which countries they are in.
 
@@ -41,11 +41,10 @@ read by our code, never stored, never logged, and never written to a database.
 The install identifier is hashed with a secret key before storage, so even a
 full database leak cannot be used to identify a device.
 
-Versions up to and including 0.1.8 had the counter on by default and could
-include an optional display name that the user typed at first launch. Version
-0.1.9 stops sending the display name entirely (it now stays on the device) and
-starts fresh installs with the counter off. Any legacy rows containing a
-display name are deleted with the normal 90-day retention.
+Versions up to and including 0.1.8 could include an optional display name that
+the user typed at first launch. Version 0.1.9 stops sending the display name
+entirely (it now stays on the device). Any legacy rows containing a display
+name are deleted with the normal 90-day retention.
 
 ## What is never collected
 
@@ -55,12 +54,12 @@ precise or coarse location, the display name, and the IP address.
 
 ## Turning it on and off
 
-Settings → Privacy → **Anonymous usage counter**. Fresh installs start _Off_.
-When you turn it on, the choice is stored on the device, survives updates, and
-can be turned off again at any time; after that no request is sent. You can
-also reset the identifier at any time so future requests look like a brand new
-install; the local display name is not touched. Settings also shows a live
-preview of the exact payload that would be sent.
+Settings → Privacy → **Anonymous usage counter**. It is on by default; the
+choice is stored on the device, survives updates, and can be changed again at
+any time; while it is off no request is sent. You can also reset the identifier
+at any time so future requests look like a brand new install; the local display
+name is not touched. Settings also shows a live preview of the exact payload
+that would be sent.
 
 ## Retention
 

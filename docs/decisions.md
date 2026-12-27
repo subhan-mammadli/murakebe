@@ -185,9 +185,10 @@
   exits nonzero and optionally alerts a webhook; release publishing is one
   command (`scripts/release.mjs`) and CI order is test → canary → build/sign →
   release.
-- Telemetry defaults off on fresh installs from 0.1.9; the optional display
-  name is local-only and never sent, and resetting the install id leaves it
-  untouched. Legacy stored `enabled: true` choices are still respected.
+- Telemetry stays on by default with an opt-out switch in Settings; a
+  default-off counter is reserved for a future anonymous edition. The optional
+  display name is local-only and never sent, and resetting the install id
+  leaves it untouched. Legacy stored choices are respected.
 - Local API servers log only redacted request URLs (query strings stripped);
   Fastify CORS is limited to explicit loopback dev origins plus
   `MURAKABE_CORS_ORIGINS`; Android manifest disables backups and allows

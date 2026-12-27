@@ -366,15 +366,14 @@ doğrudan seçtiğin platforma (YouTube, TikTok veya Instagram) gider; bir Murak
 vekiline değil. İlk açılışta yazmayı seçtiğin görünen ad cihazda kalır ve hiçbir yere
 gönderilmez.
 
-Tek istisna anonim kullanım sayacıdır: **0.1.9'dan itibaren yeni kurulumlarda
-varsayılan olarak kapalıdır**. Açıldığında **günde en fazla bir istek** gönderir;
+Tek istisna anonim kullanım sayacıdır: **varsayılan olarak açıktır** ve Ayarlar →
+Gizlilik'ten açılıp kapatılabilir. Açıkken **günde en fazla bir istek** gönderir;
 rastgele kurulum kimliği, platform, sürüm ve dil taşır. Ülke Cloudflare'in kenarında
 çözülür ve iki harfli kod olarak saklanır; IP adresi hiç okunmaz, saklanmaz veya
-loglanmaz ve kurulum kimliği veritabanına ulaşmadan önce hash'lenir. Ayarlar →
-Gizlilik'te açma/kapama anahtarı ve tam yükün canlı önizlemesi vardır. Ham kayıtlar 90
-gün sonra silinir. 0.1.8 ve öncesi sürümlerde sayaç varsayılan açıktı ve isteğe bağlı
-görünen adı taşıyabiliyordu; 0.1.9 adı hiç göndermez ve yeni kurulumlarda sayacı
-kapalı başlatır.
+loglanmaz ve kurulum kimliği veritabanına ulaşmadan önce hash'lenir. Ayarlar → Gizlilik
+aynı zamanda tam yükün canlı önizlemesini gösterir. Ham kayıtlar 90 gün sonra silinir.
+0.1.8 ve öncesi sürümler isteğe bağlı görünen adı taşıyabiliyordu; 0.1.9 adı hiç
+göndermez ve eski satırlar aynı 90 günlük saklama süresiyle silinir.
 
 Tam metin, istek gövdesi dahil, [PRIVACY.md](./PRIVACY.md) içinde; worker kaynağı
 [`apps/telemetry`](./apps/telemetry) altında ve uç nokta derleme sırasında

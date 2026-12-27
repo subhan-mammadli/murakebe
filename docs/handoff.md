@@ -2,20 +2,23 @@
 
 ## Honesty + hardening package (unreleased, target 0.1.9) (2026-12-28)
 
-Versions stay at 0.1.8 (not bumped); docs/payload copy says fresh-install
-defaults and display-name handling change starting with 0.1.9.
+Versions stay at 0.1.8 (not bumped); docs/payload copy says display-name
+handling changes starting with 0.1.9. The usage counter stays on by default;
+a default-off counter is reserved for a future anonymous edition (decision on
+2026-12-28).
 
 - Web telemetry/name truth:
-  - `apps/web/src/lib/telemetry.ts`: fresh installs store `enabled: false`
-    (existing explicit `true` is still respected), payload is only
-    `install/platform/version/locale`, no username import or field, and
-    `resetInstallId()` no longer clears the local display name.
+  - `apps/web/src/lib/telemetry.ts`: counter stays on by default (fresh
+    installs store `enabled: true`; only an explicit stored `false` turns it
+    off), payload is only `install/platform/version/locale`, no username
+    import or field, and `resetInstallId()` no longer clears the local display
+    name.
   - `username.ts` stays local-only (unused `clearUsernameName` removed);
     `UsernameOnboarding.tsx` always offers a clear `Not now / Şimdi değil`
     path (empty field shows it as the primary button); `App.tsx` sends the
     ping on mount without waiting for onboarding and never in Kids.
   - TR/EN onboarding and telemetry copy updated (optional local display name,
-    off-by-default counter, payload note, reset note); unused
+    on-by-default counter, payload note, reset note); unused
     `onboarding.continue` removed.
 - Android hardening:
   - `AndroidManifest.xml`: `allowBackup="false"`,
@@ -46,9 +49,10 @@ defaults and display-name handling change starting with 0.1.9.
 - Docs/site truth + screenshots:
   - `PRIVACY.md` and `docs/privacy.html` rewritten to match reality: queries
     and links go from the device directly to YouTube/TikTok/Instagram (not a
-    Murakebe proxy), display name is local-only and never sent, counter is off
-    by default on fresh installs from 0.1.9, payload example has no username,
-    legacy 0.1.8 note + 90-day retention; privacy page eyebrow version removed.
+    Murakebe proxy), display name is local-only and never sent, counter is on
+    by default with a Settings off switch (default-off reserved for a future
+    anonymous edition), payload example has no username, legacy 0.1.8 note +
+    90-day retention; privacy page eyebrow version removed.
   - `README.md`, `README.tr.md`, `docs/index.html`: Kids described as a
     blocklist-only edition in preparation (no themes, no allowlist yet); themes
     corrected to two (Mürekkep/Aharî, no gallery or JSON packages); privacy
@@ -73,10 +77,12 @@ defaults and display-name handling change starting with 0.1.9.
     `Access-Control-Allow-Origin`; loopback dev origin gets it with filter
     headers; request logs show `/api/search` and `/api/nope` with zero query
     strings (`topsecret123`/`q=` absent).
-  - Fresh-profile headless browser check: `murakebe-telemetry.enabled` false,
-    language `tr`, onboarding dialog offers `Şimdi değil`; after saving local
-    name `Deniz`, telemetry payload keys are `install,platform,version,locale`
-    and do not contain the name.
+  - Fresh-profile headless browser check (telemetry fetch intercepted): fresh
+    install stores `enabled: true` and sends one ping with payload keys
+    `install,platform,version,locale`; language `tr`; onboarding dialog offers
+    `Şimdi değil`; after saving local name `Deniz`, payload still has only
+    those keys and no name; switching the counter off stores `enabled: false`,
+    and after reload no ping is sent.
 - Still pending/blockers: no Android device attached (real-device check of
   manifest/network behavior pending); owner-only items unchanged (back up
   `~/.android-keys/murakebe-update.ed25519`, set `CANARY_WEBHOOK_URL`, push

@@ -333,7 +333,7 @@ export const tr = {
     privacySection: 'Gizlilik',
     telemetryLabel: 'Anonim kullanım sayacı',
     telemetryDescription:
-      'Varsayılan olarak kapalıdır. Açıldığında günde tek istek: rastgele kurulum kimliği, platform, uygulama sürümü ve dil. Ülke bağlantıdan kenarda çıkarılır; IP adresiniz hiçbir yerde saklanmaz. Arama, video ve geçmiş gönderilmez; isteğe bağlı görünen ad yalnızca bu cihazda kalır.',
+      'Varsayılan olarak açıktır; buradan kapatabilirsiniz. Günde tek istek: rastgele kurulum kimliği, platform, uygulama sürümü ve dil. Ülke bağlantıdan kenarda çıkarılır; IP adresiniz hiçbir yerde saklanmaz. Arama, video ve geçmiş gönderilmez; isteğe bağlı görünen ad yalnızca bu cihazda kalır.',
     telemetryOn: 'Açık',
     telemetryOff: 'Kapalı',
     telemetryPayload: 'Tam olarak ne gönderiliyor?',

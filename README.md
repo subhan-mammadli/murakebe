@@ -381,16 +381,15 @@ from your connection directly to the platform you chose (YouTube, TikTok or
 Instagram), not to a Murakebe proxy. The optional display name you can set on
 first launch stays on the device and is never sent anywhere.
 
-The one exception is the anonymous usage counter: **off by default on fresh
-installs from 0.1.9**. When switched on, it sends **at most one request per
-day** carrying a random install id, the platform, the version and the
-language. The country is resolved at Cloudflare's edge and stored as a
+The one exception is the anonymous usage counter: **on by default**, with an
+on/off switch in Settings → Privacy. While enabled, it sends **at most one
+request per day** carrying a random install id, the platform, the version and
+the language. The country is resolved at Cloudflare's edge and stored as a
 two-letter code; the IP address is never read, stored or logged, and the
-install id is hashed before it reaches the database. It has an on/off switch in
-Settings → Privacy, next to a live preview of the exact payload. Raw rows are
-deleted after 90 days. Versions up to 0.1.8 had it on by default and could
-include the optional display name; 0.1.9 stops sending the name and starts
-fresh installs with the counter off.
+install id is hashed before it reaches the database. Settings also shows a live
+preview of the exact payload. Raw rows are deleted after 90 days. Versions up
+to 0.1.8 could include the optional display name; 0.1.9 stops sending the name
+entirely, and legacy rows expire within the same 90-day retention.
 
 The full text, including the exact request body, is in [PRIVACY.md](./PRIVACY.md),
 the worker source is in [`apps/telemetry`](./apps/telemetry), and the endpoint

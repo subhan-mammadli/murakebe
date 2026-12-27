@@ -6,7 +6,7 @@
     <title>murakebe — gizlilik</title>
     <meta
       name="description"
-      content="murakebe gizlilik bildirimi: varsayılan kapalı anonim sayaç, IP adresi toplanmaz, ülke kenarda çıkarılır."
+      content="murakebe gizlilik bildirimi: varsayılan açık ve kapatılabilir anonim sayaç, IP adresi toplanmaz, ülke kenarda çıkarılır."
     />
     <meta name="theme-color" content="#090E17" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -93,15 +93,15 @@
           <p>
             <span class="tr">
               Uygulama <strong>günde en fazla bir istek</strong> gönderir; amaç yalnızca iki soruyu
-              yanıtlamak: kaç kişi kullanıyor ve hangi ülkelerde. Sayaç yeni kurulumlarda
-              <strong>0.1.9 sürümünden itibaren varsayılan olarak kapalıdır</strong>; açmadıkça
-              hiçbir istek gönderilmez. Açtığında isteğin tamamı şudur:
+              yanıtlamak: kaç kişi kullanıyor ve hangi ülkelerde. Sayaç <strong>varsayılan olarak
+              açıktır</strong> ve Ayarlar'dan istediğin an kapatılabilir. Açıkken isteğin tamamı
+              şudur:
             </span>
             <span class="en">
               The app sends <strong>at most one request per day</strong>, only to answer two
               questions: how many people use it, and in which countries. The counter is
-              <strong>off by default on fresh installs starting with version 0.1.9</strong>; no
-              request is sent unless you turn it on. When you do, the request is exactly this:
+              <strong>on by default</strong> and can be switched off in Settings at any time. While
+              it is on, the request is exactly this:
             </span>
           </p>
 
@@ -137,17 +137,15 @@
 
           <p>
             <span class="tr">
-              0.1.8 ve öncesi sürümlerde sayaç varsayılan açıktı ve ilk açılışta girilen isteğe bağlı
-              görünen adı taşıyabiliyordu. 0.1.9 görünen adı hiç göndermez (ad artık yalnızca
-              cihazda kalır) ve yeni kurulumlarda sayacı kapalı başlatır. Görünen ad içeren eski
-              satırlar normal 90 günlük saklama süresiyle silinir.
+              0.1.8 ve öncesi sürümler ilk açılışta girilen isteğe bağlı görünen adı
+              taşıyabiliyordu. 0.1.9 görünen adı hiç göndermez (ad artık yalnızca cihazda kalır).
+              Görünen ad içeren eski satırlar normal 90 günlük saklama süresiyle silinir.
             </span>
             <span class="en">
-              Versions up to and including 0.1.8 had the counter on by default and could include an
-              optional display name typed at first launch. Version 0.1.9 stops sending the display
-              name entirely (it now stays on the device) and starts fresh installs with the counter
-              off. Any legacy rows containing a display name are deleted with the normal 90-day
-              retention.
+              Versions up to and including 0.1.8 could include an optional display name typed at
+              first launch. Version 0.1.9 stops sending the display name entirely (it now stays on
+              the device). Any legacy rows containing a display name are deleted with the normal
+              90-day retention.
             </span>
           </p>
 
@@ -191,18 +189,20 @@
           </h2>
           <p>
             <span class="tr">
-              Ayarlar → Gizlilik → <strong>Anonim kullanım sayacı</strong>. Yeni kurulumlar
-              <em>Kapalı</em> başlar; açarsan seçim cihazda saklanır, güncellemelerden sonra da
-              geçerli olur ve istediğin an kapatabilirsin. İstediğin an kimliği de sıfırlayabilirsin;
-              bu işlem sonraki istekleri yepyeni bir kurulum gibi gösterir, cihazdaki görünen ada
-              dokunulmaz. Ayarlar ayrıca gönderilecek tam yükün canlı önizlemesini gösterir.
+              Ayarlar → Gizlilik → <strong>Anonim kullanım sayacı</strong>. Varsayılan olarak
+              açıktır; kapatırsan seçim cihazda saklanır, güncellemelerden sonra da geçerli olur ve
+              bir daha istek gönderilmez. İstediğin an yeniden açabilirsin. İstediğin an kimliği de
+              sıfırlayabilirsin; bu işlem sonraki istekleri yepyeni bir kurulum gibi gösterir,
+              cihazdaki görünen ada dokunulmaz. Ayarlar ayrıca gönderilecek tam yükün canlı
+              önizlemesini gösterir.
             </span>
             <span class="en">
-              Settings → Privacy → <strong>Anonymous usage counter</strong>. Fresh installs start
-              <em>Off</em>; if you turn it on, the choice is stored on the device, survives updates
-              and can be switched off again at any time. You can also reset the identifier at any
-              time so future requests look like a brand new install; the local display name is not
-              touched. Settings also shows a live preview of the exact payload that would be sent.
+              Settings → Privacy → <strong>Anonymous usage counter</strong>. It is on by default;
+              if you turn it off, the choice is stored on the device, survives updates and no
+              request is sent after that. You can turn it back on at any time. You can also reset
+              the identifier at any time so future requests look like a brand new install; the
+              local display name is not touched. Settings also shows a live preview of the exact
+              payload that would be sent.
             </span>
           </p>
 
@@ -297,11 +297,11 @@
           <div class="note">
             <span class="tr">
               Bu sayfa <code>PRIVACY.md</code> dosyasının çevirisidir; ikisi aynı metni anlatır.
-              Sayaç yeni kurulumlarda kapalı başlar ve tek tıkla açılıp kapatılabilir.
+              Sayaç varsayılan olarak açıktır ve Ayarlar'da tek tıkla kapatılabilir.
             </span>
             <span class="en">
               This page mirrors <code>PRIVACY.md</code>; both describe the same thing. The counter
-              is off by default on fresh installs and can be switched on or off with one tap.
+              is on by default and can be switched off in Settings with one tap.
             </span>
           </div>
 

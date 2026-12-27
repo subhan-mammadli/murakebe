@@ -20,20 +20,13 @@ const resources = {
   tr: { translation: tr },
 } as const;
 
-/** Stored choice first, then the browser's preference, then English. */
+/** Stored choice first; a fresh install always starts in Turkish. */
 export function detectLanguage(): LanguageCode {
   try {
     const stored = readStored(LANGUAGE_STORAGE_KEY);
     if (stored && normalizeLanguage(stored)) return normalizeLanguage(stored) as LanguageCode;
   } catch {
     // Storage can be unavailable; detection simply falls through.
-  }
-
-  if (typeof navigator !== 'undefined') {
-    for (const tag of navigator.languages ?? [navigator.language]) {
-      const match = normalizeLanguage(tag);
-      if (match) return match;
-    }
   }
 
   return DEFAULT_LANGUAGE;

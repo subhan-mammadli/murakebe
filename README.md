@@ -248,8 +248,9 @@ every other locale is typed against it, so a missing key fails
    `LANGUAGE_CODES` in `packages/shared/src/index.ts` so the server can fetch
    YouTube metadata in that language.
 
-The registry carries `dir` and a font token, so a right-to-left language can
-be added without touching layout code.
+Fresh installs start in Turkish; the language switcher stores the user's
+choice on the device. The registry carries `dir` and a font token, so a
+right-to-left language can be added without touching layout code.
 
 ## Requirements
 

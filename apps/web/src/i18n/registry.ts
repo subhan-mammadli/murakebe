@@ -26,7 +26,7 @@ export type LanguageCode = keyof typeof LOCALES;
 export type TextDirection = (typeof LOCALES)[LanguageCode]['dir'];
 
 export const LANGUAGE_CODES = Object.keys(LOCALES) as LanguageCode[];
-export const DEFAULT_LANGUAGE: LanguageCode = 'en';
+export const DEFAULT_LANGUAGE: LanguageCode = 'tr';
 
 export function isLanguageCode(value: unknown): value is LanguageCode {
   return typeof value === 'string' && value in LOCALES;

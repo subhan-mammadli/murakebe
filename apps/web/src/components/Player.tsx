@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  FastForward,
   Gauge,
   Maximize,
   Minimize,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
@@ -46,6 +48,18 @@ import {
   setNativePlaybackState,
   takeoverNativePlayback,
 } from '@/lib/native';
+import {
+  clampSeekTarget,
+  doubleTapWindowFor,
+  HOLD_DELAY_MS,
+  HOLD_MOVE_TOLERANCE_PX,
+  HOLD_SPEED,
+  isDoubleTap,
+  playbackRateFor,
+  SEEK_STEP_SECONDS,
+  seekDirectionFromX,
+  type TapRecord,
+} from '@/lib/player-gestures';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { cn, formatClock, isEditableTarget } from '@/lib/utils';
 
@@ -98,6 +112,13 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
   const settingsMenuRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | null>(null);
   const clickTimer = useRef<number | null>(null);
+  const holdTimer = useRef<number | null>(null);
+  const seekFeedbackTimer = useRef<number | null>(null);
+  const holdPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const holdActiveRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const lastClickRef = useRef<TapRecord | null>(null);
+  const seekFeedbackKeyRef = useRef(0);
   const seekBarRef = useRef<HTMLDivElement>(null);
   const settingsListRef = useRef<HTMLDivElement>(null);
   const gearRef = useRef<HTMLButtonElement>(null);
@@ -128,6 +149,8 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsView, setSettingsView] = useState<SettingsView>('main');
   const [speed, setSpeed] = useState(1);
+  const [boosting, setBoosting] = useState(false);
+  const [seekFeedback, setSeekFeedback] = useState<{ delta: number; key: number } | null>(null);
   const [seekHover, setSeekHover] = useState<number | null>(null);
   const [pipActive, setPipActive] = useState(false);
   const [subtitle, setSubtitle] = useState<string | null>(null);
@@ -136,6 +159,9 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
   const subtitles = stream.subtitles ?? [];
 
   controlsVisibleRef.current = controlsVisible;
+
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
 
   const defaultQualityRef = useRef(settings.defaultQuality);
   defaultQualityRef.current = settings.defaultQuality;
@@ -208,6 +234,22 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       }, HIDE_DELAY_MS);
     }
   }, [clearHideTimer]);
+
+  /** End a held 2x boost and restore the chosen playback speed. */
+  const stopHoldSpeed = useCallback((suppressClick = false) => {
+    if (holdTimer.current != null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    holdPointerRef.current = null;
+    if (holdActiveRef.current) {
+      holdActiveRef.current = false;
+      const element = videoRef.current;
+      if (element) element.playbackRate = speedRef.current;
+      setBoosting(false);
+      if (suppressClick) suppressClickRef.current = true;
+    }
+  }, []);
 
   // A new stream starts from the preferred quality, when that height exists.
   // biome-ignore lint/correctness/useExhaustiveDependencies: stream identity marks a new video
@@ -537,6 +579,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       revealControls();
     };
     const onPause = () => {
+      stopHoldSpeed();
       setPlaying(false);
       setControlsVisible(true);
       clearHideTimer();
@@ -563,6 +606,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       applyResume();
     };
     const onEnded = () => {
+      stopHoldSpeed();
       setEnded(true);
       setPlaying(false);
       setControlsVisible(true);
@@ -614,7 +658,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
       element.removeEventListener('volumechange', onVolume);
       element.removeEventListener('error', onError);
     };
-  }, [clearHideTimer, revealControls, stream.mode, t, video.id]);
+  }, [clearHideTimer, revealControls, stopHoldSpeed, stream.mode, t, video.id]);
 
   // Native audio can outlive the PiP task. When the app reopens on this video,
   // wait until the media element can play, then take the stream back from the
@@ -754,7 +798,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
 
   useEffect(() => {
     const element = videoRef.current;
-    if (element) element.playbackRate = speed;
+    if (element) element.playbackRate = playbackRateFor(speed, holdActiveRef.current);
   }, [speed]);
 
   useEffect(() => {
@@ -794,6 +838,10 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
     return () => {
       clearHideTimer();
       if (clickTimer.current != null) window.clearTimeout(clickTimer.current);
+      if (holdTimer.current != null) window.clearTimeout(holdTimer.current);
+      if (seekFeedbackTimer.current != null) {
+        window.clearTimeout(seekFeedbackTimer.current);
+      }
     };
   }, [clearHideTimer]);
 
@@ -1006,21 +1054,109 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
     }
   }, [clearHideTimer]);
 
-  const onSurfaceClick = () => {
-    if (lastPointerTypeRef.current !== 'mouse') {
-      toggleControls();
+  const seekBy = useCallback((delta: number) => {
+    const element = videoRef.current;
+    if (!element) return;
+    const total =
+      Number.isFinite(element.duration) && element.duration > 0
+        ? element.duration
+        : durationRef.current;
+    if (!Number.isFinite(total) || total <= 0) return;
+    const next = clampSeekTarget(element.currentTime, delta, total);
+    element.currentTime = next;
+    setCurrent(next);
+  }, []);
+
+  const showSeekFeedback = useCallback((delta: number) => {
+    if (seekFeedbackTimer.current != null) {
+      window.clearTimeout(seekFeedbackTimer.current);
+    }
+    seekFeedbackKeyRef.current += 1;
+    setSeekFeedback({ delta, key: seekFeedbackKeyRef.current });
+    seekFeedbackTimer.current = window.setTimeout(() => {
+      seekFeedbackTimer.current = null;
+      setSeekFeedback(null);
+    }, 700);
+  }, []);
+
+  const startSurfaceHold = (event: ReactPointerEvent<HTMLVideoElement>) => {
+    if (event.isPrimary === false) return;
+    lastPointerTypeRef.current = event.pointerType || 'mouse';
+    suppressClickRef.current = false;
+    if (holdTimer.current != null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    holdPointerRef.current = null;
+    const element = videoRef.current;
+    if (!element || element.paused || element.ended || waiting || error) return;
+    holdPointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = null;
+      const current = videoRef.current;
+      if (!current || current.paused || current.ended) return;
+      if (clickTimer.current != null) {
+        window.clearTimeout(clickTimer.current);
+        clickTimer.current = null;
+      }
+      lastClickRef.current = null;
+      holdActiveRef.current = true;
+      suppressClickRef.current = true;
+      setBoosting(true);
+      current.playbackRate = playbackRateFor(speedRef.current, true);
+    }, HOLD_DELAY_MS);
+  };
+
+  const moveSurfaceHold = (event: ReactPointerEvent<HTMLVideoElement>) => {
+    if (event.isPrimary === false) return;
+    const hold = holdPointerRef.current;
+    if (!hold || hold.id !== event.pointerId || holdActiveRef.current) return;
+    const distance = Math.hypot(event.clientX - hold.x, event.clientY - hold.y);
+    if (distance > HOLD_MOVE_TOLERANCE_PX) {
+      if (holdTimer.current != null) {
+        window.clearTimeout(holdTimer.current);
+        holdTimer.current = null;
+      }
+      holdPointerRef.current = null;
+    }
+  };
+
+  const endSurfaceHold = (event: ReactPointerEvent<HTMLVideoElement>) => {
+    if (event.isPrimary === false) return;
+    stopHoldSpeed(true);
+  };
+
+  const onSurfaceClick = (event: ReactMouseEvent<HTMLVideoElement>) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      lastClickRef.current = null;
       return;
     }
-    // Mouse: single click toggles play after the double-click window.
-    if (clickTimer.current != null) {
-      window.clearTimeout(clickTimer.current);
-      clickTimer.current = null;
+    if (holdActiveRef.current) return;
+    const pointerType = lastPointerTypeRef.current || 'mouse';
+    const now = Date.now();
+    if (isDoubleTap(lastClickRef.current, now, pointerType)) {
+      if (clickTimer.current != null) {
+        window.clearTimeout(clickTimer.current);
+        clickTimer.current = null;
+      }
+      lastClickRef.current = null;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const direction = seekDirectionFromX(event.clientX, rect.left, rect.width);
+      const delta = direction * SEEK_STEP_SECONDS;
+      seekBy(delta);
+      showSeekFeedback(delta);
       return;
     }
+    lastClickRef.current = { time: now, pointerType };
+    if (clickTimer.current != null) window.clearTimeout(clickTimer.current);
+    // Wait briefly to tell a single click/tap from a double click/tap.
     clickTimer.current = window.setTimeout(() => {
       clickTimer.current = null;
-      togglePlay();
-    }, 180);
+      lastClickRef.current = null;
+      if (pointerType === 'mouse') togglePlay();
+      else toggleControls();
+    }, doubleTapWindowFor(pointerType));
   };
 
   const volumeLabel = useMemo(() => {
@@ -1061,14 +1197,6 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
     return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
   };
 
-  const seekBy = useCallback((delta: number) => {
-    const element = videoRef.current;
-    if (!element || !Number.isFinite(element.duration) || element.duration <= 0) return;
-    const next = Math.min(Math.max(element.currentTime + delta, 0), element.duration);
-    element.currentTime = next;
-    setCurrent(next);
-  }, []);
-
   const closeSettings = useCallback((restoreFocus = false) => {
     setSettingsOpen(false);
     setSettingsView('main');
@@ -1089,7 +1217,7 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
   const changeSpeed = (value: number) => {
     setSpeed(value);
     const element = videoRef.current;
-    if (element) element.playbackRate = value;
+    if (element) element.playbackRate = playbackRateFor(value, holdActiveRef.current);
     setSettingsView('main');
   };
 
@@ -1231,18 +1359,14 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
         preload="metadata"
         aria-label={video.title}
         className="h-full w-full bg-black object-contain"
-        onPointerDown={(event) => {
-          lastPointerTypeRef.current = event.pointerType || 'mouse';
-        }}
+        onPointerDown={startSurfaceHold}
+        onPointerMove={moveSurfaceHold}
+        onPointerUp={endSurfaceHold}
+        onPointerCancel={endSurfaceHold}
+        onPointerLeave={() => stopHoldSpeed(true)}
         onClick={onSurfaceClick}
-        onDoubleClick={(event) => {
-          event.preventDefault();
-          if (clickTimer.current != null) {
-            window.clearTimeout(clickTimer.current);
-            clickTimer.current = null;
-          }
-          void toggleFullscreen();
-        }}
+        onDoubleClick={(event) => event.preventDefault()}
+        onContextMenu={(event) => event.preventDefault()}
       >
         {activeSubtitle ? (
           <track
@@ -1268,25 +1392,78 @@ export function Player({ video, stream, onAudioSelect, seekRequest }: PlayerProp
         </div>
       ) : null}
 
-      {!inPip && !playing && !waiting && !error ? (
+      {!inPip && !waiting && !error && !settingsOpen && (!playing || controlsVisible) ? (
         <button
           type="button"
-          onClick={togglePlay}
-          aria-label={playLabel}
-          className="player-play group/play absolute left-1/2 top-1/2 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center transition-colors duration-[var(--nb-dur-instant,120ms)]"
-          style={{ width: 76, height: 76 }}
+          onClick={(event) => {
+            event.stopPropagation();
+            togglePlay();
+            revealControls();
+          }}
+          onPointerEnter={(event) => {
+            if (event.pointerType !== 'mouse') return;
+            overControlsRef.current = true;
+            clearHideTimer();
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== 'mouse') return;
+            overControlsRef.current = false;
+            revealControls();
+          }}
+          aria-label={playing ? t('player.pause') : playLabel}
+          className="player-play player-center-btn group/play z-30 grid place-items-center transition-colors duration-[var(--nb-dur-instant,120ms)]"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-            style={{ marginInlineStart: 3 }}
-          >
-            <path d="M8 5v14l11-7z" />
-          </svg>
+          {playing ? (
+            <Pause size={30} fill="currentColor" aria-hidden="true" />
+          ) : (
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+              style={{ marginInlineStart: 3 }}
+            >
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          )}
         </button>
+      ) : null}
+
+      {!inPip && seekFeedback ? (
+        <div
+          key={seekFeedback.key}
+          role="status"
+          aria-live="polite"
+          className={cn(
+            'player-seek-feedback pointer-events-none absolute inset-y-0 z-10 flex w-1/2 items-center justify-center',
+            seekFeedback.delta < 0 ? 'left-0' : 'right-0',
+          )}
+        >
+          <span className="player-seek-feedback-pill player-ctl flex items-center gap-2 bg-black/70 px-3.5 py-2 text-[13px] font-medium text-white backdrop-blur">
+            {seekFeedback.delta < 0 ? (
+              <RotateCcw size={17} aria-hidden="true" />
+            ) : (
+              <RotateCw size={17} aria-hidden="true" />
+            )}
+            <span className="tabular-nums">
+              {seekFeedback.delta < 0
+                ? t('player.seekBack', { seconds: Math.abs(seekFeedback.delta) })
+                : t('player.seekForward', { seconds: Math.abs(seekFeedback.delta) })}
+            </span>
+          </span>
+        </div>
+      ) : null}
+
+      {!inPip && boosting ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="player-hold-badge player-ctl pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1.5 bg-black/75 px-3 py-1.5 text-[12px] font-semibold tabular-nums tracking-wide text-white backdrop-blur sm:top-4"
+        >
+          <FastForward size={14} fill="currentColor" aria-hidden="true" />
+          {t('player.holdSpeed', { rate: HOLD_SPEED })}
+        </div>
       ) : null}
 
       {!inPip && showResume && !error ? (

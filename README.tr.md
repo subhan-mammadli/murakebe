@@ -237,6 +237,7 @@ göre tiplenir, eksik anahtar `pnpm typecheck`'i düşürür. Dil eklemek iki ad
    `packages/shared/src/index.ts` içindeki `LANGUAGE_CODES` listesine ekle; böylece
    sunucu YouTube bilgilerini o dilde çekebilir.
 
+Yeni kurulumlar Türkçe başlar; dil seçici kullanıcının seçimini cihazda saklar.
 Registry `dir` ve font taşıdığı için sağdan sola bir dil düzen koduna dokunmadan
 eklenebilir.
 

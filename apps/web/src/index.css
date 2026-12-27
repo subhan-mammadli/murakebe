@@ -469,6 +469,15 @@
   color: #8b9bb4;
 }
 
+.player-center-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  transform: translate(-50%, -50%);
+}
+
 .player-play {
   border-radius: 0;
   clip-path: polygon(
@@ -499,6 +508,31 @@
   outline: none;
   box-shadow: inset 0 0 0 3px #14b8a6;
   background: rgba(9, 14, 23, 0.9);
+}
+
+/* On a narrow portrait player the bottom bar takes half the height; lift the
+   centre button slightly so it sits clear of the seek line. */
+@media (max-width: 480px) {
+  .player-center-btn {
+    top: 38%;
+    width: 60px;
+    height: 60px;
+  }
+}
+
+.player-seek-feedback-pill {
+  animation: player-feedback-in 180ms var(--nb-ease-kamish, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes player-feedback-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .player-knob {
@@ -2785,6 +2819,27 @@ body {
 /* --------------------------------------------------------------------------
    Player frame, fullscreen, PiP and touch controls (0.1.7)
    -------------------------------------------------------------------------- */
+.murakebe-player video {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The gradient above the bottom bar is decoration only: it must not swallow
+   taps meant for the video or the centre play button. Hidden chrome disables
+   its children too. */
+.player-chrome {
+  pointer-events: none;
+}
+
+.player-chrome > * {
+  pointer-events: auto;
+}
+
+.player-chrome.pointer-events-none > * {
+  pointer-events: none;
+}
+
 .murakebe-player {
   padding: 1px;
   background: var(--nb-hairline);

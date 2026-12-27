@@ -1,5 +1,31 @@
 # Handoff — start every new session here
 
+## Default Turkish + player gestures (2026-12-27)
+
+- Fresh installs now start in Turkish: `DEFAULT_LANGUAGE = 'tr'` in
+  `apps/web/src/i18n/registry.ts`, browser-locale sniffing removed from
+  `detectLanguage()` (a stored choice still wins), `apps/web/index.html` uses
+  `lang="tr"`, and the API client starts at `tr` before i18n applies. README
+  (EN/TR) notes the default; public site switcher is unchanged.
+- Player additions (`apps/web/src/components/Player.tsx`,
+  `apps/web/src/lib/player-gestures.ts`):
+  - Center play/pause button is available whenever paused or chrome is
+    visible (previously paused-only and buried under mobile chrome). Chrome
+    gradient no longer intercepts taps; on narrow portrait players the button
+    is 60px at 38% top so it clears the seek line.
+  - Long-press (420 ms, 12 px tolerance) on a playing picture holds 2x with a
+    `2x hız` badge; release/cancel/pause restores the chosen speed and suppresses
+    the trailing click.
+  - Double-click/tap left half seeks −10s, right half +10s with feedback
+    (mouse 250 ms window, touch/pen 320 ms). Double-click no longer toggles
+    fullscreen; the button and `F` key still do.
+  - Touch single tap still toggles chrome; mouse single click still toggles
+    play/pause after the double-click window.
+- Tests: `player-gestures.test.ts` and `i18n/registry.test.ts` added; web suite
+  53 pass, typecheck + build pass. Playwright desktop and touch smoke checks
+  verified Turkish default on an `en-US` browser, center play/pause, ±10s
+  double-click/tap, long-press 2x and restore.
+
 ## Telemetry stats cleaned + test pollution guard (2026-12-27)
 
 - The owner panel numbers (93 install IDs / 118 rows) were not an aggregation

@@ -1,11 +1,33 @@
 # Handoff — start every new session here
 
-## Honesty + hardening package (unreleased, target 0.1.9) (2026-12-28)
+## 0.1.9 released — honesty + hardening package (2026-12-28)
 
-Versions stay at 0.1.8 (not bumped); docs/payload copy says display-name
-handling changes starting with 0.1.9. The usage counter stays on by default;
-a default-off counter is reserved for a future anonymous edition (decision on
-2026-12-28).
+- `node scripts/release.mjs --version 0.1.9 --publish --desktop --tag`
+  completed (with `/tmp/opencode/bin/pnpm` wrapper on `PATH`): all
+  package/server/Android versions 0.1.9, Android versionCode 10,
+  `bundleVersion` 3 (`minAppVersion` 0.1.9, `minSupportedVersion` 0.1.8),
+  tag `v0.1.9` at `5f4f85d`. Checks (typecheck, all tests, web build, smoke,
+  canary) passed.
+- Artifacts in `release-artifacts/`: signed `murakebe.apk` (61,383,766 B,
+  sha256 `f2bdec42…d20df17f`, APK v2 signature valid, embedded
+  `bundle-version.json` = 3), `Murakebe.AppImage` (198,467,995 B, sha256
+  `f91028cb…0fa42a6`), `Murakebe.deb` (167,794,360 B, sha256 `31d90eb3…12b5b1c2`),
+  `Murakebe.exe` (166,462,753 B, sha256 `dad34383…9274a2b6`),
+  `SHA256SUMS.txt` (sha256 `706be90c…71060b1`).
+- Signed `docs/updates/{latest.json,latest.json.sig,bundle.json,bundle.json.sig,bundle.zip}`
+  written; `publish-update.mjs verify docs/updates` passes and `unzip -t` is
+  clean.
+- Pushed `main` + tag `v0.1.9` explicitly, published GitHub release `v0.1.9`
+  (`https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.9`) with the
+  five permanent assets; GitHub digests match local SHA-256 values. Verified
+  live: all five `docs/updates/` URLs byte-identical,
+  `releases/latest/download/murakebe.apk` redirects to the v0.1.9 asset
+  (HTTP 200), and release notes are in TR + EN (`docs/release-notes/0.1.9.*`).
+- The usage counter stays on by default; a default-off counter is reserved
+  for a future anonymous edition (decision on 2026-12-28). Docs/payload copy
+  says display-name handling changes starting with 0.1.9.
+
+Package contents (from the pre-release work):
 
 - Web telemetry/name truth:
   - `apps/web/src/lib/telemetry.ts`: counter stays on by default (fresh
@@ -89,10 +111,9 @@ a default-off counter is reserved for a future anonymous edition (decision on
   `docs/ci/*.yml` with a `workflow`-scoped token, set `GOOGLE_CLIENT_ID` and
   publish Kids APK after phone test + allowlist). Screenshots show live
   YouTube data at capture time.
-- Next single task: on user's go-ahead, bump all versions to 0.1.9 and cut
-  the signed release (release notes, `docs/updates` bundle, APK/desktop
-  assets); then start 0.2.0 (filter fail-closed, media/subtitle enforcement,
-  export/import, Android search health).
+- Next single task: start 0.2.0 (filter fail-closed, media/subtitle
+  enforcement, export/import, Android search health); keep Kids allowlist +
+  real-device tests before 1.0.0.
 
 ## 0.1.8 released — update feedback, player gestures, Turkish default (2026-12-27)
 

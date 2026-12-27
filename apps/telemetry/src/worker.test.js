@@ -178,7 +178,8 @@ test('dashboard shows escaped usernames and counts from aggregate', async () => 
   const body = await response.text();
   assert.match(body, /&lt;script&gt;ali&lt;\/script&gt;/);
   assert.doesNotMatch(body, /<script>ali<\/script>/);
-  assert.match(body, /named users · 30 days<\/span><strong>2<\/strong>/);
+  assert.match(body, /named installs · 30 days<\/span><strong>2<\/strong>/);
+  assert.doesNotMatch(body, /installs \(all time\)|stored rows/);
 
   const api = await call(env, '/v1/stats', { headers: { authorization: `Bearer ${STATS_TOKEN}` } });
   assert.equal(api.status, 200);

@@ -184,6 +184,8 @@ export function useTelemetry(): TelemetryState {
 export async function sendPingIfDue(): Promise<void> {
   if (import.meta.env.DEV) return;
   if (!TELEMETRY_ENDPOINT) return;
+  // Headless browsers and test drivers must never inflate the counter.
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return;
 
   const state = snapshot();
   if (!state.enabled) return;

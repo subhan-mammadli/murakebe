@@ -1,5 +1,38 @@
 # Handoff — start every new session here
 
+## Telemetry stats cleaned + test pollution guard (2026-12-27)
+
+- The owner panel numbers (93 install IDs / 118 rows) were not an aggregation
+  bug: automated Electron/Playwright UI audits and Wine probes had pinged the
+  production counter with fresh profiles (67 Linux rows including 46 on
+  Dec 25–26, plus 12 anonymous Windows 0.1.1/0.1.5 Wine rows). The app pings
+  once per install ID per UTC day, so every fresh test profile looked like a
+  new install.
+- Cleaned production D1: backed up all 118 rows to
+  `/tmp/opencode/telemetry-backup-2026-12-27.json` (local only), then deleted
+  rows matching `platform = 'linux' OR (platform = 'windows' AND username IS
+  NULL)` (79 rows). Kept all Android rows and the 3 named Windows rows.
+  Remaining: 39 rows, 21 install IDs, 2 active today, 13 active in 7 days,
+  21 active in 30 days, 5 named installs (30 days).
+- Admin panel copy fixed in `apps/telemetry/src/index.js`: cards now read
+  `active installs · today / 7 days / 30 days`, `install ids · retained
+  window`, `named installs · 30 days`, `daily reports · retained window`.
+  Removed the misleading `installs (all time)` and `stored rows` labels; the
+  subtext/footer now explain that the 90-day retention window bounds all
+  counts and that clearing app data or choosing "New install id" creates a
+  new install ID. Worker redeployed (`5b020bbe-da8c-4785-80da-f203939aa2cc`);
+  live `/admin` login verified with the new labels/numbers.
+- Future test pollution guard:
+  - `apps/web/src/lib/telemetry.ts` skips pings when `navigator.webdriver`
+    is true (headless/automation browsers).
+  - `apps/desktop/src/main.cjs` cancels requests to the telemetry Worker
+    whenever the app is unpackaged (`electron .`) or
+    `MURAKABE_DISABLE_TELEMETRY=1` is set in the environment. Packaged
+    desktop audits must set that env var.
+  - Dev mode already skipped pings (`import.meta.env.DEV`).
+- `pnpm --filter @murakebe/telemetry test` (7 pass), web typecheck, Biome and
+  `node --check apps/desktop/src/main.cjs` pass.
+
 ## Public site rebuilt to mirror README + NISBET v1.1 (2026-12-26)
 
 - `docs/index.html` rewritten in NISBET v1.1 (four-corner symmetric chamfers,

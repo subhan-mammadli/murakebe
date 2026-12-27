@@ -416,12 +416,12 @@ function configPage(message) {
 
 function dashboard(stats) {
   const cards = [
-    ['installs (all time)', stats.totals.installs],
-    ['today', stats.totals.today],
-    ['last 7 days', stats.totals.week],
-    ['last 30 days', stats.totals.month],
-    ['named users · 30 days', stats.totals.named],
-    ['stored rows', stats.totals.pings],
+    ['active installs · today', stats.totals.today],
+    ['active installs · 7 days', stats.totals.week],
+    ['active installs · 30 days', stats.totals.month],
+    ['install ids · retained window', stats.totals.installs],
+    ['named installs · 30 days', stats.totals.named],
+    ['daily reports · retained window', stats.totals.pings],
   ]
     .map(
       ([label, value]) =>
@@ -451,7 +451,7 @@ function dashboard(stats) {
     <div>
       <p class="overline">murakebe · owner panel</p>
       <h1>Counter</h1>
-      <p class="sub">Daily active installs, self-reported by the app. No IP addresses, no search terms, no watch history. Country comes from Cloudflare's edge and is stored as a two-letter code. Usernames appear only when the user entered one and the counter was on.</p>
+      <p class="sub">Daily active installs, self-reported by the app. An install id is one app profile: clearing app data or choosing "New install id" creates a new one, so the install count is the retained 90-day window, not all time. Local development and automated test runs never ping the counter. No IP addresses, no search terms, no watch history. Country comes from Cloudflare's edge and is stored as a two-letter code. Usernames appear only when the user entered one and the counter was on.</p>
     </div>
     <form class="logout" method="post" action="/admin/logout"><button type="submit">Sign out</button></form>
   </header>
@@ -462,7 +462,7 @@ function dashboard(stats) {
   ${table('Platforms · 30 days', stats.platforms, 'platform')}
   ${table('Versions · 30 days', stats.versions, 'version')}
   ${table('Languages · 30 days', stats.locales, 'locale')}
-  <footer>Generated ${escapeHtml(stats.generatedAt)} · raw rows kept ${stats.retentionDays} days · <a href="/v1/stats">JSON</a></footer>
+  <footer>Generated ${escapeHtml(stats.generatedAt)} · raw rows kept ${stats.retentionDays} days · counts cover the retained window · <a href="/v1/stats">JSON</a></footer>
 </main></body></html>`;
 }
 

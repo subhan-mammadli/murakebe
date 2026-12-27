@@ -77,6 +77,11 @@ Node >= 22, `pnpm@12.29.0` (pinned by `packageManager`). License GPL-3.0.
   tiny wrapper to `PATH`: `#!/bin/sh` + `exec node
   /usr/lib/node_modules/pnpm/bin/pnpm.mjs "$@"`. Both desktop targets use it.
 - AppImage tests need `--no-sandbox`.
+- Never ping the production telemetry counter from tests: browser automation
+  is skipped via `navigator.webdriver`, unpackaged Electron is blocked
+  automatically, and packaged desktop audits must set
+  `MURAKABE_DISABLE_TELEMETRY=1`. Fresh test profiles otherwise count as new
+  installs (see `docs/handoff.md`, 2026-12-27).
 - Do not push `.github/workflows/*` — the token lacks the `workflow`
   scope. `docs/ci/android.yml` is the staged copy.
 - Vendor binaries under `apps/desktop/vendor/` are downloaded artifacts,

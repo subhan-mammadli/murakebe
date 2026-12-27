@@ -255,6 +255,16 @@ async function createWindow(port) {
     },
   });
 
+  // Only packaged, human-launched builds count as installs. Local `electron .`
+  // runs, desktop audits and test probes cannot reach the production counter
+  // (the full-app probes also set MURAKABE_DISABLE_TELEMETRY=1).
+  if (!app.isPackaged || process.env.MURAKABE_DISABLE_TELEMETRY === '1') {
+    mainWindow.webContents.session.webRequest.onBeforeRequest(
+      { urls: ['https://murakebe-telemetry.murakebe.workers.dev/*'] },
+      (_details, callback) => callback({ cancel: true }),
+    );
+  }
+
   mainWindow.once('ready-to-show', () => mainWindow?.show());
   mainWindow.on('closed', () => {
     mainWindow = null;

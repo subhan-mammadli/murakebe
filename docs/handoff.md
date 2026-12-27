@@ -1,5 +1,36 @@
 # Handoff — start every new session here
 
+## 0.1.8 released — update feedback, player gestures, Turkish default (2026-12-27)
+
+- `node scripts/release.mjs --version 0.1.8 --publish --desktop --tag`
+  completed: all package/server/Android versions 0.1.8, Android versionCode
+  9, live `bundleVersion` 2 (`minAppVersion` 0.1.8), `minSupportedVersion`
+  0.1.7. Checks (typecheck, all tests, web build, smoke, canary) passed.
+- Artifacts in `release-artifacts/`: signed `murakebe.apk` (61,381,906 B,
+  sha256 `d892aec8…518a55`, APK v2 signature valid, embedded
+  `bundle-version.json` = 2), `Murakebe.AppImage` (198,467,953 B),
+  `Murakebe.deb` (167,794,432 B), `Murakebe.exe` (166,463,132 B),
+  `SHA256SUMS.txt`.
+- Signed `docs/updates/{latest.json,latest.json.sig,bundle.json,bundle.json.sig,bundle.zip}`
+  written; `publish-update.mjs verify docs/updates` passes and `unzip -t`
+  is clean.
+- Pushed `main` + tag `v0.1.8`, published GitHub release `v0.1.8`
+  (`https://github.com/subhan-mammadli/murakebe/releases/tag/v0.1.8`) with
+  the five permanent assets; GitHub digests match local SHA-256 values.
+- Verified live: `https://subhan-mammadli.github.io/murakebe/updates/`
+  `latest.json`, `latest.json.sig`, `bundle.json` and `bundle.zip` are
+  byte-identical to the signed files, and
+  `releases/latest/download/murakebe.apk` resolves to the 0.1.8 APK.
+- Environment note: `/usr/bin/pnpm` here is a shebang-less shim, so
+  `scripts/release.mjs` needs a Node-shebang `pnpm` wrapper earlier on
+  `PATH` (e.g. `/tmp/opencode/bin/pnpm` delegating to
+  `/usr/lib/node_modules/pnpm/bin/pnpm.mjs`). Lightweight tags are not sent
+  by `git push --follow-tags`; push `v0.1.8` explicitly.
+- Still owner-only: back up `~/.android-keys/murakebe-update.ed25519`; set
+  `CANARY_WEBHOOK_URL`; push `docs/ci/*.yml` with a `workflow`-scoped token;
+  set `GOOGLE_CLIENT_ID` for Kids Worker + publish Kids APK after phone test;
+  test 0.1.8 one-tap update/progress UI on a real Android phone.
+
 ## Responsive update UI + APK cache reuse (2026-12-27)
 
 - The in-app updater no longer looks dead after a tap:
